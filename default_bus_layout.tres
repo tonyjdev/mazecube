@@ -1,4 +1,4 @@
-[gd_resource type="AudioBusLayout" load_steps=3 format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://6eyskw7agyoh"]
 
 [sub_resource type="AudioEffectLowPassFilter" id="music_lowpass"]
 resource_name = "LowPass"

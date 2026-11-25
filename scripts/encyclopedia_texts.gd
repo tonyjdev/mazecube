@@ -28,8 +28,14 @@ const MESSAGES := {
 		"ENC_PATROLLER_FACTS": "Nunca se sale de su ruta: si algo le corta el paso, espera a que se libere.\nToda ruta tiene al menos tres salidas, una de ellas lateral, para que siempre puedas esquivarlo.\nSu ritmo es constante: mira cómo se mueve y pasa cuando no esté.",
 
 		"ENC_BLOCKER_NAME": "Obstáculo",
-		"ENC_BLOCKER_DESC": "Un dodecaedro verde azulado que no hace daño, pero intenta cortarte el paso. Calcula tu camino más corto hasta la meta y se planta en él. Es sólido como un muro: el cubo rebota contra él.",
-		"ENC_BLOCKER_FACTS": "Tiene poca paciencia: nunca bloquea la misma casilla más de 8 segundos seguidos; luego se va a dar una vuelta.\nEs más lento que el cubo, así que puedes dejarlo atrás.\nLos barrotes lo detienen: úsalos para encerrarlo o dejarlo fuera.\nLos demás enemigos tampoco pueden atravesarlo.",
+		"ENC_BLOCKER_DESC": "Un dodecaedro verde azulado que intenta cortarte el paso. Calcula tu camino más corto hasta la meta y se planta en él. Es sólido como un muro: el cubo rebota contra él. A veces, cuando está parado, tiembla un segundo y saca cuatro pinchos, uno hacia cada lado: si tocas uno, el cubo explota.",
+		"ENC_BLOCKER_FACTS": "Tiene poca paciencia: nunca bloquea la misma casilla más de 8 segundos seguidos; luego se va a dar una vuelta.\nEs más lento que el cubo, así que puedes dejarlo atrás.\nLos barrotes lo detienen: úsalos para encerrarlo o dejarlo fuera.\nLos demás enemigos tampoco pueden atravesarlo.\nLos pinchos llegan a las casillas de al lado (no a las diagonales) y se quedan fuera 2 segundos; solo los saca una vez por parada y nunca mientras se mueve.",
+		"ENC_TURRET_NAME": "Torreta",
+		"ENC_TURRET_DESC": "Un prisma hexagonal de metal con un cañón láser. Deambula por los pasillos y, cada vez que se para, mira a los cuatro lados: si te ve en su misma fila o columna, a 4 casillas o menos y sin nada en medio, se queda quieta, apunta y te dispara un láser corto. Si te toca, el cubo explota.",
+		"ENC_TURRET_FACTS": "Antes de disparar, sus luces rojas parpadean y pita durante casi un segundo: ese es tu momento para apartarte.\nApunta hacia donde estabas al empezar el aviso: si te mueves a tiempo, falla.\nDespués de disparar tarda un par de segundos en volver a apuntar.\nLos muros, las puertas y los barrotes cerrados paran su láser.",
+		"ENC_PLANTER_NAME": "Plantador",
+		"ENC_PLANTER_DESC": "Un octaedro truncado de color tierra que pasea sin hacerte caso. Cada pocos pasos da un pisotón en la baldosa que deja atrás y la agrieta: unos segundos después se desmorona y deja un pozo. Si caes en él, el cubo se precipita al vacío.",
+		"ENC_PLANTER_FACTS": "Las grietas avisan: crecen, tiemblan y sueltan polvo justo antes de abrirse.\nLos pozos se cierran solos a los 6 segundos.\nNunca agrieta la salida, la meta, las casillas de inicio ni casillas especiales.\nComo mucho tiene 3 agujeros a la vez.",
 
 		"ENC_TURN_NAME": "Girar",
 		"ENC_TURN_DESC": "El cubo avanza solo, volcando de casilla en casilla. Toca la mitad izquierda o derecha de la pantalla para que gire hacia ese lado al llegar a la siguiente casilla.",
@@ -119,8 +125,14 @@ const MESSAGES := {
 		"ENC_PATROLLER_FACTS": "It never leaves its route: if something blocks the way, it waits until it's clear.\nEvery route has at least three exits, one of them to the side, so you can always dodge it.\nIts rhythm never changes: watch how it moves and pass when it's away.",
 
 		"ENC_BLOCKER_NAME": "Blocker",
-		"ENC_BLOCKER_DESC": "A teal dodecahedron that does no harm but tries to cut you off. It works out your shortest path to the goal and plants itself on it. It's as solid as a wall: the cube bounces off it.",
-		"ENC_BLOCKER_FACTS": "It has little patience: it never blocks the same tile for more than 8 seconds in a row, then wanders off.\nIt's slower than the cube, so you can leave it behind.\nBars stop it: use them to lock it in or keep it out.\nOther enemies can't pass through it either.",
+		"ENC_BLOCKER_DESC": "A teal dodecahedron that tries to cut you off. It works out your shortest path to the goal and plants itself on it. It's as solid as a wall: the cube bounces off it. Sometimes, while standing still, it trembles for a second and pushes out four spikes, one to each side: if you touch one, the cube explodes.",
+		"ENC_BLOCKER_FACTS": "It has little patience: it never blocks the same tile for more than 8 seconds in a row, then wanders off.\nIt's slower than the cube, so you can leave it behind.\nBars stop it: use them to lock it in or keep it out.\nOther enemies can't pass through it either.\nThe spikes reach the neighbouring tiles (not the diagonals) and stay out for 2 seconds; it only does it once per stop and never while moving.",
+		"ENC_TURRET_NAME": "Turret",
+		"ENC_TURRET_DESC": "A metal hexagonal prism with a laser cannon. It roams the corridors and, every time it stops, looks in all four directions: if it sees you in its row or column, 4 tiles away or less with nothing in between, it stands still, aims and fires a short laser at you. If it hits you, the cube explodes.",
+		"ENC_TURRET_FACTS": "Before firing, its red lights blink and it beeps for almost a second: that's your chance to get out of the way.\nIt aims where you were when the warning started: move in time and it misses.\nAfter firing it takes a couple of seconds to aim again.\nWalls, doors and closed bars stop its laser.",
+		"ENC_PLANTER_NAME": "Planter",
+		"ENC_PLANTER_DESC": "An earth-coloured truncated octahedron that wanders around ignoring you. Every few steps it stamps on the tile it leaves behind and cracks it: a few seconds later the tile crumbles and leaves a pit. If you roll into it, the cube falls into the void.",
+		"ENC_PLANTER_FACTS": "Cracks give a warning: they spread, shake and puff dust just before opening.\nPits close on their own after 6 seconds.\nIt never cracks the start, the goal, checkpoint tiles or special tiles.\nIt can have at most 3 holes at once.",
 
 		"ENC_TURN_NAME": "Turn",
 		"ENC_TURN_DESC": "The cube moves on its own, rolling from tile to tile. Tap the left or right half of the screen to make it turn that way when it reaches the next tile.",

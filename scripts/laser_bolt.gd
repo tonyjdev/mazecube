@@ -1,6 +1,7 @@
 class_name LaserBolt
 extends Node3D
-## Proyectil de un cañón láser (ver LaserCannon y Level): un trazo blanco con
+## Proyectil de un cañón láser o de una torreta (ver LaserCannon, Turret y
+## Level): un trazo blanco con
 ## un halo rojo alrededor y un reflejo rojo en el suelo. Level lo mueve
 ## (board_pos, en casillas) y decide cuándo choca; entonces llama a
 ## explode(), que deja una ráfaga de chispas donde ha chocado y lo borra.
@@ -26,6 +27,11 @@ static var _impact_material: StandardMaterial3D
 
 ## Sentido del movimiento en casillas: (1, 0), (-1, 0), (0, 1) o (0, -1).
 var direction := Vector2(0, 1)
+## Casillas que le quedan por recorrer antes de apagarse solo (INF = hasta
+## que choque; los de las torretas tienen alcance).
+var reach_left := INF
+## Quién lo ha disparado (el láser no choca con él), o null.
+var source: Node = null
 ## Centro del trazo en coordenadas de casilla (x, z).
 var board_pos := Vector2.ZERO:
 	set(value):
@@ -101,6 +107,13 @@ func explode(at: Vector2) -> void:
 	tween.tween_property(flash, "transparency", 1.0, IMPACT_FLASH_TIME)
 	tween.chain().tween_callback(flash.queue_free)
 	queue_free()
+
+
+## Se ha quedado sin alcance: se apaga en un momento, sin chispas.
+func fade_out() -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "scale", Vector3(0.2, 0.2, 0.2), 0.08)
+	tween.tween_callback(queue_free)
 
 
 static func _ensure_resources() -> void:

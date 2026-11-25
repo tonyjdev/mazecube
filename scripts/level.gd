@@ -15,7 +15,8 @@ extends Node3D
 ##   casilla libre. `button_links` indica qué grupos de barrotes cambia cada
 ##   botón ({"p": "cd"}). Ver WallButton.
 ##   Enemigos (sobre una casilla libre): x perseguidor (ver Chaser),
-##   z obstáculo (ver Blocker), i j k m n patrulleros (ver Patroller); la ruta
+##   z obstáculo (ver Blocker), T torreta (ver Turret), P plantador (ver
+##   Planter), i j k m n patrulleros (ver Patroller); la ruta
 ##   de cada patrullero se indica en `patrol_routes` ({"i": "R3 D2 L3 U2"}).
 ##   Cada enemigo del mapa es un punto de origen (EnemySpawner), invisible,
 ##   que crea sus enemigos cuando el tablero termina de aparecer y los vuelve
@@ -131,6 +132,8 @@ const BUTTON_CHARS := "pqtvw"
 const CHASER_CHAR := "x"
 const BLOCKER_CHAR := "z"
 const PATROL_CHARS := "ijkmn"
+const TURRET_CHAR := "T"
+const PLANTER_CHAR := "P"
 const VOID_CHAR := "~"
 const BRIDGE_CHAR := "="
 const TELEPORT_CHARS := "6789"
@@ -357,6 +360,8 @@ var _bombs: Array[Bomb] = []
 var _body_positions := {}
 ## casilla -> HangingBridge (solo los que siguen en pie)
 var _bridges := {}
+## Baldosas agrietadas o hundidas por los plantadores: casilla -> FloorHole.
+var _holes := {}
 ## Aparición en curso: tiempo transcurrido, retraso de cada casilla,
 ## MultiMesh ({ "multimesh", "materials", "cells" }; la opacidad de cada
 ## casilla va en el color de su instancia) y nodos sueltos ({ "delay", "node",
@@ -428,6 +433,7 @@ func build() -> void:
 	_topology_version += 1
 	_spawners.clear()
 	_bridges.clear()
+	_holes.clear()
 	_teleports.clear()
 	_spikes.clear()
 	_cannons.clear()
@@ -506,7 +512,8 @@ func build() -> void:
 				_add_breakable(cell, int(symbol))
 			elif BAR_CHARS.contains(symbol.to_lower()):
 				_add_bars(cell, symbol)
-			elif symbol == CHASER_CHAR or symbol == BLOCKER_CHAR or PATROL_CHARS.contains(symbol):
+			elif symbol == CHASER_CHAR or symbol == BLOCKER_CHAR or symbol == TURRET_CHAR \
+					or symbol == PLANTER_CHAR or PATROL_CHARS.contains(symbol):
 				enemy_cells[cell] = symbol
 			elif TELEPORT_CHARS.contains(symbol):
 				_group(teleport_cells, symbol, cell)
@@ -651,6 +658,7 @@ func _process(delta: float) -> void:
 		_update_mortars(delta)
 		_update_bombs(delta)
 		_update_coins(delta)
+		_update_holes(delta)
 	_check_enemy_hits()
 	_check_spike_hits()
 	for item in _keys.values():
@@ -718,6 +726,82 @@ func _on_bridge_break_due(origin: Vector2i, bridge: HangingBridge) -> void:
 	bridge.collapse(origin, cube_cell)
 	Sfx.play("collapse")
 	if cube_cell != NO_CELL:
+		cube.drop()
+
+
+## Si un plantador puede agrietar la baldosa de `cell`: suelo normal ('.')
+## por el que pasan los enemigos, sin agujero ya, que no es la del cubito
+## dorado, un cofre, la entrada de la tienda ni junto a la salida o la meta,
+## y sin el cubo encima.
+func can_crack(cell: Vector2i) -> bool:
+	if not _walkable.has(cell) or _holes.has(cell) or not enemy_can_pass(cell):
+		return false
+	if layout[cell.y][cell.x] != "." or cell == collectible_cell or chest_cells.has(cell):
+		return false
+	for dir in DIRECTIONS:
+		if cell + dir == start_cell or cell + dir == goal_cell:
+			return false
+	return not (cube and (cube.cell == cell or cube.roll_target() == cell))
+
+
+## Agrieta la baldosa de `cell` (ver FloorHole); `source` es el plantador.
+func crack_floor(cell: Vector2i, source: Node) -> bool:
+	if not can_crack(cell):
+		return false
+	var hole := FloorHole.create(_cell_hash(cell))
+	hole.source = source
+	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+	add_child(hole)
+	_holes[cell] = hole
+	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
+	if not is_nan(volume):
+		Sfx.play("crack", 0.15, volume - 4.0)
+	return true
+
+
+## Agujeros (agrietados o abiertos) de un plantador.
+func holes_of(source: Node) -> int:
+	var count := 0
+	for hole: FloorHole in _holes.values():
+		if hole.source == source:
+			count += 1
+	return count
+
+
+## Grietas, baldosas que se hunden y pozos que se cierran.
+func _update_holes(delta: float) -> void:
+	if _holes.is_empty():
+		return
+	for cell: Vector2i in _holes.keys():
+		var hole: FloorHole = _holes[cell]
+		if hole.phase == FloorHole.Phase.CRACKING and enemy_at(cell):
+			# No se hunde con un enemigo encima.
+			hole.hold()
+		match hole.update(delta):
+			FloorHole.Event.OPENED:
+				_walkable.erase(cell)
+				_void[cell] = true
+				_topology_version += 1
+				_solid_dirty = true
+				var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
+				if not is_nan(volume):
+					Sfx.play("collapse", 0.1, volume - 6.0)
+				_drop_cube_if_over(cell)
+			FloorHole.Event.CLOSED:
+				_holes.erase(cell)
+				_void.erase(cell)
+				_walkable[cell] = true
+				_topology_version += 1
+
+
+## Se ha abierto un agujero en `cell`: si el cubo está encima o volcando
+## hacia ella, se cae.
+func _drop_cube_if_over(cell: Vector2i) -> void:
+	if cube == null or not cube.is_alive() or cube.is_teleporting():
+		return
+	var anchor := to_local(cube.get_trail_anchor())
+	var d := (Vector2(anchor.x, anchor.z) / CELL_SIZE - Vector2(cell)).abs()
+	if cube.roll_target() == cell or maxf(d.x, d.y) < 0.5:
 		cube.drop()
 
 
@@ -796,14 +880,15 @@ func notify_cube_died() -> void:
 		enemy.on_cube_died()
 
 
-## Si un enemigo letal toca al cubo, el cubo explota.
+## Si un enemigo letal (o los pinchos de un obstáculo) toca al cubo, el cubo
+## explota.
 func _check_enemy_hits() -> void:
 	if cube == null or not cube.is_vulnerable():
 		return
 	var anchor := to_local(cube.get_trail_anchor())
 	var cube_pos := Vector2(anchor.x, anchor.z) / CELL_SIZE
 	for enemy in _enemies:
-		if enemy.can_hurt() and enemy.board_position().distance_to(cube_pos) < ENEMY_HIT_DISTANCE:
+		if enemy.touches_cube(cube_pos):
 			cube.die()
 			return
 
@@ -897,12 +982,36 @@ func _on_cannon_beeped(cell: Vector2i) -> void:
 ## Sale un láser por la boca del cañón (en el borde de su casilla).
 func _on_cannon_fired(cell: Vector2i) -> void:
 	var dir := Vector2(_cannons[cell]["facing"])
-	var bolt := LaserBolt.create(Vector2(cell) + dir * 0.5, dir)
-	add_child(bolt)
-	_lasers.append(bolt)
+	fire_laser(Vector2(cell) + dir * 0.5, dir)
 	var volume := _cannon_volume(cell)
 	if not is_nan(volume):
 		Sfx.play("laser", 0.06, volume)
+
+
+## Lanza un láser desde `from` (casillas) en la dirección `dir`. Con `reach`
+## se apaga solo tras recorrer esas casillas; `source` es quien dispara (el
+## láser no choca con él).
+func fire_laser(from: Vector2, dir: Vector2, reach := INF, source: Node = null) -> void:
+	var bolt := LaserBolt.create(from, dir)
+	bolt.reach_left = reach
+	bolt.source = source
+	add_child(bolt)
+	_lasers.append(bolt)
+
+
+## Si un láser se para al entrar en la casilla (muro, puerta, barrotes
+## cerrados o muro destructible). Ver _laser_stop.
+func laser_blocked(cell: Vector2i) -> bool:
+	return _laser_stop(cell) >= 0.0
+
+
+## Volumen (dB) de un sonido en `cell` que se deja de oír a `radius`
+## casillas del cubo y baja `falloff` dB por casilla, o NAN si no se oye.
+func sound_volume(cell: Vector2i, radius: float, falloff: float) -> float:
+	if cube == null:
+		return NAN
+	var distance := Vector2(cube.cell).distance_to(Vector2(cell))
+	return NAN if distance > radius else -falloff * distance
 
 
 ## Mueve los láseres y hace chocar los que tocan algo.
@@ -911,7 +1020,9 @@ func _update_lasers(delta: float) -> void:
 		return
 	var grid := get_grid_size()
 	for bolt: LaserBolt in _lasers.duplicate():
-		bolt.board_pos += bolt.direction * LASER_SPEED * delta
+		var advance := LASER_SPEED * delta
+		bolt.board_pos += bolt.direction * advance
+		bolt.reach_left -= advance
 		var p := bolt.board_pos
 		if p.x < -2.0 or p.y < -2.0 or p.x > grid.x + 1.0 or p.y > grid.y + 1.0:
 			# Se ha ido por el vacío de fuera del mapa.
@@ -920,6 +1031,9 @@ func _update_lasers(delta: float) -> void:
 			continue
 		var impact := _laser_impact(bolt)
 		if is_nan(impact.x):
+			if bolt.reach_left <= 0.0:
+				_lasers.erase(bolt)
+				bolt.fade_out()
 			continue
 		_lasers.erase(bolt)
 		bolt.explode(impact)
@@ -955,7 +1069,7 @@ func _laser_impact(bolt: LaserBolt) -> Vector2:
 			best = bolt.board_pos + dir * along
 			hit_cube = true
 	for enemy in _enemies:
-		if enemy.is_appearing():
+		if enemy.is_appearing() or enemy == bolt.source:
 			continue
 		var along := _laser_touch(bolt, enemy.board_position(), LASER_ENEMY_RADIUS)
 		if along < best_along:
@@ -2377,6 +2491,10 @@ func spawn_enemy(spawner: EnemySpawner, cell: Vector2i) -> Enemy:
 		enemy = Chaser.new()
 	elif spawner.symbol == BLOCKER_CHAR:
 		enemy = Blocker.new()
+	elif spawner.symbol == TURRET_CHAR:
+		enemy = Turret.new()
+	elif spawner.symbol == PLANTER_CHAR:
+		enemy = Planter.new()
 	else:
 		var patroller := Patroller.new()
 		patroller.set_route(cell, spawner.route)

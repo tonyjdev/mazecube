@@ -146,6 +146,13 @@ func can_hurt() -> bool:
 	return lethal and not is_appearing()
 
 
+## Si ahora mismo mata al cubo, que está en `cube_pos` (en casillas, con
+## decimales). Por defecto, si es letal y están más cerca que
+## Level.ENEMY_HIT_DISTANCE; el obstáculo lo cambia por sus pinchos.
+func touches_cube(cube_pos: Vector2) -> bool:
+	return can_hurt() and board_position().distance_to(cube_pos) < Level.ENEMY_HIT_DISTANCE
+
+
 func _process_appear(delta: float) -> void:
 	_appear_left = maxf(_appear_left - delta, 0.0)
 	var elapsed := APPEAR_TIME - _appear_left

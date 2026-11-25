@@ -22,6 +22,15 @@ extends Enemy
 ## vuelve a vigilar. Así nunca bloquea una misma casilla más de
 ## MAX_BLOCK_TIME segundos seguidos y el jugador siempre tiene ocasión de pasar.
 ##
+## Pinchos: cuando se para (al menos SPIKE_STOP_MIN segundos quieto), tira
+## los dados una sola vez por parada: con probabilidad SPIKE_CHANCE, al cabo de
+## entre 0 y SPIKE_MAX_DELAY segundos (si sigue parado) tiembla SPIKE_WARN_TIME
+## segundos y saca cuatro pinchos, uno hacia cada lado (no en diagonal), que
+## llegan hasta la casilla de al lado. Salen en SPIKE_RISE_TIME, se quedan
+## fuera y se esconden en SPIKE_RETRACT_TIME; en total se ven SPIKE_SHOW_TIME
+## segundos. Mientras tiembla o tiene los pinchos fuera no se mueve, y nunca
+## los saca en marcha. Si el cubo toca un pincho (ver touches_cube), explota.
+##
 ## Repiensa su objetivo cada THINK_TIME segundos (su tiempo de reacción). Es
 ## más lento que el cubo, así que se le puede dejar atrás. Los barrotes lo
 ## detienen igual que al cubo: sirven para encerrarlo o dejarlo fuera.
@@ -44,6 +53,29 @@ const ROAM_MIN_TIME := 2.5
 const ROAM_MAX_TIME := 5.0
 const ROAM_MIN_STEPS := 3
 const ROAM_MAX_STEPS := 7
+## Pinchos (ver la descripción de la clase).
+const SPIKE_CHANCE := 0.5
+const SPIKE_STOP_MIN := 0.3
+const SPIKE_MAX_DELAY := 2.0
+const SPIKE_WARN_TIME := 1.0
+const SPIKE_SHOW_TIME := 2.0
+const SPIKE_RISE_TIME := 0.1
+const SPIKE_RETRACT_TIME := 0.3
+## Temblor del aviso: amplitud (en unidades del tablero) y velocidad.
+const SPIKE_SHAKE := 0.05
+const SPIKE_SHAKE_SPEED := 70.0
+## Distancia del centro a la punta de cada pincho (la casilla mide 1) y radio
+## de su base.
+const SPIKE_LENGTH := 0.9
+const SPIKE_RADIUS := 0.1
+## Parte de la salida a partir de la cual (y hasta la misma parte de la
+## bajada) los pinchos matan.
+const SPIKE_DANGER_FROM := 0.45
+## Medio ancho del cubo para el choque con los pinchos: el cubo muere si su
+## centro está a menos de esto de un pincho (de lado o por delante de la punta).
+const SPIKE_HIT_HALF := 0.42
+
+enum SpikePhase { NONE, WARNING, OUT }
 
 var _target := Level.NO_CELL
 var _think_left := 0.0
@@ -56,6 +88,17 @@ var _patience := 0.0
 var _rng := RandomNumberGenerator.new()
 var _mesh: MeshInstance3D
 var _mat: StandardMaterial3D
+## Ya ha tirado los dados de los pinchos en esta parada.
+var _stop_rolled := false
+## Segundos que faltan para empezar el aviso (< 0 = no va a sacarlos).
+var _spike_delay := -1.0
+var _spike_phase := SpikePhase.NONE
+## Segundos que lleva en la fase actual de los pinchos.
+var _spike_time := 0.0
+## 0 = escondidos, 1 = fuera del todo.
+var _spike_extension := 0.0
+var _shake_time := 0.0
+var _spikes: Array[MeshInstance3D] = []
 
 ## Último camino previsto del cubo (ver _predicted_route), compartido por
 ## todos los obstáculos: [id del Level, casilla del cubo, Level.topology_version()]
@@ -66,6 +109,8 @@ static var _route_cache: Array[Vector2i] = []
 ## Malla que comparten todos los obstáculos (el material es de cada uno
 ## porque se oscurece al quedarse quieto).
 static var _shared_mesh: ArrayMesh
+static var _spike_mesh: CylinderMesh
+static var _spike_material: StandardMaterial3D
 
 
 func _init() -> void:
@@ -89,10 +134,85 @@ func _process(delta: float) -> void:
 	_think_left -= delta
 	_roam_left -= delta
 	_still_time = 0.0 if _moving else _still_time + delta
+	if level != null and not is_appearing() and not level.are_enemies_frozen():
+		_update_spikes(delta)
 	super(delta)
 
 
+## Dados, aviso, salida y bajada de los pinchos (ver la descripción de la clase).
+func _update_spikes(delta: float) -> void:
+	if _moving:
+		_stop_rolled = false
+		_spike_delay = -1.0
+		return
+	if not _stop_rolled and _still_time >= SPIKE_STOP_MIN:
+		_stop_rolled = true
+		if cube and cube.is_alive() and not cube.is_finished and _rng.randf() < SPIKE_CHANCE:
+			_spike_delay = _rng.randf_range(0.0, SPIKE_MAX_DELAY)
+	if _spike_phase == SpikePhase.NONE:
+		if _spike_delay >= 0.0:
+			_spike_delay -= delta
+			if _spike_delay < 0.0:
+				_spike_phase = SpikePhase.WARNING
+				_spike_time = 0.0
+		return
+	_spike_time += delta
+	if _spike_phase == SpikePhase.WARNING:
+		if _spike_time >= SPIKE_WARN_TIME:
+			_spike_phase = SpikePhase.OUT
+			_spike_time = 0.0
+			_play_spike_sound()
+		return
+	if _spike_time < SPIKE_RISE_TIME:
+		var k := _spike_time / SPIKE_RISE_TIME
+		_spike_extension = 1.0 - pow(1.0 - k, 2.0)
+	elif _spike_time < SPIKE_SHOW_TIME - SPIKE_RETRACT_TIME:
+		_spike_extension = 1.0
+	elif _spike_time < SPIKE_SHOW_TIME:
+		_spike_extension = (SPIKE_SHOW_TIME - _spike_time) / SPIKE_RETRACT_TIME
+	else:
+		_spike_extension = 0.0
+		_spike_phase = SpikePhase.NONE
+	_apply_spikes()
+
+
+## Sonido de los pinchos, más bajo cuanto más lejos del cubo (como las trampas).
+func _play_spike_sound() -> void:
+	if cube == null:
+		return
+	var distance := Vector2(cube.cell).distance_to(Vector2(cell))
+	if distance <= Level.SPIKE_SOUND_RADIUS:
+		Sfx.play("spikes", 0.08, -Level.SPIKE_SOUND_FALLOFF * distance)
+
+
+func _apply_spikes() -> void:
+	for spike in _spikes:
+		spike.visible = _spike_extension > 0.01
+		# La base se queda en el centro y el cono se alarga hacia fuera: a
+		# medio salir, la punta aún está dentro del dodecaedro.
+		var out := Vector3(spike.basis.y.x, 0.0, spike.basis.y.z).normalized()
+		spike.scale = Vector3(1.0, maxf(_spike_extension, 0.01), 1.0)
+		spike.position = out * SPIKE_LENGTH * 0.5 * _spike_extension
+
+
+## Los pinchos solo matan; el cuerpo es sólido pero no hace daño.
+func touches_cube(cube_pos: Vector2) -> bool:
+	if _spike_phase != SpikePhase.OUT or _spike_extension < SPIKE_DANGER_FROM:
+		return false
+	var rel := cube_pos - board_position()
+	var reach := SPIKE_LENGTH * _spike_extension + SPIKE_HIT_HALF
+	for dir in DIRS:
+		var along := rel.dot(Vector2(dir))
+		var side := absf(rel.dot(Vector2(dir.y, -dir.x)))
+		if along > 0.0 and along < reach and side < SPIKE_HIT_HALF:
+			return true
+	return false
+
+
 func _choose_next() -> Vector2i:
+	# Mientras avisa o tiene los pinchos fuera, no se mueve.
+	if _spike_phase != SpikePhase.NONE:
+		return cell
 	if cube == null or not cube.is_alive() or cube.is_finished:
 		_set_parked(true)
 		return cell
@@ -247,6 +367,28 @@ func _build_visual() -> Node3D:
 	_mesh.mesh = _shared_mesh
 	_mesh.set_surface_override_material(0, _mat)
 	root.add_child(_mesh)
+	if _spike_mesh == null:
+		_spike_mesh = CylinderMesh.new()
+		_spike_mesh.top_radius = 0.0
+		_spike_mesh.bottom_radius = SPIKE_RADIUS
+		_spike_mesh.height = SPIKE_LENGTH
+		_spike_mesh.radial_segments = 10
+		_spike_mesh.rings = 1
+		_spike_material = StandardMaterial3D.new()
+		_spike_material.albedo_color = Color(0.86, 0.87, 0.9)
+		_spike_material.metallic = 0.5
+		_spike_material.roughness = 0.25
+	# Cuatro conos con la punta hacia cada lado (el eje Y del cilindro apunta
+	# hacia fuera). Cuelgan de la raíz y no de la malla, que rueda al moverse.
+	for dir in DIRS:
+		var spike := MeshInstance3D.new()
+		spike.mesh = _spike_mesh
+		spike.material_override = _spike_material
+		var out := Vector3(dir.x, 0.0, dir.y)
+		spike.basis = Basis(Quaternion(Vector3.UP, out))
+		spike.visible = false
+		root.add_child(spike)
+		_spikes.append(spike)
 	return root
 
 
@@ -257,6 +399,10 @@ func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
 
 
 func _animate(delta: float) -> void:
+	_shake_time += delta
+	var shake := SPIKE_SHAKE if _spike_phase == SpikePhase.WARNING else 0.0
+	_visual.position.x = sin(_shake_time * SPIKE_SHAKE_SPEED) * shake
+	_visual.position.z = cos(_shake_time * SPIKE_SHAKE_SPEED * 1.3) * shake
 	if _moving:
 		# Rueda un poco en la dirección del paso.
 		var axis := Vector3.UP.cross(Vector3(heading.x, 0, heading.y))

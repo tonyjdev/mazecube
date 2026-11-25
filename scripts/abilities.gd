@@ -61,8 +61,11 @@ const COINS_PER_PICKUP := 1
 const COINS_LEVEL_COMPLETE := 10
 const COINS_PER_SPARE_TURN := 1
 ## Monedas que suelta cada enemigo al destruirlo: obstáculo (dodecaedro),
-## patrullero (octaedro) y perseguidor (esfera).
+## patrullero (octaedro), perseguidor (esfera), plantador (octaedro
+## truncado) y torreta (prisma hexagonal).
 const COINS_BLOCKER := 2
+const COINS_PLANTER := 3
+const COINS_TURRET := 4
 const COINS_PATROLLER := 3
 const COINS_CHASER := 5
 ## Monedas que suelta un cofre al abrirse (al azar, ambos incluidos).
@@ -137,4 +140,8 @@ static func enemy_coins(enemy: Node) -> int:
 		return COINS_PATROLLER
 	if enemy is Chaser:
 		return COINS_CHASER
+	if enemy is Planter:
+		return COINS_PLANTER
+	if enemy is Turret:
+		return COINS_TURRET
 	return 0

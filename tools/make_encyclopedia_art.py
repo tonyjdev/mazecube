@@ -488,19 +488,118 @@ def draw_blocker(b):
     b.burst((sp[0] - 95, sp[1] - 40), 10, 34, 7, "yellow", 3.5, 130, 250)
     b.arrow(b.curve((cp[0] + 30, cp[1] - 90), (cp[0] - 20, cp[1] - 170), (cp[0] - 110, cp[1] - 90)),
             "white", 4)
-    # No hace daño: corazón entero.
-    hc = (560, 470)
-    heart = b.curve((hc[0], hc[1] + 34), (hc[0] - 70, hc[1] - 10), (hc[0] - 22, hc[1] - 30)) + \
-        b.curve((hc[0] - 22, hc[1] - 30), (hc[0], hc[1] - 34), (hc[0], hc[1] - 12)) + \
-        b.curve((hc[0], hc[1] - 12), (hc[0], hc[1] - 34), (hc[0] + 22, hc[1] - 30)) + \
-        b.curve((hc[0] + 22, hc[1] - 30), (hc[0] + 70, hc[1] - 10), (hc[0], hc[1] + 34))
-    b.smear(b.poly_mask(heart), "pink", 0.35, 2)
-    b.line(heart, "pink", 4.5, overshoot=False)
+    # A veces saca cuatro pinchos (recuadro): tiembla y ¡pinchos!
+    pc = (560, 470)
+    b.poly([(pc[0] - 95, pc[1] - 85), (pc[0] + 95, pc[1] - 85), (pc[0] + 95, pc[1] + 85),
+            (pc[0] - 95, pc[1] + 85)], "grey", 2.5, alpha=0.6)
+    for ang in (0, 90, 180, 270):
+        t = math.radians(ang)
+        d, n = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))
+        base = (pc[0] + d[0] * 24, pc[1] + d[1] * 24)
+        tip = (pc[0] + d[0] * 82, pc[1] + d[1] * 82)
+        spike = [(base[0] + n[0] * 10, base[1] + n[1] * 10), tip, (base[0] - n[0] * 10, base[1] - n[1] * 10)]
+        b.hatch(b.poly_mask(spike), "grey", 5, ang + 80, 2, 0.6)
+        b.line(spike, "white", 3.5)
+    dodecahedron(b, pc, 34, "teal", 3.5)
+    for side in (-1, 1):
+        x = pc[0] + side * 52
+        b.line(b.curve((x, pc[1] - 60), (x + side * 8, pc[1] - 46), (x, pc[1] - 32)), "yellow", 3, alpha=0.8)
     # Barrotes que lo encierran (a la derecha).
     bx = iso.p(3, 0)
     for k in range(4):
         y = bx[1] - 20 - k * 16
         b.line([(bx[0] - 52, y + 30), (bx[0] + 6, y - 4)], "grey", 3.5)
+
+
+def hexagon_prism(b, c, r, h, color, width=4.5):
+    """Prisma hexagonal en vista isométrica: tapa de arriba y caras de delante."""
+    top = [(c[0] + math.cos(math.radians(i * 60)) * r, c[1] - h + math.sin(math.radians(i * 60)) * r * 0.5)
+           for i in range(6)]
+    bot = [(x, y + h) for x, y in top]
+    b.smear(b.poly_mask(top + bot[::-1]), color, 0.18, 3)
+    for i in range(0, 3):
+        face = [top[i], top[i + 1], bot[i + 1], bot[i]]
+        b.hatch(b.poly_mask(face, -2), color, 8 + i * 3, 60 - i * 30, 2.2, 0.6)
+    b.poly(top, color, width)
+    b.line([bot[0], bot[1], bot[2], bot[3]], color, width)
+    for i in range(4):
+        b.line([top[i], bot[i]], color, width * 0.85)
+    return top
+
+
+def draw_turret(b):
+    iso = Iso(b, 140, 250, 78)
+    cells = [(x, 0) for x in range(0, 6)] + [(0, y) for y in range(-2, 0)] + [(0, 1), (0, 2)]
+    iso.tiles(cells, "grey", 2.2, alpha=0.5)
+    for x in range(1, 6):
+        iso.box(x, -1, 0, 1, 1, 0.5, "grey", 2.6, shade=False)
+    # La torreta en su casilla, con el cañón hacia el pasillo.
+    tp = iso.p(0.5, 0.5)
+    b.circle((tp[0], tp[1] + 4), 46, 18, "grey", 3, alpha=0.5)
+    top = hexagon_prism(b, (tp[0], tp[1] - 20), 40, 44, "blue")
+    m = (tp[0] + 30, tp[1] - 52)
+    b.line([m, (m[0] + 54, m[1] + 16)], "white", 7)
+    for k in (-1, 1):
+        b.smear(b.circle_mask((tp[0] + 22, tp[1] - 52 + k * 8), 5), "red", 0.95, 0.5)
+    b.burst((tp[0] + 20, tp[1] - 52), 50, 70, 8, "red", 2.6, -40, 60)
+    # El láser corto: 4 casillas.
+    s, e = iso.p(1.1, 0.5, 0.35), iso.p(4.4, 0.5, 0.35)
+    b.smear(b.poly_mask([(s[0], s[1] - 9), (e[0], e[1] - 9), (e[0], e[1] + 9), (s[0], s[1] + 9)]),
+            "red", 0.6, 5)
+    b.line([s, e], "red", 6)
+    b.line([s, e], "white", 2, alpha=0.8, passes=1)
+    cube_front(b, iso.p(3.5, 0.5, 0), 60)
+    b.burst(iso.p(3.5, 0.5, 0.5), 30, 56, 10, "orange", 3.5)
+    b.text("!", 600, 70, 80, "red", 6)
+
+
+def draw_planter(b):
+    iso = Iso(b, 110, 190, 74)
+    cells = [(x, y) for x in range(0, 6) for y in (0, 1)]
+    holes = {(1, 0): "crack", (2, 0): "pit", (3, 0): "crack"}
+    iso.tiles([c for c in cells if c not in holes], "grey", 2.2, alpha=0.5)
+    for (x, y), kind in holes.items():
+        quad = [iso.p(x + 0.06, y + 0.06), iso.p(x + 0.94, y + 0.06), iso.p(x + 0.94, y + 0.94),
+                iso.p(x + 0.06, y + 0.94)]
+        if kind == "pit":
+            b.smear(b.poly_mask(quad), "grey", 0.12, 2)
+            b.hatch(b.poly_mask(quad), "grey", 5, 30, 2.4, 0.8)
+            b.hatch(b.poly_mask(quad), "grey", 5, -30, 2.4, 0.8)
+            b.poly(quad, "brown", 3.5)
+        else:
+            b.poly(quad, "grey", 2.2, alpha=0.5)
+            c = iso.p(x + 0.5, y + 0.5)
+            for ang in (10, 80, 150, 220, 300):
+                t = math.radians(ang)
+                mid = (c[0] + math.cos(t) * 14 + 5, c[1] + math.sin(t) * 7)
+                end = (c[0] + math.cos(t + 0.3) * 32, c[1] + math.sin(t + 0.3) * 16)
+                b.line([c, mid, end], "brown", 3)
+    # El plantador alejándose tras su pisotón.
+    pp = iso.p(4.5, 0.5)
+    b.circle((pp[0], pp[1] + 4), 40, 16, "grey", 3, alpha=0.5)
+    pc = (pp[0], pp[1] - 56)
+    ring = [(pc[0] + math.cos(math.radians(22.5 + i * 45)) * 42, pc[1] + math.sin(math.radians(22.5 + i * 45)) * 42)
+            for i in range(8)]
+    sq = [(pc[0] + math.cos(math.radians(45 + i * 90)) * 17, pc[1] + math.sin(math.radians(45 + i * 90)) * 17)
+          for i in range(4)]
+    b.smear(b.poly_mask(ring), "orange", 0.2, 3)
+    b.hatch(b.poly_mask(ring[1:5] + [pc]), "orange", 9, 50, 2.2, 0.6)
+    b.poly(ring, "orange", 5)
+    b.poly(sq, "orange", 4)
+    for i in range(4):
+        b.line([sq[i], ring[(2 * i + 1) % 8]], "orange", 3.5)
+        b.line([sq[i], ring[(2 * i) % 8]], "orange", 3.5)
+    b.arrow([iso.p(4.6, 1.3, 0.2), iso.p(5.6, 1.3, 0.2)], "white", 4)
+    # El cubo cae por el pozo.
+    top = iso.p(2.5, 0.5)
+    cube_front(b, iso.p(2.5, 0.5, -2.2), 50)
+    b.dashed([(top[0], top[1] - 60), (top[0], top[1] + 40)], "white", 3.5, 12, 9, arrow=True)
+    cube_front(b, (top[0], top[1] - 100), 44, "grey", 3, "grey")
+    # Ritmo: grietas, pozo, se cierra.
+    y = 540
+    b.line([(110, y), (260, y)], "brown", 4)
+    b.line([(260, y), (260, y + 40), (480, y + 40), (480, y)], "red", 4)
+    b.line([(480, y), (610, y)], "grey", 3)
 
 
 def draw_turn(b):
@@ -1058,6 +1157,7 @@ def draw_mortar(b):
 
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
+    "turret": draw_turret, "planter": draw_planter,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,

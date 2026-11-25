@@ -129,7 +129,9 @@ MORTAR_CHAR = "M"
 MORTAR_RANGE = 10
 # Salidas del cubo que aguanta cada casilla de puente colgante.
 BRIDGE_STABILITY = 4
-ENEMY_CHARS = CHASER_CHAR + BLOCKER_CHAR + PATROL_CHARS
+TURRET_CHAR = "T"
+PLANTER_CHAR = "P"
+ENEMY_CHARS = CHASER_CHAR + BLOCKER_CHAR + TURRET_CHAR + PLANTER_CHAR + PATROL_CHARS
 ROUTE_DIRS = {"R": (1, 0), "L": (-1, 0), "U": (0, -1), "D": (0, 1)}
 # Salidas mínimas de la ruta de un patrullero (ver patrol_exits).
 PATROL_MIN_EXITS = 3
