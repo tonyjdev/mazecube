@@ -34,7 +34,8 @@ extends Node3D
 ##   seguidas forman un puente recto, con vacío a ambos lados y suelo en los
 ##   dos extremos. Cada casilla aguanta HangingBridge.MAX_STABILITY salidas
 ##   del cubo; cuando una llega a 0 el puente entero cae y sus casillas pasan
-##   a ser vacío (ver HangingBridge).
+##   a ser vacío (ver HangingBridge). Un pisotón en cualquier casilla del
+##   puente lo tira entero al instante, con el cubo encima (ver stomp).
 ##   Teletransporte: '6' '7' '8' '9' = parejas de casillas conectadas (las dos
 ##   casillas con el mismo número). Cuando el cubo entra en una, se
 ##   teletransporta a la otra y sigue con el mismo rumbo (ver RollingCube).
@@ -715,6 +716,12 @@ func cube_left_cell(cell: Vector2i) -> void:
 func _on_bridge_break_due(origin: Vector2i, bridge: HangingBridge) -> void:
 	if not is_instance_valid(bridge) or not _bridges.has(origin):
 		return
+	_collapse_bridge(origin, bridge)
+
+
+## Tira el puente entero empezando por `origin` (sus casillas pasan a ser
+## vacío) y deja caer al cubo si está encima o volcando hacia él.
+func _collapse_bridge(origin: Vector2i, bridge: HangingBridge) -> void:
 	var cube_cell := NO_CELL
 	if cube and cube.is_alive() and bridge.has_cell(cube.roll_target()):
 		cube_cell = cube.roll_target()
@@ -1553,6 +1560,10 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 		GameState.vibrate(GameState.VIBRATION_WALL_BROKEN)
 	elif cracked:
 		Sfx.play("crack", 0.08)
+	# Un pisotón sobre un puente colgante lo tira entero al momento, esté
+	# como esté y caiga el cubo donde caiga.
+	if _bridges.has(center):
+		_collapse_bridge(center, _bridges[center])
 
 
 func _destroy_enemy(enemy: Enemy) -> void:

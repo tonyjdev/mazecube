@@ -86,7 +86,7 @@ const MESSAGES := {
 
 		"ENC_BRIDGE_NAME": "Puente colgante",
 		"ENC_BRIDGE_DESC": "Una fila de tablas sobre el vacío. Cada tabla se gasta un poco cada vez que el cubo pasa por ella; cuando una cede, se cae el puente entero.",
-		"ENC_BRIDGE_FACTS": "Cada tabla aguanta cuatro pasadas.\nCuanto más gastada está, más polvo suelta, y en la última se balancea.\nLos enemigos nunca pisan los puentes, así que no los desgastan.",
+		"ENC_BRIDGE_FACTS": "Cada tabla aguanta cuatro pasadas.\nCuanto más gastada está, más polvo suelta, y en la última se balancea.\nLos enemigos nunca pisan los puentes, así que no los desgastan.\nUn pisotón encima lo tira entero al momento, y el cubo cae con él.",
 
 		"ENC_TELEPORT_NAME": "Teletransporte",
 		"ENC_TELEPORT_DESC": "Un remolino de luz sobre el suelo. Las casillas del mismo color están conectadas: el cubo entra por una y sale por la otra con el mismo rumbo.",
@@ -183,7 +183,7 @@ const MESSAGES := {
 
 		"ENC_BRIDGE_NAME": "Hanging bridge",
 		"ENC_BRIDGE_DESC": "A row of planks over the void. Each plank wears out a little every time the cube crosses it; when one gives way, the whole bridge falls.",
-		"ENC_BRIDGE_FACTS": "Each plank survives four crossings.\nThe more worn it is, the more dust it drops, and on its last one it sways.\nEnemies never step on bridges, so they don't wear them out.",
+		"ENC_BRIDGE_FACTS": "Each plank survives four crossings.\nThe more worn it is, the more dust it drops, and on its last one it sways.\nEnemies never step on bridges, so they don't wear them out.\nA stomp on it brings the whole bridge down at once, and the cube falls with it.",
 
 		"ENC_TELEPORT_NAME": "Teleporter",
 		"ENC_TELEPORT_DESC": "A swirl of light on the floor. Tiles of the same colour are linked: the cube goes in through one and comes out of the other with the same heading.",
