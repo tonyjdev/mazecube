@@ -4,8 +4,9 @@ extends Enemy
 ##
 ## Deambula por los pasillos sin hacer caso al cubo (sigue el pasillo, elige
 ## al azar en los cruces y solo da media vuelta en un callejón sin salida).
-## Cada PLANT_MIN_STEPS-PLANT_MAX_STEPS pasos da un pisotón en la casilla que
-## acaba de dejar y la agrieta (ver Level.crack_floor y FloorHole): unos
+## Cada PLANT_MIN_STEPS-PLANT_MAX_STEPS pasos se para y da un pisotón como el
+## del cubo (salta, cae con fuerza y se aplasta) en su casilla, que vibra y
+## queda agrietada (ver Level.crack_floor y FloorHole): unos
 ## segundos después la baldosa se desmorona y deja un pozo por el que el cubo
 ## se cae; al rato el pozo se cierra solo. Como mucho tiene MAX_HOLES
 ## agujeros a la vez, y nunca agrieta casillas especiales (salida, meta,
@@ -20,10 +21,19 @@ const GLOW_COLOR := Color(0.95, 0.62, 0.2)
 const PLANT_MIN_STEPS := 3
 const PLANT_MAX_STEPS := 5
 const MAX_HOLES := 3
-## Sube y baja al andar; al plantar se aplasta un momento.
+## Sube y baja al andar.
 const BOB_HEIGHT := 0.05
 const BOB_SPEED := 7.0
-const SQUASH_TIME := 0.3
+## Pisotón (como el del cubo, ver RollingCube._stomp): subida, caída y
+## recuperación del aplastamiento (segundos), altura del salto y cuánto se
+## aplasta al caer. Mientras dura no anda.
+const STOMP_RISE_TIME := 0.22
+const STOMP_FALL_TIME := 0.1
+const STOMP_RECOVER_TIME := 0.2
+const STOMP_HEIGHT := 0.55
+const STOMP_SQUASH := 0.35
+## Pausa tras el pisotón antes de seguir andando.
+const STOMP_REST_TIME := 0.15
 const SPIN_SPEED := 1.2
 ## Pedazos en los que se rompe al destruirlo (ver _add_debris).
 const DEBRIS_PIECES := 12
@@ -32,7 +42,9 @@ static var _shared_mesh: ArrayMesh
 static var _mat: StandardMaterial3D
 
 var _steps_left := 0
-var _squash_left := 0.0
+## Tiempo desde que empezó el pisotón (< 0 = no está pisoteando).
+var _stomp_time := -1.0
+var _stomp_landed := false
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
 var _mesh: MeshInstance3D
@@ -60,10 +72,19 @@ func _on_arrived() -> void:
 	_steps_left -= 1
 	if _steps_left > 0 or level.holes_of(self) >= MAX_HOLES:
 		return
-	# Si la casilla que deja no vale, lo intenta en el paso siguiente.
-	if level.crack_floor(cell - heading, self):
+	# Si su casilla no vale, lo intenta en el paso siguiente.
+	if not level.can_crack(cell):
+		return
+	_stomp_time = 0.0
+	_stomp_landed = false
+	_wait = STOMP_RISE_TIME + STOMP_FALL_TIME + STOMP_RECOVER_TIME + STOMP_REST_TIME
+
+
+## Cae el pisotón: agrieta su casilla (si sigue valiendo; si no, lo vuelve a
+## intentar en el paso siguiente).
+func _stomp_impact() -> void:
+	if level.crack_floor(cell, self):
 		_steps_left = _rng.randi_range(PLANT_MIN_STEPS, PLANT_MAX_STEPS)
-		_squash_left = SQUASH_TIME
 
 
 func _dissolve_color() -> Color:
@@ -93,13 +114,35 @@ func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
 
 func _animate(delta: float) -> void:
 	_time += delta
-	_squash_left = maxf(_squash_left - delta, 0.0)
 	var bob := absf(sin(_time * BOB_SPEED)) * BOB_HEIGHT if _moving else 0.0
-	# Pisotón: se aplasta contra el suelo y recupera la forma.
-	var squash := sin(_squash_left / SQUASH_TIME * PI) * 0.35
-	_mesh.scale = Vector3(1.0 + squash * 0.6, 1.0 - squash, 1.0 + squash * 0.6)
-	_visual.position.y = float_height + bob - squash * RADIUS
-	_mesh.rotate_y(SPIN_SPEED * delta)
+	var height := 0.0
+	var squash := 0.0
+	var spin := SPIN_SPEED
+	if _stomp_time >= 0.0:
+		_stomp_time += delta
+		var t := _stomp_time
+		spin *= 3.0
+		if t < STOMP_RISE_TIME:
+			# Sube frenando (como Tween.TRANS_QUAD / EASE_OUT).
+			var k := t / STOMP_RISE_TIME
+			height = STOMP_HEIGHT * (1.0 - (1.0 - k) * (1.0 - k))
+		elif t < STOMP_RISE_TIME + STOMP_FALL_TIME:
+			# Cae acelerando (TRANS_QUAD / EASE_IN).
+			var k := (t - STOMP_RISE_TIME) / STOMP_FALL_TIME
+			height = STOMP_HEIGHT * (1.0 - k * k)
+		else:
+			if not _stomp_landed:
+				_stomp_landed = true
+				_stomp_impact()
+			# Se recupera del aplastamiento (TRANS_SINE / EASE_OUT).
+			var k := minf((t - STOMP_RISE_TIME - STOMP_FALL_TIME) / STOMP_RECOVER_TIME, 1.0)
+			squash = STOMP_SQUASH * (1.0 - sin(k * PI * 0.5))
+			spin = SPIN_SPEED
+			if k >= 1.0:
+				_stomp_time = -1.0
+	_mesh.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)
+	_visual.position.y = float_height + bob + height - squash * RADIUS
+	_mesh.rotate_y(spin * delta)
 
 
 ## Octaedro truncado de caras planas (6 cuadrados y 8 hexágonos) con

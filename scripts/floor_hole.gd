@@ -2,13 +2,20 @@ class_name FloorHole
 extends Node3D
 ## Baldosa agrietada por un plantador (ver Planter y Level.crack_floor).
 ##
+## El suelo del tablero es una malla fusionada (TerrainBuilder), así que para
+## moverla el nodo lleva su propia copia de la baldosa encima de la original;
+## solo se ve mientras tiembla.
+##
 ## Fases:
-## - CRACKING (CRACK_TIME s): aparecen grietas oscuras sobre la baldosa que
-##   se van extendiendo; los últimos SHAKE_TIME segundos tiemblan y sueltan
-##   polvo. La casilla se sigue pudiendo pisar.
-## - OPEN (OPEN_TIME s): la baldosa se desmorona en una nube de polvo y deja
-##   un pozo negro. La casilla es vacío: el cubo que entre se cae (Level la
-##   quita de las casillas pisables mientras tanto).
+## - CRACKING (CRACK_TIME s): la baldosa vibra un poco con el pisotón
+##   (VIBRATE_TIME s) y aparecen grietas oscuras que se van extendiendo; los
+##   últimos SHAKE_TIME segundos tiembla con más fuerza y suelta polvo. La
+##   casilla se sigue pudiendo pisar.
+## - OPEN (OPEN_TIME s): la baldosa se rompe como un muro agrietado
+##   (BreakableWall): se parte en PIECES_PER_SIDE² pedazos que saltan, dan
+##   vueltas y caen al pozo negro que deja, entre una nube de polvo. La
+##   casilla es vacío: el cubo que entre se cae (Level la quita de las
+##   casillas pisables mientras tanto).
 ## - CLOSING (CLOSE_TIME s): el pozo se cierra desde los bordes. Al acabar,
 ##   la casilla vuelve a ser suelo y el nodo desaparece.
 ##
@@ -22,6 +29,19 @@ enum Event { NONE, OPENED, CLOSED }
 
 const CRACK_TIME := 2.6
 const SHAKE_TIME := 0.7
+## Vibración del pisotón: duración y desplazamiento máximo (se va apagando).
+const VIBRATE_TIME := 0.5
+const VIBRATE_AMOUNT := 0.014
+## Temblor antes de hundirse.
+const SHAKE_AMOUNT := 0.022
+## Pedazos al romperse: rejilla, gravedad, cuánto saltan (velocidad hacia
+## arriba), cuándo empiezan a encoger y cuándo desaparecen.
+const PIECES_PER_SIDE := 3
+const PIECE_GRAVITY := 14.0
+const PIECE_JUMP_MIN := 1.6
+const PIECE_JUMP_MAX := 3.2
+const PIECE_SHRINK_START := 0.45
+const PIECE_LIFETIME := 0.9
 const OPEN_TIME := 6.0
 const CLOSE_TIME := 0.6
 const PIT_GROW_TIME := 0.15
@@ -34,22 +54,40 @@ static var _crack_textures: Array[ImageTexture] = []
 static var _pit_material: StandardMaterial3D
 static var _dust_material: StandardMaterial3D
 static var _dust_mesh: BoxMesh
+## Mallas de la baldosa entera y de sus pedazos por bloque y tinte:
+## "bloque|tinte" -> { "tile": ArrayMesh, "pieces": Array[ArrayMesh] }.
+static var _tile_meshes := {}
 
 ## Quién la ha agrietado (para limitar cuántas tiene cada plantador).
 var source: Node = null
 var phase := Phase.CRACKING
 
 var _time_left := CRACK_TIME
+var _vibrate_left := VIBRATE_TIME
+var _meshes: Dictionary
+var _turns := 0
+## Copia de la baldosa (con las grietas encima) que se mueve al temblar.
+var _tile: Node3D
+var _tile_mesh: MeshInstance3D
 var _cracks: MeshInstance3D
+## Pedazos que caen:
+## { "node": MeshInstance3D, "vel": Vector3, "spin": Vector3, "size": float }.
+var _pieces: Array[Dictionary] = []
+var _pieces_root: Node3D
+var _piece_age := 0.0
 var _crack_mat: StandardMaterial3D
 var _pit: MeshInstance3D
 ## Polvillo que suelta mientras tiembla.
 var _dust: CPUParticles3D
 
 
-static func create(variant: int) -> FloorHole:
+## `block` y `tint` son los de la baldosa del suelo y `turns` los cuartos de
+## vuelta de su cara de arriba (ver Level._add_multimesh).
+static func create(variant: int, block: String, tint: Color, turns: int) -> FloorHole:
 	_ensure_resources()
 	var hole := FloorHole.new()
+	hole._meshes = _meshes_for(block, tint)
+	hole._turns = turns
 	hole._crack_mat = StandardMaterial3D.new()
 	hole._crack_mat.albedo_texture = _crack_textures[variant % CRACK_VARIANTS]
 	hole._crack_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -59,15 +97,24 @@ static func create(variant: int) -> FloorHole:
 
 
 func _ready() -> void:
+	_tile = Node3D.new()
+	_tile.rotation.y = _turns * PI * 0.5
+	add_child(_tile)
+	_tile_mesh = MeshInstance3D.new()
+	_tile_mesh.mesh = _meshes["tile"]
+	# Un pelo por encima de la original para taparla.
+	_tile_mesh.position.y = -Level.FLOOR_THICKNESS * 0.5 + 0.002
+	_tile_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tile.add_child(_tile_mesh)
 	_cracks = MeshInstance3D.new()
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE * TILE
 	_cracks.mesh = quad
 	_cracks.material_override = _crack_mat
-	_cracks.position.y = 0.004
+	_cracks.position.y = 0.006
 	_cracks.rotation.y = randi_range(0, 3) * PI * 0.5
 	_cracks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_cracks)
+	_tile.add_child(_cracks)
 	_pit = MeshInstance3D.new()
 	var pit_quad := PlaneMesh.new()
 	pit_quad.size = Vector2.ONE * TILE
@@ -88,16 +135,28 @@ func hold() -> void:
 
 func update(delta: float) -> Event:
 	_time_left -= delta
+	if not _pieces.is_empty():
+		_update_pieces(delta)
 	match phase:
 		Phase.CRACKING:
 			var k := clampf(1.0 - _time_left / CRACK_TIME, 0.0, 1.0)
 			_crack_mat.albedo_color.a = minf(1.0, k * 1.6)
 			_cracks.scale = Vector3.ONE * lerpf(0.55, 1.0, minf(1.0, k * 1.3))
+			_vibrate_left = maxf(_vibrate_left - delta, 0.0)
 			var shaking := _time_left <= SHAKE_TIME
 			_dust.emitting = shaking
+			var amount := 0.0
 			if shaking:
+				amount = SHAKE_AMOUNT
+			elif _vibrate_left > 0.0:
+				amount = VIBRATE_AMOUNT * _vibrate_left / VIBRATE_TIME
+			_tile_mesh.visible = amount > 0.0
+			if amount > 0.0:
 				var angle := randf() * TAU
-				_cracks.position = Vector3(cos(angle) * 0.012, 0.004, sin(angle) * 0.012)
+				_tile.position = Vector3(cos(angle) * amount, randf() * amount * 0.5,
+					sin(angle) * amount)
+			else:
+				_tile.position = Vector3.ZERO
 			if _time_left <= 0.0:
 				_open()
 				return Event.OPENED
@@ -120,16 +179,92 @@ func _open() -> void:
 	phase = Phase.OPEN
 	_time_left = OPEN_TIME
 	_dust.emitting = false
-	_cracks.visible = false
+	_tile.visible = false
 	_pit.visible = true
 	_pit.scale = Vector3.ONE * 0.4
+	_shatter()
 	# Nube de polvo al desmoronarse (cuelga del tablero: dura más que el pozo
 	# si se cierra pronto).
-	var burst := _make_dust(28, 0.9, true)
+	var burst := _make_dust(36, 0.9, true)
 	burst.position = position + Vector3(0, 0.05, 0)
 	get_parent().add_child(burst)
 	burst.emitting = true
 	burst.finished.connect(burst.queue_free)
+
+
+## La baldosa se parte en pedazos (con su trozo de textura y las grietas por
+## encima) que saltan, dan vueltas y caen al pozo; al final encogen hasta
+## desaparecer. Cada pedazo apunta a un sitio al azar dentro del pozo para no
+## caer encima de las baldosas vecinas.
+func _shatter() -> void:
+	_pieces_root = Node3D.new()
+	_pieces_root.rotation.y = _turns * PI * 0.5
+	add_child(_pieces_root)
+	var pieces: Array = _meshes["pieces"]
+	var step := TILE / PIECES_PER_SIDE
+	var crack_tex := _crack_mat.albedo_texture
+	for iz in PIECES_PER_SIDE:
+		for ix in PIECES_PER_SIDE:
+			var local := Vector3((ix + 0.5) * step - TILE * 0.5, -Level.FLOOR_THICKNESS * 0.5,
+				(iz + 0.5) * step - TILE * 0.5)
+			var piece := MeshInstance3D.new()
+			piece.mesh = pieces[iz * PIECES_PER_SIDE + ix]
+			piece.position = local
+			var size := randf_range(0.82, 0.97)
+			piece.scale = Vector3.ONE * size
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_pieces_root.add_child(piece)
+			if crack_tex:
+				piece.add_child(_piece_cracks(ix, iz, step))
+			var jump := randf_range(PIECE_JUMP_MIN, PIECE_JUMP_MAX)
+			# Tiempo hasta volver a la altura del suelo.
+			var air := 2.0 * jump / PIECE_GRAVITY
+			var target := Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3)) * TILE
+			var vel := (target - Vector3(local.x, 0.0, local.z)) / air * randf_range(0.4, 0.9)
+			vel.y = jump
+			var spin := Vector3(randf_range(-9, 9), randf_range(-4, 4), randf_range(-9, 9))
+			_pieces.append({"node": piece, "vel": vel, "spin": spin, "size": size})
+	_piece_age = 0.0
+
+
+## Grietas encima de un pedazo: su trozo de la textura de grietas.
+func _piece_cracks(ix: int, iz: int, step: float) -> MeshInstance3D:
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE * step
+	var mat := _crack_mat.duplicate() as StandardMaterial3D
+	mat.albedo_color.a = 1.0
+	# Las grietas iban giradas respecto a la baldosa: se gira la cuadrícula.
+	var turns := posmod(roundi(_cracks.rotation.y / (PI * 0.5)), 4)
+	var basis := Basis(Vector3.UP, turns * PI * 0.5)
+	var center := basis.inverse() * Vector3((ix + 0.5) / PIECES_PER_SIDE - 0.5, 0,
+		(iz + 0.5) / PIECES_PER_SIDE - 0.5)
+	mat.uv1_scale = Vector3.ONE / PIECES_PER_SIDE
+	mat.uv1_offset = Vector3(center.x + 0.5 - 0.5 / PIECES_PER_SIDE,
+		center.z + 0.5 - 0.5 / PIECES_PER_SIDE, 0)
+	var decal := MeshInstance3D.new()
+	decal.mesh = quad
+	decal.material_override = mat
+	decal.rotation.y = turns * PI * 0.5
+	decal.position.y = Level.FLOOR_THICKNESS * 0.5 + 0.004
+	decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return decal
+
+
+func _update_pieces(delta: float) -> void:
+	_piece_age += delta
+	var shrink := clampf((_piece_age - PIECE_SHRINK_START) / (PIECE_LIFETIME - PIECE_SHRINK_START),
+		0.0, 1.0)
+	for piece in _pieces:
+		var node: MeshInstance3D = piece["node"]
+		var vel: Vector3 = piece["vel"]
+		vel.y -= PIECE_GRAVITY * delta
+		piece["vel"] = vel
+		node.position += vel * delta
+		node.rotation += piece["spin"] * delta
+		node.scale = Vector3.ONE * maxf(piece["size"] * (1.0 - shrink), 0.01)
+	if _piece_age >= PIECE_LIFETIME:
+		_pieces_root.queue_free()
+		_pieces.clear()
 
 
 ## Partículas de polvo: cuadraditos de tierra que suben un poco y caen.
@@ -159,6 +294,37 @@ func _make_dust(amount: int, lifetime: float, one_shot: bool) -> CPUParticles3D:
 	dust.emitting = false
 	dust.position.y = 0.03
 	return dust
+
+
+## Malla de la baldosa entera y de cada pedazo (con su trozo de la textura de
+## arriba; fila a fila, de -z a +z y de -x a +x).
+static func _meshes_for(block: String, tint: Color) -> Dictionary:
+	var key := "%s|%s" % [block, tint.to_html()]
+	if _tile_meshes.has(key):
+		return _tile_meshes[key]
+	var size := Vector3(TILE, Level.FLOOR_THICKNESS, TILE)
+	var tile := BlockCatalog.make_mesh(block, size, tint)
+	var step := TILE / PIECES_PER_SIDE
+	var base := BlockCatalog.make_mesh(block, Vector3(step, Level.FLOOR_THICKNESS, step), tint)
+	var top_arrays := base.surface_get_arrays(0)
+	var side_arrays := base.surface_get_arrays(1)
+	var pieces: Array[ArrayMesh] = []
+	for iz in PIECES_PER_SIDE:
+		for ix in PIECES_PER_SIDE:
+			var arrays := top_arrays.duplicate()
+			var uvs := PackedVector2Array(top_arrays[Mesh.ARRAY_TEX_UV])
+			for i in uvs.size():
+				uvs[i] = (uvs[i] + Vector2(ix, iz)) / PIECES_PER_SIDE
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(0, base.surface_get_material(0))
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, side_arrays)
+			mesh.surface_set_material(1, base.surface_get_material(1))
+			pieces.append(mesh)
+	var meshes := {"tile": tile, "pieces": pieces}
+	_tile_meshes[key] = meshes
+	return meshes
 
 
 static func _ensure_resources() -> void:

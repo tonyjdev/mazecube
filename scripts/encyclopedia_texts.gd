@@ -34,7 +34,7 @@ const MESSAGES := {
 		"ENC_TURRET_DESC": "Un prisma hexagonal de metal con un cañón láser. Deambula por los pasillos y, cada vez que se para, mira a los cuatro lados: si te ve en su misma fila o columna, a 4 casillas o menos y sin nada en medio, se queda quieta, apunta y te dispara un láser corto. Si te toca, el cubo explota.",
 		"ENC_TURRET_FACTS": "Antes de disparar, sus luces rojas parpadean y pita durante casi un segundo: ese es tu momento para apartarte.\nApunta hacia donde estabas al empezar el aviso: si te mueves a tiempo, falla.\nDespués de disparar tarda un par de segundos en volver a apuntar.\nLos muros, las puertas y los barrotes cerrados paran su láser.",
 		"ENC_PLANTER_NAME": "Plantador",
-		"ENC_PLANTER_DESC": "Un octaedro truncado de color tierra que pasea sin hacerte caso. Cada pocos pasos da un pisotón en la baldosa que deja atrás y la agrieta: unos segundos después se desmorona y deja un pozo. Si caes en él, el cubo se precipita al vacío.",
+		"ENC_PLANTER_DESC": "Un octaedro truncado de color tierra que pasea sin hacerte caso. Cada pocos pasos se para, salta y da un pisotón que hace vibrar la baldosa y la agrieta: unos segundos después se desmorona y deja un pozo. Si caes en él, el cubo se precipita al vacío.",
 		"ENC_PLANTER_FACTS": "Las grietas avisan: crecen, tiemblan y sueltan polvo justo antes de abrirse.\nLos pozos se cierran solos a los 6 segundos.\nNunca agrieta la salida, la meta, las casillas de inicio ni casillas especiales.\nComo mucho tiene 3 agujeros a la vez.",
 
 		"ENC_TURN_NAME": "Girar",
@@ -131,7 +131,7 @@ const MESSAGES := {
 		"ENC_TURRET_DESC": "A metal hexagonal prism with a laser cannon. It roams the corridors and, every time it stops, looks in all four directions: if it sees you in its row or column, 4 tiles away or less with nothing in between, it stands still, aims and fires a short laser at you. If it hits you, the cube explodes.",
 		"ENC_TURRET_FACTS": "Before firing, its red lights blink and it beeps for almost a second: that's your chance to get out of the way.\nIt aims where you were when the warning started: move in time and it misses.\nAfter firing it takes a couple of seconds to aim again.\nWalls, doors and closed bars stop its laser.",
 		"ENC_PLANTER_NAME": "Planter",
-		"ENC_PLANTER_DESC": "An earth-coloured truncated octahedron that wanders around ignoring you. Every few steps it stamps on the tile it leaves behind and cracks it: a few seconds later the tile crumbles and leaves a pit. If you roll into it, the cube falls into the void.",
+		"ENC_PLANTER_DESC": "An earth-coloured truncated octahedron that wanders around ignoring you. Every few steps it stops, jumps and stamps down, making the tile shake and crack: a few seconds later the tile crumbles and leaves a pit. If you roll into it, the cube falls into the void.",
 		"ENC_PLANTER_FACTS": "Cracks give a warning: they spread, shake and puff dust just before opening.\nPits close on their own after 6 seconds.\nIt never cracks the start, the goal, checkpoint tiles or special tiles.\nIt can have at most 3 holes at once.",
 
 		"ENC_TURN_NAME": "Turn",

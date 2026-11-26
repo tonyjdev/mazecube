@@ -755,7 +755,11 @@ func can_crack(cell: Vector2i) -> bool:
 func crack_floor(cell: Vector2i, source: Node) -> bool:
 	if not can_crack(cell):
 		return false
-	var hole := FloorHole.create(_cell_hash(cell))
+	var block := _block_at(cell, "floor")
+	var spin := BlockCatalog.spin(block)
+	var turns := (_cell_hash(cell) % spin) * (4 / spin) if spin > 1 else 0
+	var hole := FloorHole.create(_cell_hash(cell), block,
+		FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE, turns)
 	hole.source = source
 	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
 	add_child(hole)
