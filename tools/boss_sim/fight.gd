@@ -3,7 +3,7 @@ extends Node
 ## docs/jefe_embestidor_continuar.md). No forma parte del juego.
 ## Variables de entorno: REACT (segundos de reacción), SECS (duración), SEED,
 ## BAIT=1 (provoca al jefe desde la fila de una columna), TR=1 (traza cada
-## 0,4 s) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
+## 0,4 s), DAMAGE (golpes ya dados al empezar cada combate) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; por_dano = golpes recibidos ->
 ## fotogramas con 0, 1, 2, 3 y 4 perseguidores; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
@@ -17,6 +17,7 @@ func _ready():
 	g.cube.died.connect(func(_c):
 		var k = ChargerBoss.State.keys()[last]; 
 		if boss and boss.board_position().distance_to(cubepos()) > 0.95: k = "PERSEGUIDOR"
+		if g.level._holes.has(g.cube.cell) or g.level.is_void(g.cube.roll_target()): k = "AGUJERO"
 		st.muertes[k] = st.muertes.get(k, 0) + 1; deaths += 1)
 	g.level.boss_hit.connect(func(l):
 		st.golpes += 1; st.t_golpe.append(snappedf(t - stun_t, 0.1))
@@ -65,6 +66,7 @@ func _process(d):
 	for e in g.level._enemies:
 		if e is ChargerBoss: boss = e
 	var c = g.cube
+	if boss and boss.damage() < int(OS.get_environment("DAMAGE")): boss.lives = ChargerBoss.MAX_LIVES - int(OS.get_environment("DAMAGE"))
 	if boss and boss.state != last:
 		if boss.state == 2: st.avisos += 1; warn_t = t
 		if boss.state == 6: st.aturdido += 1; stun_t = t
@@ -83,12 +85,18 @@ func _process(d):
 		if shots:
 			for q in boss.waves._pending.values():
 				if q < 0.8 and q > 0.0: shot("AVISO")
+			if not g.level._holes.is_empty(): shot("GRIETAS", 1.0); shot("AGUJEROS", 3.4)
 	if shots:
 		if boss and boss.state == 6 and boss._state_left < 3.4: shot("STUN")
 		if boss and boss.state == 7: shot("HIT")
 		if won: shot("WIN", 0.35)
 	if c.is_alive() and not c.is_finished and not c.is_appearing() and not c._waiting:
 		act(c, d)
+	if boss:
+		for h in g.level._holes:
+			if not boss.in_territory(h) or boss.waves.is_front(h) or g.level._holes.size() > 3: malo("agujero en %s" % h)
+		if g.level.is_void(boss.cell): malo("jefe sobre un agujero en %s" % boss.cell)
+		st.agujeros = max(st.get("agujeros", 0), g.level._holes.size())
 	if OS.get_environment("TR") != "" and boss and int(t * 2.5) != int((t - d) * 2.5): print("TR %.1f cubo %s %s jefe %s %s col=%s cd=%.1f" % [t, c.cell, c.heading, boss.cell, ChargerBoss.State.keys()[boss.state], g.level._columns.keys(), boss._cooldown_left])
 	if t >= float(OS.get_environment("SECS")) or (shots and seen.has("META") and st.metas > 1):
 		print("RES react=%.2f %s" % [react, st]); get_tree().quit()
@@ -100,6 +108,7 @@ func act(c, d):
 	if not boss.area.has_point(c.cell):
 		if c.cell.x == 1 and c.heading == Vector2i(0, 1) and c.cell.y >= 7: c.request_turn(-1)
 		return
+	if avoid_hole(c): return
 	if boss.state not in [2, 3] and avoid(c): return
 	if boss.state == 6:
 		if t - stun_t < react: return
@@ -140,6 +149,18 @@ func act(c, d):
 			var s = 1 if randf() < 0.5 else -1
 			c.request_turn(s if free_side(s) else -s)
 
+## Agujero o grieta a tres casillas o menos: gira hacia un lado sin ellos
+func avoid_hole(c):
+	var p = c.roll_target(); var bad = false
+	for i in range(1, 4):
+		if g.level._holes.has(p + c.heading * i): bad = true
+		elif not g.level.is_walkable(p + c.heading * i): break
+	if not bad: return false
+	for s in ([1, -1] if randf() < 0.5 else [-1, 1]):
+		var h = RollingCube.turned(c.heading, s)
+		if free_side(s) and not g.level._holes.has(p + h) and (p + h - boss.cell).length() > 1.1:
+			c.cancel_turn(); c.request_turn(s); return true
+	return false
 func cubepos():
 	var a = g.level.to_local(g.cube.get_trail_anchor()); return Vector2(a.x, a.z)
 ## Riesgo de que el cubo, yendo hacia h desde su próxima casilla, tropiece con un perseguidor

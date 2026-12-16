@@ -3,12 +3,13 @@ extends Enemy
 ## El Embestidor, jefe de la zona I (ver docs/jefe_embestidor.md): una esfera
 ## enorme con cuernos que embiste en línea recta.
 ##
-## PROTOTIPO: le falta la tercera fase (con 4 golpes sigue en la segunda), y
-## despierto no reacciona al dash ni al pisotón.
+## PROTOTIPO: despierto no reacciona al dash ni al pisotón.
 ##
 ## - Según los golpes recibidos va cambiando de fase (PHASES): avisa menos
 ##   tiempo, embiste más rápido y se queda menos tiempo aturdido. Desde la
-##   segunda, si falla contra un muro puede volver a avisar enseguida.
+##   segunda, si falla contra un muro puede volver a avisar enseguida. En la
+##   tercera, además, al chocar agrieta el suelo (ver _crack_floor). Si se abre
+##   un agujero en su carril, frena en el borde.
 ## - Duerme en su casilla hasta WAKE_TIME segundos después de que el cubo
 ##   entre en su zona (`area`), de la que nunca sale y fuera de la que no ve.
 ## - Acecha: busca ponerse en el carril por el que va el cubo, más despacio que
@@ -68,9 +69,15 @@ const RETURN_STEP_TIME := 0.35
 ##   para reaccionar (menos de 0,35 s sería injusto).
 ## - stun: segundos aturdido.
 ## - miss_cooldown: descanso tras fallar contra un muro.
+## - cracks: baldosas que agrieta al chocar con un muro (y las que puede tener
+##   agrietadas o hundidas a la vez).
 const PHASES: Array[Dictionary] = [
-	{"damage": 0, "warn": 1.0, "speed": 6.0, "min_contact": 1.2, "stun": 5.0, "miss_cooldown": COOLDOWN},
-	{"damage": 2, "warn": 0.85, "speed": 6.5, "min_contact": 1.1, "stun": 4.5, "miss_cooldown": 0.0},
+	{"damage": 0, "warn": 1.0, "speed": 6.0, "min_contact": 1.2, "stun": 5.0, "miss_cooldown": COOLDOWN,
+		"cracks": 0},
+	{"damage": 2, "warn": 0.85, "speed": 6.5, "min_contact": 1.1, "stun": 4.5, "miss_cooldown": 0.0,
+		"cracks": 0},
+	{"damage": 4, "warn": 0.8, "speed": 7.0, "min_contact": 1.1, "stun": 4.0, "miss_cooldown": 0.0,
+		"cracks": 3},
 ]
 const DAZE_TIME := 0.6
 const MAX_LIVES := 5
@@ -239,6 +246,7 @@ func _process(delta: float) -> void:
 					_cooldown_left = 0.0
 					_enter(State.STALK)
 		State.WARN:
+			_shorten_lane()
 			_state_left -= delta
 			if _state_left <= 0.0:
 				Sfx.play("dash", 0.05, 0.0, 0.7)
@@ -512,16 +520,41 @@ func _start_warning(dir: Vector2i) -> void:
 	_charge_dir = dir
 	heading = dir
 	_charge_end = _lane_end(dir)
-	var middle := (Vector2(cell) + Vector2(_charge_end)) * 0.5 * Level.CELL_SIZE
-	var length := (Vector2(_charge_end - cell).length() + LANE_WIDTH) * Level.CELL_SIZE
-	_lane.position = Vector3(middle.x, LANE_HEIGHT, middle.y)
-	_lane.scale = Vector3(length if dir.x != 0 else LANE_WIDTH, 1.0,
-		length if dir.y != 0 else LANE_WIDTH)
+	_place_lane()
 	Sfx.play("alert", 0.0, 0.0, 0.8)
 	_enter(State.WARN)
 
 
+## Si se ha abierto un agujero en el carril, la embestida acaba antes de él.
+func _shorten_lane() -> void:
+	var end := _lane_end(_charge_dir)
+	if (end - cell).length_squared() < (_charge_end - cell).length_squared():
+		_charge_end = end
+		_place_lane()
+
+
+func _place_lane() -> void:
+	var middle := (Vector2(cell) + Vector2(_charge_end)) * 0.5 * Level.CELL_SIZE
+	var length := (Vector2(_charge_end - cell).length() + LANE_WIDTH) * Level.CELL_SIZE
+	_lane.position = Vector3(middle.x, LANE_HEIGHT, middle.y)
+	_lane.scale = Vector3(length if _charge_dir.x != 0 else LANE_WIDTH, 1.0,
+		length if _charge_dir.y != 0 else LANE_WIDTH)
+
+
+## Agrieta baldosas alrededor de donde ha chocado: la suya, las de los lados y,
+## si no valen, las de atrás. Nunca junto a una entrada de su zona (el cubo no
+## puede pararse: caería al salir del pasillo) ni delante de una madriguera.
+func _crack_floor() -> void:
+	var left: int = phase()["cracks"] - level.holes_of(self)
+	var side := Vector2i(_charge_dir.y, _charge_dir.x)
+	var back := cell - _charge_dir
+	for c: Vector2i in [cell, cell + side, cell - side, back, back + side, back - side]:
+		if left > 0 and in_territory(c) and not waves.is_front(c) and level.crack_floor(c, self):
+			left -= 1
+
+
 func _advance_charge(delta: float) -> void:
+	_shorten_lane()
 	var at := board_position().move_toward(Vector2(_charge_end), phase()["speed"] * delta)
 	_place(at)
 	waves.crush(at, HIT_DISTANCE)
@@ -541,10 +574,11 @@ func _advance_charge(delta: float) -> void:
 				cube.die()
 			_enter(State.STUN)
 			return
-		# Frena sin chocar si lo que tiene delante es una salida de su zona.
-		if not level.is_terrain_walkable(cell + _charge_dir):
+		# Frena sin chocar si tiene delante una salida de su zona o un agujero.
+		if not level.is_terrain_walkable(ahead) and not level.is_void(ahead):
 			_squash_left = SQUASH_TIME
 			level.boss_crashed.emit(cell)
+			_crack_floor()
 		_enter(State.DAZE)
 
 

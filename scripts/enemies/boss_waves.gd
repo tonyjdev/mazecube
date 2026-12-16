@@ -4,7 +4,8 @@ extends Node3D
 ## paredes mientras se lucha con el jefe.
 ##
 ## - Cuanto más dañado está el jefe, más salen: como mucho MAX_BY_DAMAGE a la
-##   vez (ninguno hasta el primer golpe).
+##   vez (ninguno hasta el primer golpe). Con una vida son menos, porque el
+##   jefe además agrieta el suelo.
 ## - Van por oleadas, no sin parar: sale un número al azar entre la mitad del
 ##   máximo y el máximo, cada uno de una madriguera y con STAGGER segundos
 ##   entre ellos. Hasta que no se han ido todos no empieza el descanso (entre
@@ -15,7 +16,7 @@ extends Node3D
 ## - Un golpe al jefe o la muerte del cubo cortan la oleada: los que quedan
 ##   huyen. Al derrotarlo, revientan.
 
-const MAX_BY_DAMAGE: Array[int] = [0, 1, 2, 3, 4]
+const MAX_BY_DAMAGE: Array[int] = [0, 1, 2, 3, 2]
 const REST_MIN := 5.0
 const REST_MAX := 8.0
 const STAGGER := 1.0
@@ -65,6 +66,11 @@ func has_burrow(cell: Vector2i) -> bool:
 
 func front(burrow: Vector2i) -> Vector2i:
 	return _fronts[burrow]
+
+
+## La casilla está delante de una madriguera.
+func is_front(cell: Vector2i) -> bool:
+	return _fronts.values().has(cell)
 
 
 ## Corta la oleada: los que están fuera huyen y no sale ninguno más.

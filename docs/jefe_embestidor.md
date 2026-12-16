@@ -1,7 +1,7 @@
 # El Embestidor — Diseño del jefe de la zona I (nivel 34)
 
-> **Estado:** hechos los pasos 1 y 2 del apartado 8 y la fase 2 (con 1 vida sigue en ella: falta la 3) en
-> una arena de pruebas, que no da recompensa ni toca el progreso. Solo en builds de depuración: **F9** en cualquier nivel la abre y la
+> **Estado:** hechos los pasos 1 y 2 del apartado 8 y las tres fases del paso 3 (falta cómo reacciona
+> despierto a las habilidades) en una arena de pruebas, que no da recompensa ni toca el progreso. Solo en builds de depuración: **F9** en cualquier nivel la abre y la
 > cierra; en el móvil, ver `scripts/boss_arena.gd`. Lo demás es propuesta. Los tiempos hay que
 > afinarlos jugando (el cubo tarda 0,40 s por casilla).
 >
@@ -82,11 +82,12 @@ puede pararse, así que lo mataría sin remedio al salir.
 
 ### Perseguidores
 
-Salen por oleadas, más cuanto más dañado está el jefe:
+Salen por oleadas, más cuanto más dañado está el jefe. En la última vida son menos, porque además se
+agrieta el suelo:
 
 | Golpes recibidos | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|
-| Perseguidores por oleada | 0 | 1 | 1-2 | 2-3 | 2-4 |
+| Perseguidores por oleada | 0 | 1 | 1-2 | 2-3 | 1-2 |
 
 - **Aviso:** la boca de la madriguera se enciende en rojo y asoman unos ojos 1,2 s antes. Salen de uno en
   uno, cada uno de una madriguera, y nunca con el cubo a 3 pasos o menos.
@@ -102,12 +103,19 @@ Salen por oleadas, más cuanto más dañado está el jefe:
 
 | | Fase 1 (5 y 4 vidas) | Fase 2 (3 y 2 vidas) | Fase 3 (1 vida) |
 |---|---|---|---|
-| Aviso | 1,00 s | 0,85 s | 0,75 s |
+| Aviso | 1,00 s | 0,85 s | 0,80 s |
 | Velocidad (casillas/s; el cubo, 2,5) | 6 | 6,5 | 7 |
 | Tiempo mínimo hasta alcanzar al cubo | 1,2 s | 1,1 s | 1,1 s |
 | Aturdido | 5,0 s | 4,5 s | 4,0 s |
 | Margen mínimo para reaccionar | 0,5 s | 0,4 s | 0,4 s |
 | Novedad | — | Si falla contra un muro, vuelve a avisar enseguida | Al chocar con un muro agrieta 3 baldosas, como el plantador |
+
+**Grietas de la fase 3:** la baldosa del choque y las de los lados (o, si no valen, las de detrás). Tardan
+2,6 s en hundirse y el agujero dura 6 s. Como mucho hay 3 a la vez, y nunca junto a las entradas ni delante
+de una madriguera. Si se abre un agujero en el carril del jefe, frena en el borde sin chocar.
+
+El aviso de la fase 3 iba a ser de 0,75 s, pero obligaba al jefe a estar a 4 casillas en línea y en algunos
+huecos no las hay: el cubo estaba a salvo para siempre. Con 0,80 s le bastan 3.
 
 El margen es el tiempo que queda en el peor caso, descontando 0,4 s hasta la siguiente casilla y 0,3 s
 para salir del carril. Por debajo de unos 0,35 s sería injusto. Con velocidad (`s`) cambiarían las
@@ -126,11 +134,11 @@ al jefe y esquiva con torpeza, 120 minutos con 0,35 y 0,50 s de reacción:
 Ninguna victoria fue sin morir. Si jugando resulta demasiado duro, lo primero que hay que bajar es el
 máximo por oleada (`BossWaves.MAX_BY_DAMAGE`) o lo que duran (`BossMinion.LIFE_TIME`).
 
-Esos datos son de la versión con solo la fase 1. Con la fase 2, 24 partidas de 20 minutos (0,50 s de
-reacción): 52 victorias, mediana de 6 minutos y medio y 204 giros; la más corta, 75.
+Esos datos son de la versión con solo la fase 1. Con las tres fases, 16 partidas de 20 minutos (0,50 s de
+reacción): 37 victorias, mediana de 6 minutos y 176 giros; la más corta, 57. Nadie cayó en un agujero.
 
 Sin perseguidores, los 252 tramos rectos de la arena se probaron sin girar nunca y el jefe acaba atacando
-en todos (21 s como mucho en la fase 1 y 24 en la 2).
+en todos (21 s como mucho en la fase 1 y 24 en la 2 y la 3).
 
 ## 5. Reglas
 
