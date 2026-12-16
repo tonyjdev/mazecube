@@ -5,7 +5,7 @@
 > cierra; en el móvil, ver `scripts/boss_arena.gd`. Lo demás es propuesta. Los tiempos hay que
 > afinarlos jugando (el cubo tarda 0,40 s por casilla).
 >
-> Para seguir con el trabajo: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
+> **Se deja así por ahora** (2026-12-16). Lo pendiente y cómo seguir con el siguiente jefe: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
 
 ## 1. Idea
 

@@ -1,19 +1,78 @@
-# El Embestidor — Cómo continuar
+# Jefes — Cómo continuar
 
-Punto de partida para seguir con el jefe en una sesión nueva. Escrito el 2026-12-16. El diseño completo
-(arena, estados, fases, reglas) está en [`jefe_embestidor.md`](jefe_embestidor.md): **léelo primero**.
-Aquí va lo que no está allí: en qué punto quedó, qué falta, qué puede fallar y cómo comprobarlo.
+Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Lo siguiente es diseñar el segundo
+jefe** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
+[`jefe_embestidor.md`](jefe_embestidor.md), que además sirve de modelo para el documento del nuevo, y aquí
+abajo va lo necesario para reutilizarlo (apartados 5 a 10).
 
-## 1. Dónde quedó
+## 1. El siguiente jefe: qué se sabe
 
-- Hecho: combate completo con 5 golpes, columnas, aturdimiento, perseguidores por oleadas y victoria, con
-  las **tres fases** (`ChargerBoss.PHASES`).
-- **Opinión del usuario:** probó en el móvil la versión de 3 golpes («está muy bien») y pidió 5 golpes y
-  perseguidores saliendo de 3 o 4 puntos de las paredes, de 0 a 3 o 4, no de forma constante y en aumento
-  con el daño. Esa versión también le parece bien. Las tres fases están instaladas en el móvil desde
-  el 2026-12-16 a las 18:12; **falta saber qué le parecen**.
+**No hay nada decidido**: ni nombre, ni idea, ni nivel. Es lo primero que hay que hablar con el usuario.
 
-Archivos (los nuevos, con su `.uid`):
+Si se sigue el orden de las zonas, le toca a la **zona II, «Las tierras salvajes»** (niveles 35-60). El
+Embestidor está pensado para el 34, el último de la zona I; por analogía, este iría en el 60, «El techo del
+mundo» (hoy, un nivel generado). Lo que ofrece la zona:
+
+- **Aspecto:** islas flotantes que suben de los prados en flor a las cumbres nevadas. En los niveles 57-60,
+  suelo de nieve y muros de hielo.
+- **Mecánicas propias:** vacío (`~`, el cubo se cae), puentes colgantes (`=`, cada casilla aguanta 4 salidas
+  y, si una llega a 0, cae el puente entero; el pisotón lo tira al momento), islas y mesetas sin muros.
+- **Ya presentado antes del 60:** llaves, muros destructibles, botones y barrotes, todos los enemigos,
+  pinchos, láseres y cañones de bombas. Los teletransportes llegan en el 61.
+
+## 2. Antes de empezar: preguntar al usuario
+
+1. ¿El segundo jefe es el de la zona II, y en qué nivel?
+2. ¿Tiene ya una idea, o le propongo dos o tres? Proponer cada una en pocas líneas: qué hace, cómo se le
+   daña y qué mecánica de la zona usa.
+3. ¿También en una arena de pruebas primero, como El Embestidor?
+4. Del Embestidor, solo si sale el tema: qué le parecieron las fases 2 y 3 jugando y cuántos giros gastó.
+
+## 3. Orden de trabajo (el que funcionó)
+
+1. Documento de diseño `docs/jefe_<nombre>.md`: idea, arena, estados, fases, reglas. Acordarlo antes de
+   programar.
+2. Arena de pruebas con el ataque básico. Comprobar que esquivar divierte, antes de nada más.
+3. Cómo se le daña y victoria, con una sola fase. Probarlo en el móvil.
+4. Simulador propio y fases siguientes.
+5. Aspecto, sonido y nivel definitivo.
+
+**Reglas que valen para cualquier jefe:**
+- Se puede ganar **solo girando**; las habilidades ayudan, pero no hacen falta.
+- El cubo **no puede pararse** y tarda 0,40 s por casilla: todo peligro se avisa y deja al menos 0,35 s de
+  reacción, además de 0,4 s hasta la siguiente casilla y 0,3 s para salir de la línea.
+- No puede haber sitios donde el cubo esté a salvo para siempre, ni el nivel quedarse sin solución.
+- Nada mortal junto a las entradas de la sala, y la casilla de inicio extra, a la entrada.
+- Al usuario le gustan los perseguidores por oleadas, en aumento con el daño y con descansos.
+
+## 4. Qué se reutiliza y qué está atado al Embestidor
+
+**Sirve tal cual:** `Enemy` (`indestructible`, `is_stunned()`, `take_hit()`), las columnas, los barrotes que
+abre la muerte del jefe (`"opens"`), `Level.crack_floor()`, `add_enemy()` y `remove_enemy()`, la cámara con
+el tablero entero y que la arena no toque el progreso.
+
+**Hay que generalizarlo:**
+
+| Dónde | Qué está fijo |
+|---|---|
+| `Level._add_boss()` | Siempre crea un `ChargerBoss` y `BossWaves`; el símbolo `J` no dice qué jefe es. Falta un campo en `"boss"`, por ejemplo `"type"` |
+| `BossWaves` | `boss` es de tipo `ChargerBoss` y usa su `damage()`, `is_fighting()` e `in_territory()`. `MAX_BY_DAMAGE` está pensado para 5 vidas |
+| `Game` | El marcador usa `ChargerBoss.MAX_LIVES` y `BossArena.DATA["name"]` |
+| `BossArena` | Una sola arena: F9 y `boss_arena.txt` abren siempre la del Embestidor |
+| `tools/boss_sim` | `fight.gd` y `lanes.gd` conocen sus estados y sus columnas |
+
+Con el segundo jefe llega el momento de separar una **clase base** con lo común (vidas, fases, `damage()`,
+zona, entradas, golpe, retirada y marcador), como prevé el diseño. Hacerlo sin cambiar al Embestidor: los
+valores de referencia del apartado 8 deben salir iguales.
+
+## 5. El Embestidor: dónde quedó
+
+Combate completo en la arena de pruebas: 5 golpes, tres fases (`ChargerBoss.PHASES`), columnas, aturdimiento,
+oleadas, grietas y victoria. Instalado en el móvil el 2026-12-16 a las 18:12. **El usuario decidió dejarlo
+así**: no seguir con él salvo que lo pida. No consta qué le parecieron jugando las fases 2 y 3.
+
+Decidido: los perseguidores siguen persiguiendo con el jefe aturdido, y en la última vida salen 2 como mucho
+en lugar de 4, para compensar las grietas.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -27,21 +86,9 @@ Archivos (los nuevos, con su `.uid`):
 | `scripts/enemies/enemy.gd` | `indestructible`, `is_stunned()`, `take_hit()` |
 | `scripts/follow_camera.gd` | `frame_level()` con el tablero entero |
 | `scripts/abilities.gd` | Los perseguidores del jefe no sueltan monedas |
-| `tools/boss_sim/` (nuevo) | Simulador (apartado 5) |
+| `tools/boss_sim/` (nuevo) | Simulador (apartado 8) |
 
-## 2. Antes de empezar: preguntar al usuario
-
-1. **¿Qué tal las fases 2 y 3?** Si da tiempo a esquivar y a golpearlo, y cuántos giros gastó al ganar (límite
-   provisional: 100).
-2. **¿Bien los perseguidores de la última vida?** Se bajaron de 4 a 2 como mucho al añadir las grietas
-   (`BossWaves.MAX_BY_DAMAGE`).
-3. Siguen sin respuesta: mover «Tablones gastados» del 34 al 35 y «Tres puentes» al 36, y conservar el
-   daño del jefe al morir el cubo (hecho así por ahora).
-
-Ya decidido (2026-12-16): las oleadas se quedan como están, los perseguidores **siguen persiguiendo** con el
-jefe aturdido y la fase 2 usa los tiempos del diseño.
-
-## 3. Qué falta
+## 6. El Embestidor: pendiente
 
 1. **Jefe despierto ante las habilidades.** Hoy:
    - Dash: `take_hit()` lo ignora, pero `RollingCube._try_advance()` ve la casilla libre y el cubo se mete
@@ -53,9 +100,11 @@ jefe aturdido y la fase 2 usa los tiempos del diseño.
 3. **Recompensa** de 25 monedas la primera vez.
 4. **Nivel definitivo:** pasar la arena a `levels.gd`, herramientas, enciclopedia, traducciones, mapa de la
    pausa y especificación (apartado 7 del diseño). El nombre del jefe no está traducido.
-5. **Al terminar, en el móvil:** quitar la arena (apartado 6).
+5. **Sin decidir:** mover «Tablones gastados» del 34 al 35 y «Tres puentes» al 36, y el límite de giros
+   (provisional, 100; en el simulador la mediana es de 176). El jefe conserva el daño al morir el cubo: hecho
+   así, sin confirmar.
 
-## 4. Fases: si hay que ajustarlas
+## 7. El Embestidor: si hay que ajustarlo
 
 La fase sale de `damage()` (0 a 4 golpes): fase 1 con 0 y 1, fase 2 con 2 y 3, fase 3 con 4. Los valores
 están en `ChargerBoss.PHASES` y todo los lee con `phase()`. `BossWaves.WARN_TIME` es otra cosa.
@@ -68,10 +117,10 @@ Tras cambiar tiempos, pasar `lanes 0`, `lanes 2` y `lanes 4`.
 **Grietas** (`_crack_floor()`): no añadir casillas sin excluir las entradas y las madrigueras. Un agujero es
 vacío: el jefe frena en el borde (`_shorten_lane()`) y los perseguidores esperan si no hay camino.
 
-**No romper:** siempre debe haber margen para esquivar (`MIN_CONTACT_TIME` menos 0,7 s; por debajo de
+**No romper:** siempre debe haber margen para esquivar (`min_contact` menos 0,7 s; por debajo de
 0,35 s es injusto) y se debe poder ganar solo girando, sin habilidades.
 
-## 5. Cómo probarlo
+## 8. Cómo probarlo
 
 **Jugando en el PC:** F9 en cualquier nivel abre y cierra la arena (solo en builds de depuración).
 
@@ -108,7 +157,7 @@ de combate (5/5, cuatro columnas, sin perseguidores); victoria con perseguidores
 normales con enemigos (16, 60, 115), y que no cambian `progress.cfg` ni `settings.cfg` (`md5sum` antes y
 después, en `~/.var/app/org.godotengine.Godot/data/godot/app_userdata/Maze Cube/`).
 
-## 6. Móvil
+## 9. Móvil
 
 ```bash
 flatpak run org.godotengine.Godot --headless --path . --export-debug "Android" build/android/mazecube-debug.apk
@@ -117,14 +166,15 @@ $ADB kill-server; $ADB start-server; sleep 6; $ADB devices   # exportar corta la
 $ADB -d install -r build/android/mazecube-debug.apk
 ```
 
-La arena está **activada** con `files/boss_arena.txt`: mientras exista, cualquier nivel abre la arena y no
-se pueden jugar los normales. Para quitarla:
+La arena está **desactivada** en el móvil desde el 2026-12-16. Se activa creando `files/boss_arena.txt`:
+mientras exista, cualquier nivel abre la arena y no se pueden jugar los normales. Quitarla al acabar.
 
 ```bash
-$ADB shell "run-as com.tonyjdev.mazecube rm files/boss_arena.txt"
+$ADB -d shell "run-as com.tonyjdev.mazecube touch files/boss_arena.txt"   # activar
+$ADB -d shell "run-as com.tonyjdev.mazecube rm files/boss_arena.txt"      # quitar
 ```
 
-## 7. Lo aprendido
+## 10. Lo aprendido
 
 - **Cuatro columnas alternadas, no seis en rejilla:** con seis casi no se podía provocar al jefe.
 - **El jefe prevé los rebotes del cubo** y se aposta junto a su carril. Imitando su movimiento se quedaba
@@ -135,3 +185,5 @@ $ADB shell "run-as com.tonyjdev.mazecube rm files/boss_arena.txt"
   jugador automático ha llegado a golpear a los 4,0 s, justo al límite.
 - **No pisa las casillas junto a las entradas:** mataría al cubo al salir del pasillo.
 - **Los perseguidores se van solos** porque, sin habilidades, el cubo no puede matarlos.
+- **Exigir la distancia de ataque solo en la casilla desde la que ataca**, no por el camino: si no, se queda
+  encerrado. Y probar cada fase por separado: unas décimas en los tiempos bastan para que se atasque.
