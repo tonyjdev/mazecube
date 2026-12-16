@@ -1,32 +1,25 @@
 # Jefes — Cómo continuar
 
-Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Lo siguiente es diseñar el segundo
-jefe** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
+Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Lo siguiente es que el
+usuario pruebe las fases 2 y 3 del segundo jefe, El Yeti, y montar su nivel** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
 [`jefe_embestidor.md`](jefe_embestidor.md), que además sirve de modelo para el documento del nuevo, y aquí
 abajo va lo necesario para reutilizarlo (apartados 5 a 10).
 
-## 1. El siguiente jefe: qué se sabe
+## 1. El siguiente jefe: El Yeti
 
-**No hay nada decidido**: ni nombre, ni idea, ni nivel. Es lo primero que hay que hablar con el usuario.
+Diseño en [`jefe_yeti.md`](jefe_yeti.md), aprobado, con **las tres fases hechas** en su
+arena de pruebas (F10). Decidido con el usuario el 2026-12-16:
 
-Si se sigue el orden de las zonas, le toca a la **zona II, «Las tierras salvajes»** (niveles 35-60). El
-Embestidor está pensado para el 34, el último de la zona I; por analogía, este iría en el 60, «El techo del
-mundo» (hoy, un nivel generado). Lo que ofrece la zona:
+- La idea: lanza bolas de nieve que dejan bloques de hielo, y el cubo se los devuelve chocando con ellos.
+- Va en el nivel 60, «El techo del mundo», en lugar del nivel generado y con la tienda en la entrada.
+- Primero, en una arena de pruebas.
 
-- **Aspecto:** islas flotantes que suben de los prados en flor a las cumbres nevadas. En los niveles 57-60,
-  suelo de nieve y muros de hielo.
-- **Mecánicas propias:** vacío (`~`, el cubo se cae), puentes colgantes (`=`, cada casilla aguanta 4 salidas
-  y, si una llega a 0, cae el puente entero; el pisotón lo tira al momento), islas y mesetas sin muros.
-- **Ya presentado antes del 60:** llaves, muros destructibles, botones y barrotes, todos los enemigos,
-  pinchos, láseres y cañones de bombas. Los teletransportes llegan en el 61.
+Descartadas: un coloso de hielo que golpea la isla con los puños y una araña que teje puentes colgantes.
 
-## 2. Antes de empezar: preguntar al usuario
+## 2. Lo siguiente
 
-1. ¿El segundo jefe es el de la zona II, y en qué nivel?
-2. ¿Tiene ya una idea, o le propongo dos o tres? Proponer cada una en pocas líneas: qué hace, cómo se le
-   daña y qué mecánica de la zona usa.
-3. ¿También en una arena de pruebas primero, como El Embestidor?
-4. Del Embestidor, solo si sale el tema: qué le parecieron las fases 2 y 3 jugando y cuántos giros gastó.
+Que el usuario pruebe las fases 2 y 3 (la 1 le gustó) y ajustarlas. Después, el paso 5 de su apartado 10:
+sonido, nivel 60 con su tienda, enciclopedia y traducciones.
 
 ## 3. Orden de trabajo (el que funcionó)
 
@@ -45,25 +38,16 @@ mundo» (hoy, un nivel generado). Lo que ofrece la zona:
 - Nada mortal junto a las entradas de la sala, y la casilla de inicio extra, a la entrada.
 - Al usuario le gustan los perseguidores por oleadas, en aumento con el daño y con descansos.
 
-## 4. Qué se reutiliza y qué está atado al Embestidor
+## 4. Qué es común a los jefes
 
-**Sirve tal cual:** `Enemy` (`indestructible`, `is_stunned()`, `take_hit()`), las columnas, los barrotes que
-abre la muerte del jefe (`"opens"`), `Level.crack_floor()`, `add_enemy()` y `remove_enemy()`, la cámara con
-el tablero entero y que la arena no toque el progreso.
+- `Boss` (`scripts/enemies/boss.gd`): vidas, fases, zona, entradas, golpe y lo que necesitan `BossWaves` y el
+  marcador. `ChargerBoss` y `YetiBoss` heredan de ella.
+- `Level.boss` es el jefe del nivel y `"type"`, en el campo `"boss"`, dice cuál (por defecto, el Embestidor).
+- `BossWaves` sirve para cualquiera: cada jefe da sus cantidades en `wave_sizes()`.
+- `BossArena.ARENAS` y `BossArena.KEYS`: una arena y una tecla por jefe.
+- En `tools/boss_sim`, `fight` y `lanes` son del Embestidor; `yeti` y `yeti_passive`, del Yeti.
 
-**Hay que generalizarlo:**
-
-| Dónde | Qué está fijo |
-|---|---|
-| `Level._add_boss()` | Siempre crea un `ChargerBoss` y `BossWaves`; el símbolo `J` no dice qué jefe es. Falta un campo en `"boss"`, por ejemplo `"type"` |
-| `BossWaves` | `boss` es de tipo `ChargerBoss` y usa su `damage()`, `is_fighting()` e `in_territory()`. `MAX_BY_DAMAGE` está pensado para 5 vidas |
-| `Game` | El marcador usa `ChargerBoss.MAX_LIVES` y `BossArena.DATA["name"]` |
-| `BossArena` | Una sola arena: F9 y `boss_arena.txt` abren siempre la del Embestidor |
-| `tools/boss_sim` | `fight.gd` y `lanes.gd` conocen sus estados y sus columnas |
-
-Con el segundo jefe llega el momento de separar una **clase base** con lo común (vidas, fases, `damage()`,
-zona, entradas, golpe, retirada y marcador), como prevé el diseño. Hacerlo sin cambiar al Embestidor: los
-valores de referencia del apartado 8 deben salir iguales.
+Tras separar la clase base, los valores de referencia del apartado 8 salen iguales.
 
 ## 5. El Embestidor: dónde quedó
 
@@ -166,12 +150,13 @@ $ADB kill-server; $ADB start-server; sleep 6; $ADB devices   # exportar corta la
 $ADB -d install -r build/android/mazecube-debug.apk
 ```
 
-La arena está **desactivada** en el móvil desde el 2026-12-16. Se activa creando `files/boss_arena.txt`:
-mientras exista, cualquier nivel abre la arena y no se pueden jugar los normales. Quitarla al acabar.
+La arena del Yeti está **activada** en el móvil desde el 2026-12-16. Mientras exista `files/boss_arena.txt`,
+cualquier nivel abre la arena que diga (`yeti`; vacío, la del Embestidor) y no se pueden jugar los normales.
+Quitarla al acabar.
 
 ```bash
-$ADB -d shell "run-as com.tonyjdev.mazecube touch files/boss_arena.txt"   # activar
-$ADB -d shell "run-as com.tonyjdev.mazecube rm files/boss_arena.txt"      # quitar
+$ADB -d shell "run-as com.tonyjdev.mazecube sh -c 'echo yeti > files/boss_arena.txt'"   # activar
+$ADB -d shell "run-as com.tonyjdev.mazecube rm files/boss_arena.txt"                    # quitar
 ```
 
 ## 10. Lo aprendido

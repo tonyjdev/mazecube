@@ -3,9 +3,8 @@ extends Node3D
 ## Oleadas de perseguidores (BossMinion) que salen de las madrigueras de las
 ## paredes mientras se lucha con el jefe.
 ##
-## - Cuanto más dañado está el jefe, más salen: como mucho MAX_BY_DAMAGE a la
-##   vez (ninguno hasta el primer golpe). Con una vida son menos, porque el
-##   jefe además agrieta el suelo.
+## - Cuanto más dañado está el jefe, más salen: como mucho Boss.wave_sizes() a
+##   la vez.
 ## - Van por oleadas, no sin parar: sale un número al azar entre la mitad del
 ##   máximo y el máximo, cada uno de una madriguera y con STAGGER segundos
 ##   entre ellos. Hasta que no se han ido todos no empieza el descanso (entre
@@ -16,7 +15,6 @@ extends Node3D
 ## - Un golpe al jefe o la muerte del cubo cortan la oleada: los que quedan
 ##   huyen. Al derrotarlo, revientan.
 
-const MAX_BY_DAMAGE: Array[int] = [0, 1, 2, 3, 2]
 const REST_MIN := 5.0
 const REST_MAX := 8.0
 const STAGGER := 1.0
@@ -30,7 +28,7 @@ const HOLE_RADIUS := 0.34
 const RIM_WIDTH := 0.08
 
 var level: Level
-var boss: ChargerBoss
+var boss: Boss
 ## Casillas de muro con madriguera.
 var burrows: Array[Vector2i] = []
 var minions: Array[BossMinion] = []
@@ -45,7 +43,7 @@ var _rest_left := 0.0
 var _time := 0.0
 
 
-func setup(target_level: Level, target_boss: ChargerBoss, cells: Array) -> void:
+func setup(target_level: Level, target_boss: Boss, cells: Array) -> void:
 	level = target_level
 	boss = target_boss
 	_rest()
@@ -116,7 +114,8 @@ func _process(delta: float) -> void:
 
 func _start_wave() -> void:
 	_rest()
-	var most := mini(MAX_BY_DAMAGE[mini(boss.damage(), MAX_BY_DAMAGE.size() - 1)], burrows.size())
+	var sizes := boss.wave_sizes()
+	var most := mini(sizes[mini(boss.damage(), sizes.size() - 1)], burrows.size())
 	if most == 0:
 		return
 	var chosen := burrows.duplicate()

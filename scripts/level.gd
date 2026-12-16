@@ -148,6 +148,9 @@ const COLUMN_COLOR := Color(0.80, 0.77, 0.70)
 ## Al romperse: pedazos. Al volver a salir del suelo: lo que tarda en subir.
 const COLUMN_PIECES := 18
 const COLUMN_RISE_TIME := 0.4
+## Bloques de hielo quietos a la vez (ver IceBlock) y pedazos de una bola de nieve.
+const MAX_ICE_BLOCKS := 4
+const SNOWBALL_PIECES := 16
 const VOID_CHAR := "~"
 const BRIDGE_CHAR := "="
 const TELEPORT_CHARS := "6789"
@@ -288,10 +291,17 @@ const REVEAL_FADE_TIME := 0.45
 ## leyenda del principio.
 @export var spawner_settings := {}
 @export var block_regions: Array = []
-## Ajustes del jefe (campo "boss"): "area", la zona de la que no sale;
-## "opens", los grupos de barrotes que se abren al derrotarlo, y "burrows", las
-## casillas de muro de las que salen perseguidores (ver BossWaves).
+## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto, o
+## "yeti"); "area", la zona de la que no sale; "opens", los grupos de barrotes
+## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
+## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
+## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
 var boss_settings := {}
+## Jefe del nivel (null si no hay o ya lo han derrotado).
+var boss: Boss
+## Bloques de hielo quietos (casilla -> IceBlock) y los que se deslizan.
+var _ice_blocks := {}
+var _sliding_blocks: Array[IceBlock] = []
 ## Columnas en pie (casilla -> MeshInstance3D) y casillas de las rotas.
 var _columns := {}
 var _broken_columns: Array[Vector2i] = []
@@ -452,6 +462,9 @@ func build() -> void:
 	_buttons.clear()
 	_columns.clear()
 	_broken_columns.clear()
+	_ice_blocks.clear()
+	_sliding_blocks.clear()
+	boss = null
 	_enemies.clear()
 	_solid_dirty = true
 	_topology_version += 1
@@ -475,7 +488,7 @@ func build() -> void:
 	_checkpoints.clear()
 	active_checkpoint = NO_CELL
 	var enemy_cells := {}
-	var boss_cell := NO_CELL
+	var boss_cell: Vector2i = boss_settings.get("home", NO_CELL)
 	var mortar_cells: Array[Vector2i] = []
 	## símbolo -> casillas de teletransporte
 	var teleport_cells := {}
@@ -711,7 +724,7 @@ func is_walkable(cell: Vector2i) -> bool:
 ## pie (sin tener en cuenta a los enemigos).
 func is_terrain_walkable(cell: Vector2i) -> bool:
 	return _walkable.has(cell) and not _doors.has(cell) and not _breakables.has(cell) \
-		and not bars_closed(cell) and not chest_closed(cell)
+		and not bars_closed(cell) and not chest_closed(cell) and not _ice_blocks.has(cell)
 
 
 ## Casilla de vacío ('~' o fuera del mapa): el cubo que entra en ella se cae.
@@ -1573,7 +1586,7 @@ func destroy_enemies_at(cell: Vector2i) -> int:
 ## Pisotón del cubo en `center`: destruye a los enemigos que ocupan alguna
 ## casilla a `radius` o menos (en cuadrado, diagonales incluidas, sin que lo
 ## frenen las paredes), abre los cofres y quita `wall_hits` golpes a los
-## muros destructibles de esa zona.
+## muros destructibles de esa zona. También rompe los bloques de hielo.
 func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 	for cell: Vector2i in _chests.keys():
 		var offset := cell - center
@@ -1585,6 +1598,10 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 				if is_instance_valid(enemy) and _enemies.has(enemy) \
 						and enemy.occupies(center + Vector2i(dx, dy)):
 					_destroy_enemy(enemy)
+	for cell: Vector2i in _ice_blocks.keys():
+		var offset := cell - center
+		if maxi(absi(offset.x), absi(offset.y)) <= radius:
+			break_ice_block_at(cell)
 	var broke := false
 	var cracked := false
 	for cell: Vector2i in _breakables.keys():
@@ -2569,7 +2586,12 @@ func spawn_enemy(spawner: EnemySpawner, cell: Vector2i) -> Enemy:
 
 ## El jefe está en el tablero desde el principio (no tiene punto de origen).
 func _add_boss(cell: Vector2i) -> void:
-	var boss := ChargerBoss.new()
+	if boss_settings.get("type", "charger") == "yeti":
+		var yeti := YetiBoss.new()
+		yeti.ledges = boss_settings["ledges"]
+		boss = yeti
+	else:
+		boss = ChargerBoss.new()
 	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))
 	add_child(boss)
 	boss.setup(self, cell)
@@ -2670,11 +2692,102 @@ func raise_columns() -> bool:
 	return _broken_columns.is_empty()
 
 
+# --- Bolas de nieve y bloques de hielo del Yeti -------------------------------
+
+## Cae una bola de nieve en la casilla: mata al cubo si tiene en ella más de
+## medio cuerpo, arrolla a los perseguidores y, con `leaves_block`, deja un
+## bloque de hielo, salvo si el cubo está ahí, entrando o saliendo. Con `reach`
+## (el bolón) alcanza también las casillas de alrededor y rompe sus bloques.
+func land_snowball(cell: Vector2i, leaves_block: bool, reach := 0) -> void:
+	Sfx.play("stomp", 0.08, -3.0 + 3.0 * reach, 1.3 - 0.4 * reach)
+	var debris := EnemyDebris.new()
+	debris.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
+	add_child(debris)
+	Enemy._burst(debris, Chaser._make_sphere(1.0, Vector2i(8, 4), null),
+		Enemy._make_material(Snowball.SNOW_COLOR, 0.15), Vector3.UP * 0.2, SNOWBALL_PIECES * (1 + reach),
+		0.05, 0.13 + 0.07 * reach, 1.0, 0.3 + 0.5 * reach, 1.0, 2.5 + 1.5 * reach, true)
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var hit := cell + Vector2i(dx, dz)
+			if _ice_blocks.has(hit):
+				break_ice_block_at(hit)
+			for enemy in _enemies.duplicate():
+				if enemy is BossMinion and enemy.occupies(hit):
+					destroy_minion(enemy)
+	if cube and cube.is_vulnerable():
+		var anchor := to_local(cube.get_trail_anchor())
+		var d := (Vector2(anchor.x, anchor.z) / CELL_SIZE - Vector2(cell)).abs()
+		if maxf(d.x, d.y) < reach + 0.5:
+			cube.die()
+			return
+	if leaves_block and is_walkable(cell) and not has_hole(cell) and not (cube and cube.occupies(cell)):
+		_add_ice_block(cell)
+
+
+## Baldosa agrietada, hundiéndose o abierta.
+func has_hole(cell: Vector2i) -> bool:
+	return _holes.has(cell)
+
+
+func hole_cells() -> Array:
+	return _holes.keys()
+
+
+func has_ice_block(cell: Vector2i) -> bool:
+	return _ice_blocks.has(cell)
+
+
+## Si ya hay MAX_ICE_BLOCKS, se rompe el más antiguo.
+func _add_ice_block(cell: Vector2i) -> void:
+	if _ice_blocks.size() >= MAX_ICE_BLOCKS:
+		break_ice_block(_ice_blocks.values()[0])
+	var block := IceBlock.new(self, cell)
+	add_child(block)
+	_ice_blocks[cell] = block
+	_topology_version += 1
+
+
+## El cubo choca de frente con el bloque de `cell`: sale deslizándose.
+func push_ice_block(cell: Vector2i, dir: Vector2i) -> void:
+	var block: IceBlock = _ice_blocks[cell]
+	_ice_blocks.erase(cell)
+	_topology_version += 1
+	_sliding_blocks.append(block)
+	Sfx.play("bounce", 0.05, 4.0, 1.5)
+	block.push(dir)
+
+
+func break_ice_block_at(cell: Vector2i) -> void:
+	break_ice_block(_ice_blocks[cell])
+
+
+func break_ice_block(block: IceBlock) -> void:
+	block.shatter()
+	Sfx.play("shatter", 0.1, -4.0)
+	remove_ice_block(block)
+
+
+## Lo quita sin romperlo.
+func remove_ice_block(block: IceBlock) -> void:
+	if _ice_blocks.get(block.cell) == block:
+		_ice_blocks.erase(block.cell)
+		_topology_version += 1
+	_sliding_blocks.erase(block)
+	block.queue_free()
+
+
+## Rompe todos los bloques.
+func clear_ice_blocks() -> void:
+	for block: IceBlock in _ice_blocks.values() + _sliding_blocks:
+		break_ice_block(block)
+
+
 ## Derrota del jefe: revienta y se abren los barrotes de la salida.
-func defeat_boss(boss: Enemy) -> void:
-	_enemies.erase(boss)
+func defeat_boss(defeated: Boss) -> void:
+	_enemies.erase(defeated)
 	_solid_dirty = true
-	boss.destroy()
+	defeated.destroy()
+	boss = null
 	var groups: String = boss_settings.get("opens", "")
 	for item in _bars.values():
 		if groups.contains(item["group"]):

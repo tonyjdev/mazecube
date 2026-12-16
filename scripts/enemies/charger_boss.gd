@@ -1,5 +1,5 @@
 class_name ChargerBoss
-extends Enemy
+extends Boss
 ## El Embestidor, jefe de la zona I (ver docs/jefe_embestidor.md): una esfera
 ## enorme con cuernos que embiste en línea recta.
 ##
@@ -59,7 +59,6 @@ const AHEAD_CLEARANCE := 5.0
 ## Lo mismo cuando está impaciente. Desde más cerca de _min_charge_distance()
 ## no puede embestir, pero sí pasar camino de otra casilla.
 const IMPATIENT_CLEARANCE := 2.0
-const EXIT_STEPS := 2
 const RETURN_STEP_TIME := 0.35
 ## Fases, cada una desde `damage` golpes recibidos:
 ## - warn: segundos de aviso.
@@ -79,8 +78,10 @@ const PHASES: Array[Dictionary] = [
 	{"damage": 4, "warn": 0.8, "speed": 7.0, "min_contact": 1.1, "stun": 4.0, "miss_cooldown": 0.0,
 		"cracks": 3},
 ]
+## Perseguidores por oleada según los golpes recibidos (ver BossWaves): con una
+## vida son menos, porque además agrieta el suelo.
+const WAVE_SIZES: Array[int] = [0, 1, 2, 3, 2]
 const DAZE_TIME := 0.6
-const MAX_LIVES := 5
 const STUN_END_TIME := 0.8
 const RETREAT_TIME := 1.2
 const RETREAT_STEP_TIME := 0.15
@@ -114,16 +115,8 @@ const DEBRIS_DROPS := 48
 
 enum State { SLEEP, STALK, WARN, CHARGE, DAZE, RETURN, STUN, RETREAT }
 
-## Zona de la que no sale (casillas del tablero).
-var area := Rect2i()
 var state := State.SLEEP
-var lives := MAX_LIVES
-## Oleadas de perseguidores (las asigna Level).
-var waves: BossWaves
 
-var _home := Vector2i.ZERO
-## Casillas junto a las entradas de la zona, que no pisa.
-var _exits := {}
 var _state_left := WAKE_TIME
 var _cooldown_left := 0.0
 var _charge_dir := Vector2i.ZERO
@@ -143,16 +136,14 @@ var _lane_mat: StandardMaterial3D
 
 
 func _init() -> void:
+	super()
 	lethal = true
-	indestructible = true
 	step_time = STALK_STEP_TIME
 	float_height = RADIUS + 0.02
 
 
 func setup(target_level: Level, start: Vector2i) -> void:
 	super(target_level, start)
-	_home = start
-	_find_exits()
 	_build_lane()
 
 
@@ -167,18 +158,12 @@ func is_fighting() -> bool:
 		and state != State.RETREAT and _sees_cube()
 
 
-## Golpes que ha recibido.
-func damage() -> int:
-	return MAX_LIVES - lives
+func phases() -> Array[Dictionary]:
+	return PHASES
 
 
-## Valores de PHASES que le tocan por los golpes recibidos.
-func phase() -> Dictionary:
-	var current := PHASES[0]
-	for candidate in PHASES:
-		if damage() >= candidate["damage"]:
-			current = candidate
-	return current
+func wave_sizes() -> Array[int]:
+	return WAVE_SIZES
 
 
 ## Distancia (en casillas) desde la que una embestida a un cubo que cruza su
@@ -186,11 +171,6 @@ func phase() -> Dictionary:
 func _min_charge_distance() -> float:
 	var now := phase()
 	return HIT_DISTANCE + (now["min_contact"] - now["warn"]) * now["speed"] - 0.001
-
-
-## Casilla de su zona que pueden pisar él y sus perseguidores.
-func in_territory(target: Vector2i) -> bool:
-	return area.has_point(target) and not _exits.has(target)
 
 
 func on_cube_died() -> void:
@@ -208,16 +188,13 @@ func is_stunned() -> bool:
 func take_hit() -> void:
 	if state != State.STUN:
 		return
-	lives -= 1
-	level.boss_hit.emit(lives)
 	_squash_left = SQUASH_TIME
-	if lives > 0:
-		waves.scare()
+	if _lose_life():
 		_enter(State.RETREAT)
-	else:
-		waves.finish()
-		_lane.queue_free()
-		level.defeat_boss(self)
+
+
+func _on_defeated() -> void:
+	_lane.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -439,26 +416,9 @@ func _clear_of_cube(target: Vector2i, time: float) -> bool:
 	return gap >= AHEAD_CLEARANCE or gap <= -STALK_CLEARANCE
 
 
-## El cubo está en juego y dentro de la zona.
-func _sees_cube() -> bool:
-	return cube != null and cube.is_alive() and not cube.is_finished \
-		and not cube.is_appearing() and area.has_point(cube.cell)
-
-
 ## Nunca sale de su zona.
 func _passable(target: Vector2i) -> bool:
 	return in_territory(target) and super(target)
-
-
-func _find_exits() -> void:
-	var inside := func(c: Vector2i) -> bool:
-		return area.has_point(c) and level.is_terrain_walkable(c)
-	for x in range(area.position.x, area.end.x):
-		for y in range(area.position.y, area.end.y):
-			var c := Vector2i(x, y)
-			for dir in DIRS:
-				if inside.call(c) and not area.has_point(c + dir) and level.is_terrain_walkable(c + dir):
-					_exits.merge(_distances(c, inside, EXIT_STEPS))
 
 
 ## El cubo está en el carril que sale hacia `dir`, avanza a lo largo de él y

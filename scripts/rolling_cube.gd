@@ -568,13 +568,13 @@ func _try_advance() -> void:
 		return
 
 	# Un giro solo se aplica si la casilla en esa dirección está libre; si no,
-	# se descarta y el cubo sigue con su rumbo actual. Hacia un jefe aturdido
-	# también se puede: lo golpea.
+	# se descarta y el cubo sigue con su rumbo actual. Hacia un jefe aturdido o
+	# un bloque de hielo también se puede: los golpea.
 	if _pending_turn != 0:
 		var candidate := turned(heading, _pending_turn)
 		_pending_turn = 0
 		if level.is_walkable(cell + candidate) or level.is_void(cell + candidate) \
-				or level.stunned_enemy_at(cell + candidate):
+				or level.stunned_enemy_at(cell + candidate) or level.has_ice_block(cell + candidate):
 			heading = candidate
 			turn_applied.emit(candidate)
 		else:
@@ -607,6 +607,8 @@ func _try_advance() -> void:
 			shop_reached.emit(ahead)
 		elif level.stunned_enemy_at(ahead):
 			level.stunned_enemy_at(ahead).take_hit()
+		elif level.has_ice_block(ahead):
+			level.push_ice_block(ahead, heading)
 		_end_power_ups_on_bounce(door_like)
 		heading = -heading
 		bounced.emit(cell)
@@ -990,6 +992,15 @@ func occupies(target: Vector2i) -> bool:
 ## Segundos por casilla al ritmo actual (vuelco y pausa).
 func step_time() -> float:
 	return (roll_duration + pause_between_rolls) / speed_multiplier()
+
+
+## Segundos que faltan para que decida su siguiente paso (al acabar el vuelco y
+## la pausa en curso), sin contar un pisotón a medias.
+func time_to_next_step() -> float:
+	if not _rolling or _tween == null:
+		return maxf(_cooldown, 0.0)
+	var total := DASH_TIME if _dashing else roll_duration / speed_multiplier()
+	return maxf(total - _tween.get_total_elapsed_time(), 0.0) + pause_between_rolls / speed_multiplier()
 
 
 ## Lo ha tocado un enemigo: explota y, cuando termina la explosión, vuelve a

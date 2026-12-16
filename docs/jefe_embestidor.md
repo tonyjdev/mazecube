@@ -132,7 +132,7 @@ al jefe y esquiva con torpeza, 120 minutos con 0,35 y 0,50 s de reacción:
 | Golpes tras aturdirlo | 86 de 110 |
 
 Ninguna victoria fue sin morir. Si jugando resulta demasiado duro, lo primero que hay que bajar es el
-máximo por oleada (`BossWaves.MAX_BY_DAMAGE`) o lo que duran (`BossMinion.LIFE_TIME`).
+máximo por oleada (`ChargerBoss.WAVE_SIZES`) o lo que duran (`BossMinion.LIFE_TIME`).
 
 Esos datos son de la versión con solo la fase 1. Con las tres fases, 16 partidas de 20 minutos (0,50 s de
 reacción): 37 victorias, mediana de 6 minutos y 176 giros; la más corta, 57. Nadie cayó en un agujero.

@@ -99,8 +99,8 @@ extends Node3D
 ##   Táctil:  tocar la mitad izquierda o derecha de la pantalla gira hacia ese
 ##            lado (con dos dedos, uno en cada mitad, media vuelta). El botón Atrás de Android pausa o reanuda.
 ##   En PC, el clic del ratón se trata como un toque (emulate_touch_from_mouse).
-##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel y F9 abre
-##   y cierra la arena de pruebas del jefe (ver BossArena).
+##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel y F9 y
+##   F10 abren y cierran las arenas de pruebas de los jefes (ver BossArena).
 ##
 ## Cámara: vista cenital inclinada en perspectiva. Si el tablero no cabe
 ## entero, sigue al cubo; ver FollowCamera. Cada nivel puede fijar su
@@ -155,6 +155,7 @@ const IMMUNITY_HUM_FADE := 0.25
 var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
 var _in_boss_arena := false
+var _boss_arena := {}
 var _hint_tweens := {}
 var _encyclopedia: Encyclopedia
 ## Por lado (TURN_LEFT / TURN_RIGHT): momento de la última pulsación
@@ -376,9 +377,9 @@ func _ready() -> void:
 	# El hueco libre cambia al rotar o redimensionar la pantalla.
 	camera.setup(level, cube, play_area)
 	play_area.resized.connect(_on_play_area_resized)
-	if BossArena.requested():
+	if BossArena.requested() != "":
 		current_level = GameState.current_level
-		_load_boss_arena()
+		_load_boss_arena(BossArena.requested())
 	else:
 		_load_level(GameState.current_level)
 
@@ -469,11 +470,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_load_level(current_level + 1)
 		elif event.keycode == KEY_PAGEUP:
 			_load_level(current_level - 1)
-		elif event.keycode == KEY_F9:
-			if _in_boss_arena:
+		elif BossArena.KEYS.has(event.keycode):
+			var arena: String = BossArena.KEYS[event.keycode]
+			if _in_boss_arena and _boss_arena == BossArena.ARENAS[arena]:
 				_load_level(current_level)
 			else:
-				_load_boss_arena()
+				_load_boss_arena(arena)
 
 
 ## Pulsación de un lado: giro hacia ese lado o, si el otro lado sigue pulsado
@@ -864,7 +866,7 @@ func _restart() -> void:
 	_update_stats()
 	_update_coins()
 	if _in_boss_arena:
-		_show_boss_lives(ChargerBoss.MAX_LIVES)
+		_show_boss_lives(Boss.MAX_LIVES)
 	_play_intro()
 
 
@@ -907,18 +909,19 @@ func _appear_after_camera() -> void:
 		cube.appear()
 
 
-## Arena de pruebas del jefe (ver BossArena). current_level no cambia: es el
-## nivel al que se vuelve.
-func _load_boss_arena() -> void:
+## Arena de pruebas de un jefe (ver BossArena.ARENAS). current_level no cambia:
+## es el nivel al que se vuelve.
+func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 	_in_boss_arena = true
-	level.configure(BossArena.DATA)
-	_star_turns = BossArena.STAR_TURNS
+	_boss_arena = BossArena.ARENAS[arena]
+	level.configure(_boss_arena)
+	_star_turns = _boss_arena["star_turns"]
 	_restart()
-	camera.frame_level(0.0, BossArena.DATA["whole_board"])
+	camera.frame_level(0.0, _boss_arena["whole_board"])
 
 
 func _show_boss_lives(lives: int) -> void:
-	level_label.text = "%s  %d/%d" % [BossArena.DATA["name"], lives, ChargerBoss.MAX_LIVES]
+	level_label.text = "%s  %d/%d" % [_boss_arena["name"], lives, Boss.MAX_LIVES]
 
 
 func _on_boss_hit(lives_left: int) -> void:
