@@ -3,9 +3,12 @@ extends Enemy
 ## El Embestidor, jefe de la zona I (ver docs/jefe_embestidor.md): una esfera
 ## enorme con cuernos que embiste en línea recta.
 ##
-## PROTOTIPO: solo tiene la primera fase, y despierto no reacciona al dash ni
-## al pisotón.
+## PROTOTIPO: le falta la tercera fase (con 4 golpes sigue en la segunda), y
+## despierto no reacciona al dash ni al pisotón.
 ##
+## - Según los golpes recibidos va cambiando de fase (PHASES): avisa menos
+##   tiempo, embiste más rápido y se queda menos tiempo aturdido. Desde la
+##   segunda, si falla contra un muro puede volver a avisar enseguida.
 ## - Duerme en su casilla hasta WAKE_TIME segundos después de que el cubo
 ##   entre en su zona (`area`), de la que nunca sale y fuera de la que no ve.
 ## - Acecha: busca ponerse en el carril por el que va el cubo, más despacio que
@@ -15,16 +18,16 @@ extends Enemy
 ## - Embiste si el cubo está en su misma fila o columna, sin nada en medio, y
 ##   avanza a lo largo de esa línea (si solo la cruza, no), siempre que le dé
 ##   tiempo a apartarse: calcula cuándo lo alcanzaría si no girase y exige
-##   MIN_CONTACT_TIME segundos o más (ver _contact_time).
+##   `min_contact` segundos o más (ver _contact_time).
 ## - Impaciencia: si lleva PATIENCE segundos viéndolo sin embestir, lo hace
 ##   también cuando el cubo solo cruza su línea (con el mismo margen). Sin
 ##   esto, yendo y viniendo por un hueco corto no atacaría nunca.
-## - Aviso: WARN_TIME segundos temblando, con el carril marcado en rojo. La
+## - Aviso: `warn` segundos temblando, con el carril marcado en rojo. La
 ##   dirección ya no cambia.
 ## - Embestida: en línea recta hasta un muro, una columna o el borde de la
 ##   zona. Contra un muro se queda mareado DAZE_TIME segundos.
-## - Contra una columna, la rompe y se queda aturdido STUN_TIME segundos (en
-##   los últimos STUN_END_TIME tiembla): no mata, es sólido y el cubo le quita
+## - Contra una columna, la rompe y se queda aturdido `stun` segundos (en los
+##   últimos STUN_END_TIME tiembla): no mata, es sólido y el cubo le quita
 ##   una de sus MAX_LIVES vidas al chocar con él de frente (o con un dash o un
 ##   pisotón). Un golpe por aturdimiento.
 ## - Tras un golpe se retira: RETREAT_TIME segundos, o los que haga falta hasta
@@ -52,20 +55,25 @@ const STALK_STEP_TIME := 0.6
 ## en su carril si al llegar lo tendría de frente a menos de AHEAD_CLEARANCE.
 const STALK_CLEARANCE := 2.5
 const AHEAD_CLEARANCE := 5.0
-## Distancia mínima al cubo cuando está impaciente: la justa para que una
-## embestida desde ahí cumpla MIN_CONTACT_TIME.
+## Lo mismo cuando está impaciente. Desde más cerca de _min_charge_distance()
+## no puede embestir, pero sí pasar camino de otra casilla.
 const IMPATIENT_CLEARANCE := 2.0
 const EXIT_STEPS := 2
 const RETURN_STEP_TIME := 0.35
-const WARN_TIME := 1.0
-## Casillas por segundo (el cubo va a 2,5).
-const CHARGE_SPEED := 6.0
-## Tiempo mínimo desde que avisa hasta que alcanzaría al cubo: 0,4 s hasta su
-## siguiente casilla, 0,3 s para salir del carril y 0,5 s para reaccionar.
-const MIN_CONTACT_TIME := 1.2
+## Fases, cada una desde `damage` golpes recibidos:
+## - warn: segundos de aviso.
+## - speed: casillas por segundo al embestir (el cubo va a 2,5).
+## - min_contact: tiempo mínimo desde que avisa hasta que alcanzaría al cubo:
+##   0,4 s hasta su siguiente casilla, 0,3 s para salir del carril y el resto
+##   para reaccionar (menos de 0,35 s sería injusto).
+## - stun: segundos aturdido.
+## - miss_cooldown: descanso tras fallar contra un muro.
+const PHASES: Array[Dictionary] = [
+	{"damage": 0, "warn": 1.0, "speed": 6.0, "min_contact": 1.2, "stun": 5.0, "miss_cooldown": COOLDOWN},
+	{"damage": 2, "warn": 0.85, "speed": 6.5, "min_contact": 1.1, "stun": 4.5, "miss_cooldown": 0.0},
+]
 const DAZE_TIME := 0.6
 const MAX_LIVES := 5
-const STUN_TIME := 5.0
 const STUN_END_TIME := 0.8
 const RETREAT_TIME := 1.2
 const RETREAT_STEP_TIME := 0.15
@@ -157,6 +165,22 @@ func damage() -> int:
 	return MAX_LIVES - lives
 
 
+## Valores de PHASES que le tocan por los golpes recibidos.
+func phase() -> Dictionary:
+	var current := PHASES[0]
+	for candidate in PHASES:
+		if damage() >= candidate["damage"]:
+			current = candidate
+	return current
+
+
+## Distancia (en casillas) desde la que una embestida a un cubo que cruza su
+## línea cumple justo `min_contact`. Más cerca no puede embestirlo.
+func _min_charge_distance() -> float:
+	var now := phase()
+	return HIT_DISTANCE + (now["min_contact"] - now["warn"]) * now["speed"] - 0.001
+
+
 ## Casilla de su zona que pueden pisar él y sus perseguidores.
 func in_territory(target: Vector2i) -> bool:
 	return area.has_point(target) and not _exits.has(target)
@@ -224,7 +248,7 @@ func _process(delta: float) -> void:
 		State.DAZE, State.STUN:
 			_state_left -= delta
 			if _state_left <= 0.0:
-				_cooldown_left = COOLDOWN
+				_cooldown_left = phase()["miss_cooldown"] if state == State.DAZE else COOLDOWN
 				_enter(State.RETURN if _go_home else State.STALK)
 	_animate(delta)
 
@@ -263,11 +287,11 @@ func _enter(next: State) -> void:
 			_go_home = false
 			step_time = RETURN_STEP_TIME
 		State.WARN:
-			_state_left = WARN_TIME
+			_state_left = phase()["warn"]
 		State.DAZE:
 			_state_left = DAZE_TIME
 		State.STUN:
-			_state_left = STUN_TIME
+			_state_left = phase()["stun"]
 		State.RETREAT:
 			_go_home = false
 			_state_left = RETREAT_TIME
@@ -295,7 +319,10 @@ func _choose_next() -> Vector2i:
 			if _can_charge(dir):
 				_start_warning(dir)
 				return cell
-	if _cooldown_left <= -PATIENCE:
+	var waited := -_cooldown_left
+	# Si ni acercándose encuentra sitio, alterna con el acecho normal, que sabe
+	# meterse en el carril por detrás del cubo.
+	if waited >= PATIENCE and (waited < PATIENCE * 3.0 or fmod(waited, PATIENCE * 2.0) < PATIENCE):
 		return _impatient_step()
 	return _stalk_step()
 
@@ -353,6 +380,7 @@ func _stalk_step() -> Vector2i:
 ## Solo se acerca a IMPATIENT_CLEARANCE si no hay otra a la que pueda llegar o
 ## si lleva el doble de PATIENCE (para que no dude sin fin entre dos caminos).
 func _impatient_step() -> Vector2i:
+	var closest := _min_charge_distance()
 	var clearances: Array[float] = [STALK_CLEARANCE, IMPATIENT_CLEARANCE]
 	if _cooldown_left <= -PATIENCE * 2.0:
 		clearances = [IMPATIENT_CLEARANCE]
@@ -367,7 +395,7 @@ func _impatient_step() -> Vector2i:
 			for dir in DIRS:
 				var c := origin
 				while _passable(c):
-					if can_step.call(c):
+					if can_step.call(c) and Vector2(c - cube.cell).length() >= closest:
 						spots[c] = true
 					c += dir
 		if spots.has(cell):
@@ -431,13 +459,14 @@ func _can_charge(dir: Vector2i) -> bool:
 	var crossing := cube.heading != dir and cube.heading != -dir
 	if crossing and _cooldown_left > -PATIENCE:
 		return false
+	var now := phase()
 	var c := cell + dir
 	while _passable(c):
 		if c == cube.cell:
 			var time := _contact_time(dir)
 			if crossing:
-				time = WARN_TIME + (Vector2(c - cell).length() - HIT_DISTANCE) / CHARGE_SPEED
-			return time >= MIN_CONTACT_TIME - 0.001
+				time = now["warn"] + (Vector2(c - cell).length() - HIT_DISTANCE) / now["speed"]
+			return time >= now["min_contact"] - 0.001
 		c += dir
 	return false
 
@@ -462,14 +491,16 @@ func _contact_time(dir: Vector2i) -> float:
 		far += 1.0
 	var reach := float((_lane_end(dir) - cell).length())
 	var speed := 1.0 / cube.step_time()
+	var warn: float = phase()["warn"]
+	var charge_speed: float = phase()["speed"]
 	var boss := 0.0
 	var t := 0.0
-	while t < WARN_TIME or boss < reach:
+	while t < warn or boss < reach:
 		if absf(at - boss) < HIT_DISTANCE:
 			return t
 		t += CONTACT_STEP
-		if t > WARN_TIME:
-			boss = minf(boss + CHARGE_SPEED * CONTACT_STEP, reach)
+		if t > warn:
+			boss = minf(boss + charge_speed * CONTACT_STEP, reach)
 		at += speed * CONTACT_STEP * (1.0 if ahead else -1.0)
 		if at >= far:
 			at = far
@@ -491,7 +522,7 @@ func _start_warning(dir: Vector2i) -> void:
 
 
 func _advance_charge(delta: float) -> void:
-	var at := board_position().move_toward(Vector2(_charge_end), CHARGE_SPEED * delta)
+	var at := board_position().move_toward(Vector2(_charge_end), phase()["speed"] * delta)
 	_place(at)
 	waves.crush(at, HIT_DISTANCE)
 	cell = Vector2i(at.round())
@@ -628,7 +659,7 @@ func _animate(delta: float) -> void:
 		eye.scale.y = move_toward(eye.scale.y, 0.15 if asleep else (0.45 if stunned else 1.0), delta * 5.0)
 	if _lane.visible:
 		# Se enciende poco a poco y parpadea más fuerte al final del aviso.
-		var charged := 1.0 - _state_left / WARN_TIME if warning else 1.0
+		var charged: float = 1.0 - _state_left / phase()["warn"] if warning else 1.0
 		_lane_mat.albedo_color.a = lerpf(0.2, 0.55, charged) + 0.1 * sin(_time * 25.0)
 	var look := Vector3(heading.x, 0, heading.y)
 	if state == State.STALK and _sees_cube():

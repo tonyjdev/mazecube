@@ -53,6 +53,9 @@ func plan(target, hit):
 				var ns = [x, nh]
 				if not vis.has(ns): vis[ns] = true; q.append([ns, first, n[2] + 1])
 	return 0
+func malo(why):
+	if st.malos < 5: print("TR MALO %.2f %s" % [t, why])
+	st.malos += 1
 func _facing(c):
 	var o = Vector2(boss.cell - c.roll_target()); var h = Vector2(c.heading)
 	return o.dot(h) > 0 and absf(o.cross(h)) < 0.5 and o.length() <= 3.1
@@ -68,14 +71,14 @@ func _process(d):
 		last = boss.state
 	if boss:
 		st.max_col_rotas = max(st.max_col_rotas, g.level._broken_columns.size())
-		if not boss.area.has_point(boss.cell) or g.level.has_column(boss.cell) or g.level.has_column(c.cell): st.malos += 1
+		if not boss.area.has_point(boss.cell) or g.level.has_column(boss.cell) or (c.is_alive() and g.level.has_column(c.cell)): malo("jefe o cubo en %s, %s" % [boss.cell, c.cell])
 	if boss:
 		var n = boss.waves.minions.size(); var dm = boss.damage()
 		var pd = st.por_dano.get(dm, [0, 0, 0, 0, 0]); pd[n] += 1; st.por_dano[dm] = pd
 		for m in boss.waves.minions:
-			if not (boss.in_territory(m.cell) or boss.waves.has_burrow(m.cell)): st.malos += 1
-			if not g.level._enemies.has(m): st.malos += 1
-		if g.level._enemies.size() != n + 1: st.malos += 1
+			if not (boss.in_territory(m.cell) or boss.waves.has_burrow(m.cell)): malo("perseguidor fuera en %s" % m.cell)
+			if not g.level._enemies.has(m): malo("perseguidor sin registrar")
+		if g.level._enemies.size() != n + 1: malo("sobran o faltan enemigos: %s" % [g.level._enemies])
 		if shots and n >= 3: shot("OLEADA")
 		if shots:
 			for q in boss.waves._pending.values():

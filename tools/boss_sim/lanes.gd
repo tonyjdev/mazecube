@@ -3,6 +3,7 @@ extends Node
 ## en cada tramo recto de la arena, con distintas columnas en pie y sin girar
 ## nunca, y mide cuánto tarda en avisar. Fallo = más de 30 s. No forma parte
 ## del juego. DAMAGE (variable de entorno): golpes que ya ha recibido.
+## TR=1 traza cada 0,4 s.
 var DAMAGE := int(OS.get_environment("DAMAGE"))
 var g; var cases := []; var i := -1; var t := 0.0; var worst := 0.0; var fails := []; var boss; var times := []
 const COLS = [Vector2i(6,3), Vector2i(14,4), Vector2i(6,6), Vector2i(14,7)]
@@ -41,5 +42,6 @@ func _process(d):
 		times.sort()
 		print("RES casos=%d fallos=%d mediana=%.1f peor=%.1f %s" % [cases.size(), fails.size(), times[times.size() / 2], times[-1], fails.slice(0, 12)]); get_tree().quit(); return
 	t += d; g.cube._grace_left = 99.0; boss._regrow_left = 4.0
+	if OS.get_environment("TR") != "" and int(t * 2.5) != int((t - d) * 2.5): print("TR caso %d %.1f cubo %s %s jefe %s cd=%.1f" % [i, t, g.cube.cell, g.cube.heading, boss.cell, boss._cooldown_left])
 	if boss.state == 2: times.append(t); boss._enter(ChargerBoss.State.STALK); next()
 	elif t > 30.0: fails.append([cases[i][0].size(), cases[i][1], cases[i][2], boss.cell]); next()

@@ -1,6 +1,6 @@
 # El Embestidor — Diseño del jefe de la zona I (nivel 34)
 
-> **Estado:** hechos los pasos 1 y 2 del apartado 8 (combate completo con los valores de la fase 1) en
+> **Estado:** hechos los pasos 1 y 2 del apartado 8 y la fase 2 (con 1 vida sigue en ella: falta la 3) en
 > una arena de pruebas, que no da recompensa ni toca el progreso. Solo en builds de depuración: **F9** en cualquier nivel la abre y la
 > cierra; en el móvil, ver `scripts/boss_arena.gd`. Lo demás es propuesta. Los tiempos hay que
 > afinarlos jugando (el cubo tarda 0,40 s por casilla).
@@ -74,7 +74,8 @@ línea**. Si solo la cruza, no embiste. Además tiene que darle tiempo a apartar
 lo alcanzaría si no girase (contando los rebotes) y solo avisa si el tiempo es suficiente (apartado 4).
 
 **Impaciencia:** si lleva 5 s viendo al cubo sin embestir, lo hace también cuando solo cruza su línea,
-con el mismo aviso y margen. Sin esto, yendo y viniendo por un hueco corto no atacaba nunca.
+con el mismo aviso y margen. Sin esto, yendo y viniendo por un hueco corto no atacaba nunca. A partir de
+los 15 s alterna 5 s de acecho normal y 5 de impaciencia, por si acercándose no encuentra sitio.
 
 **Entradas:** no pisa las casillas a 2 pasos o menos del pasillo ni del hueco del cubito. El cubo no
 puede pararse, así que lo mataría sin remedio al salir.
@@ -125,8 +126,11 @@ al jefe y esquiva con torpeza, 120 minutos con 0,35 y 0,50 s de reacción:
 Ninguna victoria fue sin morir. Si jugando resulta demasiado duro, lo primero que hay que bajar es el
 máximo por oleada (`BossWaves.MAX_BY_DAMAGE`) o lo que duran (`BossMinion.LIFE_TIME`).
 
+Esos datos son de la versión con solo la fase 1. Con la fase 2, 24 partidas de 20 minutos (0,50 s de
+reacción): 52 victorias, mediana de 6 minutos y medio y 204 giros; la más corta, 75.
+
 Sin perseguidores, los 252 tramos rectos de la arena se probaron sin girar nunca y el jefe acaba atacando
-en todos (21 s como mucho).
+en todos (21 s como mucho en la fase 1 y 24 en la 2).
 
 ## 5. Reglas
 
