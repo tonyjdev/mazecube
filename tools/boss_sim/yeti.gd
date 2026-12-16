@@ -62,7 +62,7 @@ func next_case():
 	if c._tween: c._tween.kill()
 	c._rolling = false; c._clear_pending(); c.cell = cases[ci][0]; c.heading = cases[ci][1]; c.global_position = g.level.cell_to_world(c.cell)
 	c._body.transform = Transform3D(Basis.IDENTITY, Vector3(0, .5, 0)); c._cooldown = 0.1; c._grace_left = 0.0
-	boss._clear_board(); boss.waves.set_process(false); boss.lives = Boss.MAX_LIVES - int(OS.get_environment("DAMAGE")); boss._start_volley()
+	boss._clear_board(); boss.waves.set_process(false); boss.lives = boss.max_lives() - int(OS.get_environment("DAMAGE")); boss._start_volley()
 
 func _process(d):
 	t += d
@@ -70,7 +70,7 @@ func _process(d):
 	var c = g.cube
 	if passive: run_passive(d); return
 	if boss:
-		if boss.damage() < int(OS.get_environment("DAMAGE")): boss.lives = Boss.MAX_LIVES - int(OS.get_environment("DAMAGE"))
+		if boss.damage() < int(OS.get_environment("DAMAGE")): boss.lives = boss.max_lives() - int(OS.get_environment("DAMAGE"))
 		if boss.state != last:
 			if boss.state == YetiBoss.State.PANT:
 				pant_t = t; shot("JADEA", 0.6)
@@ -86,7 +86,7 @@ func _process(d):
 			last = boss.state
 		calm = calm + d if boss._sees_cube() and boss.state in [YetiBoss.State.RUN, YetiBoss.State.CROSS] else 0.0
 		st.max_espera = maxf(st.max_espera, snappedf(calm, 0.1))
-		if not (boss._at.y == 0 or (absf(boss._at.x - boss._home.x) == 7 and boss._at.y <= 6)): malo("yeti en %s" % boss._at)
+		if not (absf(boss._at.y) < 0.001 or (absf(absf(boss._at.x - boss._home.x) - 7.0) < 0.001 and boss._at.y < 6.001)): malo("yeti en %s" % boss._at)
 		if boss.state in [YetiBoss.State.THROW, YetiBoss.State.PANT]:
 			var e = boss.ledges[boss._ledge]
 			if boss._at.clamp(Vector2(e[0]), Vector2(e[1])) != boss._at: malo("yeti fuera de su repisa en %s" % boss._at)

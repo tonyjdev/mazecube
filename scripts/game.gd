@@ -957,9 +957,11 @@ func _update_level_label(boss_lives := -1) -> void:
 	if level.boss_settings.is_empty():
 		level_label.text = tr("HUD_LEVEL") % (current_level + 1)
 		return
+	if level.boss == null:
+		return
 	if boss_lives < 0:
-		boss_lives = level.boss.lives if level.boss else 0
-	level_label.text = "%s  %d/%d" % [tr(level.boss_settings["name"]), boss_lives, Boss.MAX_LIVES]
+		boss_lives = level.boss.lives
+	level_label.text = "%s  %d/%d" % [tr(level.boss_settings["name"]), boss_lives, level.boss.max_lives()]
 
 
 func _next_level() -> void:

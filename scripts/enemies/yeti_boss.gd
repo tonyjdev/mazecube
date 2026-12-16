@@ -26,6 +26,7 @@ extends Boss
 ## - Al morir el cubo vuelve a su sitio y se duerme, con las vidas que le
 ##   quedaran.
 
+const LIVES := 6
 const WAKE_TIME := 2.0
 const RUN_SPEED := 7.0
 ## Casillas a cada lado de la suya en las que se le puede dar.
@@ -48,16 +49,16 @@ const AIM_STEPS := 4
 ## - cracks: baldosas que agrieta en cada tanda (y las que puede tener
 ##   agrietadas o hundidas a la vez).
 const PHASES: Array[Dictionary] = [
-	{"damage": 0, "balls": 2, "warn": 1.4, "pant": 5.5, "all_ledges": false, "big_ball": false, "cracks": 0},
-	{"damage": 2, "balls": 3, "warn": 1.25, "pant": 5.0, "all_ledges": true, "big_ball": true, "cracks": 0},
-	{"damage": 4, "balls": 3, "warn": 1.1, "pant": 4.5, "all_ledges": true, "big_ball": true, "cracks": 3},
+	{"damage": 0, "balls": 2, "warn": 1.3, "pant": 5.0, "all_ledges": false, "big_ball": false, "cracks": 0},
+	{"damage": 2, "balls": 3, "warn": 1.15, "pant": 4.3, "all_ledges": true, "big_ball": true, "cracks": 0},
+	{"damage": 4, "balls": 3, "warn": 1.05, "pant": 3.8, "all_ledges": true, "big_ball": true, "cracks": 3},
 ]
 ## Bolón: segundos de aviso y casillas a cada lado de la del centro. Con menos
 ## de 1,8 s no siempre da tiempo a salir.
 const BIG_WARN := 1.8
 const BIG_REACH := 1
 ## Perseguidores por oleada según los golpes recibidos (ver BossWaves).
-const WAVE_SIZES: Array[int] = [0, 1, 2, 2, 1]
+const WAVE_SIZES: Array[int] = [0, 1, 2, 2, 2, 1]
 ## Pisotón en la repisa: duración del salto y su altura.
 const STOMP_TIME := 0.6
 const STOMP_HEIGHT := 0.8
@@ -130,6 +131,10 @@ func setup(target_level: Level, start: Vector2i) -> void:
 			_home_ledge = i
 	_set_ledge(_home_ledge)
 	_visual.rotation.y = atan2(-_inward.x, -_inward.y)
+
+
+func max_lives() -> int:
+	return LIVES
 
 
 func phases() -> Array[Dictionary]:
@@ -447,8 +452,8 @@ func _build_visual() -> Node3D:
 	fang_mesh.radial_segments = 8
 	fang_mesh.rings = 1
 	fang_mesh.material = _make_material(FANG_COLOR, 0.5)
-	for i in MAX_LIVES:
-		var angle := (i - (MAX_LIVES - 1) * 0.5) * 0.36
+	for i in LIVES:
+		var angle := (i - (LIVES - 1) * 0.5) * 0.32
 		var fang := MeshInstance3D.new()
 		fang.mesh = fang_mesh
 		fang.position = Vector3(sin(angle) * 0.70, 0.94, -cos(angle) * 0.58)

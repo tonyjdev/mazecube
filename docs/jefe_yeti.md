@@ -1,8 +1,9 @@
 # El Yeti — Diseño del jefe de la zona II (nivel 60)
 
 > **Estado** (2026-12-16): hecho entero, con sus tres fases, perseguidores, sonido, página en la enciclopedia
-> y el **nivel 60**, «El techo del mundo». El usuario probó la fase 1 en el móvil y le gustó; **falta que
-> pruebe las fases 2 y 3 y el nivel**. La arena de pruebas sigue (**F10** en builds de depuración; no da
+> y el **nivel 60**, «El techo del mundo». El usuario lo probó entero en el móvil: le
+> gustó, pero se le hizo algo fácil y corto, así que se le dio una vida más y se acortaron avisos y jadeos.
+> **Falta que pruebe ese ajuste.** La arena de pruebas sigue (**F10** en builds de depuración; no da
 > recompensa ni toca el progreso).
 
 ## 1. Idea
@@ -77,12 +78,12 @@ ningún bloque con el que darle.
 
 ## 5. Fases
 
-| | Fase 1 (5 y 4 vidas) | Fase 2 (3 y 2 vidas) | Fase 3 (1 vida) |
+| | Fase 1 (6 y 5 vidas) | Fase 2 (4 y 3 vidas) | Fase 3 (2 y 1 vidas) |
 |---|---|---|---|
 | Repisas | Solo la de arriba | Las tres | Las tres |
 | Bolas por tanda | 2 | 3 | 3 |
-| Aviso de la bola | 1,40 s | 1,25 s | 1,10 s |
-| Jadeo | 5,5 s | 5,0 s | 4,5 s |
+| Aviso de la bola | 1,30 s | 1,15 s | 1,05 s |
+| Jadeo | 5,0 s | 4,3 s | 3,8 s |
 | Novedad | — | La primera es un **bolón**: marca 3×3 casillas con 1,8 s de aviso y no deja bloque | Al empezar la tanda golpea la repisa y agrieta 3 baldosas |
 
 Las grietas siguen las reglas del Embestidor: 3 como mucho, nunca junto a las entradas ni delante de una
@@ -137,7 +138,7 @@ varios bloques, grietas o perseguidores a la vez; eso lo dirá el simulador.
 ## 7. Aspecto y sonido
 
 - Blanco, peludo y redondeado, con cara y manos azules; unas dos casillas de alto.
-- Cinco colmillos de hielo en el collar: pierde uno con cada golpe. En pantalla, los mismos cinco puntos
+- Seis colmillos de hielo en el collar: pierde uno con cada golpe. En pantalla, los mismos seis puntos
   que El Embestidor.
 - Sombra redonda que crece y se oscurece hasta el impacto, con el borde rojo.
 - Sonidos distintos para lanzar, caer la bola, deslizarse el bloque, fallar y acertar.
@@ -163,12 +164,12 @@ varios bloques, grietas o perseguidores a la vez; eso lo dirá el simulador.
 - **Cámara:** en la isla sigue al cubo; en la plaza la enseña entera (`"view"` en el campo `"boss"`).
 - **Marcador:** en lugar del número del nivel, el nombre del jefe y sus vidas.
 - **Monedas:** 25, solo la primera vez. Se apunta como un cofre abierto en la casilla del Yeti.
-- **Estrella de giros:** 100, puesta a mano. El jugador automático gasta de 30 a 140 giros; ajustar jugando.
+- **Estrella de giros:** 100, puesta a mano y confirmada por el usuario. El jugador automático atento gasta de 49 a 85.
 - El resolvedor da por abiertos los barrotes del jefe y no comprueba la estrella. Las herramientas que
   colocan cubitos, cofres o amenazas no tocan este nivel, y `tools/build_islands.py` ya no lo genera.
 - Conserva el nombre del nivel generado al que sustituye.
 
-Decidido también: cinco vidas, y en el móvil el nombre de la arena (`yeti`) escrito en `boss_arena.txt`.
+Decidido también: seis vidas (`YetiBoss.LIVES`), y en el móvil el nombre de la arena (`yeti`) escrito en `boss_arena.txt`.
 
 ## 10. Orden de trabajo
 
@@ -194,14 +195,15 @@ tres fases y los perseguidores, en partidas de 20 minutos:
 
 | Prueba | Resultado |
 |---|---|
-| `yeti_passive` 0, 2 y 4 | 160 tramos cada una, todos reciben una bola; peor, 14,6, 8,7 y 9,1 s |
-| Jugador atento (0,35 s, 10 % de despistes) | 11 victorias, de 62 a 137 s; 0 a 6 muertes y 34 a 68 giros |
-| Jugador despistado (0,50 s, 30 %), 2 partidas | 8 victorias, de 159 a 432 s; 6 a 28 muertes |
-| Solo fase 3, atento | 30 victorias, mediana 23 s |
-| Última bola de cada tanda | Dejó un bloque útil en 269 de 274 |
+| `yeti_passive` 0, 2 y 4 | 160 tramos cada una, todos reciben una bola; peor, 19,0, 8,7 y 9,1 s |
+| Jugador atento (0,35 s, 10 % de despistes) | 9 victorias, de 72 a 171 s; 0 a 6 muertes y 49 a 85 giros |
+| Jugador despistado (0,50 s, 30 %), 2 partidas | 5 victorias, de 259 a 499 s; 13 a 34 muertes |
+| Solo fase 3 (dos golpes), atento, 15 minutos | 13 victorias, mediana 53 s |
+| Última bola de cada tanda | Dejó un bloque útil en 207 de 208 |
 | `malos` | 0 |
 
-Con solo la fase 1, el atento ganaba en unos 55 s y el despistado en unos 100.
+Con cinco vidas y los tiempos de antes (avisos de 1,40, 1,25 y 1,10 s; jadeos de 5,5, 5,0 y 4,5 s), el atento
+ganaba en 62 a 137 s y el despistado en 159 a 432 s.
 
 El jugador automático calcula el camino perfecto: en manos de una persona será más largo. No lanzar más
 de cuatro simulaciones a la vez, que se pasan de los 10 minutos.

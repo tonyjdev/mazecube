@@ -390,8 +390,8 @@ def main():
     # notas ("pi-ío"), cada vez más flojos. Ondas puras, sin agudos y apagándose
     # del todo, para que no chirríen ni chasqueen.
     chirps = []
-    for k, f in enumerate((1320.0, 1568.0, 1175.0, 1397.0)):
-        at, volume = k * 0.36, 1.0 - k * 0.2
+    for k, f in enumerate((1320.0, 1568.0, 1175.0, 1397.0, 1245.0, 1480.0)):
+        at, volume = k * 0.34, 1.0 - k * 0.14
         chirps.append(offset(tone(f, 0.16, attack=0.02, decay=0.035, sweep_to=f * 1.12, volume=0.7 * volume), at))
         chirps.append(offset(tone(f * 1.19, 0.3, attack=0.025, decay=0.06, sweep_to=f * 0.95, volume=volume),
                              at + 0.11))

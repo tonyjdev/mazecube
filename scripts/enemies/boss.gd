@@ -8,7 +8,7 @@ extends Enemy
 ## - Las casillas a EXIT_STEPS pasos o menos de una entrada de la zona no son
 ##   suyas (in_territory): el cubo no puede pararse, así que cualquier peligro
 ##   ahí lo mataría al salir del pasillo.
-## - Aguantan MAX_LIVES golpes. Según los que llevan cambian de fase: la
+## - Aguantan max_lives() golpes. Según los que llevan cambian de fase: la
 ##   última de phases() cuyo `damage` alcanzan.
 ## - No los destruyen el dash ni el pisotón. Cada jefe decide cuándo vale un
 ##   golpe y llama a _lose_life().
@@ -31,7 +31,7 @@ const BIRD_FLAP := 22.0
 
 ## Zona de la que no sale (casillas del tablero).
 var area := Rect2i()
-var lives := MAX_LIVES
+var lives := max_lives()
 ## Oleadas de perseguidores (las asigna Level).
 var waves: BossWaves
 
@@ -55,7 +55,12 @@ func setup(target_level: Level, start: Vector2i) -> void:
 
 ## Golpes que ha recibido.
 func damage() -> int:
-	return MAX_LIVES - lives
+	return max_lives() - lives
+
+
+## Golpes que aguanta.
+func max_lives() -> int:
+	return MAX_LIVES
 
 
 ## Fases del jefe, cada una desde `damage` golpes recibidos.

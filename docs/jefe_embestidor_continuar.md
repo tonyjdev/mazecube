@@ -1,7 +1,7 @@
 # Jefes — Cómo continuar
 
 Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **El segundo jefe, El Yeti, está
-hecho; falta que el usuario pruebe las fases 2 y 3 y el nivel 60** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
+hecho y probado; falta que el usuario pruebe el ajuste de dificultad** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
 [`jefe_embestidor.md`](jefe_embestidor.md), que además sirve de modelo para el documento del nuevo, y aquí
 abajo va lo necesario para reutilizarlo (apartados 5 a 10).
 
@@ -18,7 +18,7 @@ Descartadas: un coloso de hielo que golpea la isla con los puños y una araña q
 
 ## 2. Lo siguiente
 
-Que el usuario pruebe las fases 2 y 3 (la 1 le gustó) y el nivel 60, y ajustar dificultad y límite de giros.
+Que el usuario pruebe El Yeti con seis vidas y avisos más cortos (le pareció algo fácil y corto).
 Después, el jefe de la zona III o llevar El Embestidor a su nivel: preguntar.
 
 Al usuario **no le gusta que los enemigos parpadeen**. Un jefe golpeado lleva pajaritos dando vueltas
