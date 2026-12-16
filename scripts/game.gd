@@ -865,8 +865,7 @@ func _restart() -> void:
 	_apply_abilities()
 	_update_stats()
 	_update_coins()
-	if _in_boss_arena:
-		_show_boss_lives(Boss.MAX_LIVES)
+	_update_level_label()
 	_play_intro()
 
 
@@ -920,17 +919,25 @@ func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 	camera.frame_level(0.0, _boss_arena["whole_board"])
 
 
-func _show_boss_lives(lives: int) -> void:
-	level_label.text = "%s  %d/%d" % [_boss_arena["name"], lives, Boss.MAX_LIVES]
-
-
 func _on_boss_hit(lives_left: int) -> void:
 	Sfx.play("stomp", 0.05, 0.0, 1.2)
 	camera.shake()
 	GameState.vibrate(GameState.VIBRATION_WALL_BROKEN)
-	if _in_boss_arena:
-		_show_boss_lives(lives_left)
-		_pop_stat(level_label)
+	_update_level_label(lives_left)
+	_pop_stat(level_label)
+	if lives_left == 0:
+		_drop_boss_coins()
+
+
+## Monedas del jefe: solo la primera vez que se le derrota. Se apunta como un
+## cofre abierto en su sitio (ver GameState.open_chest).
+func _drop_boss_coins() -> void:
+	var home: Vector2i = level.boss_settings.get("home", Level.NO_CELL)
+	if _in_boss_arena or GameState.opened_chests(current_level).has(home):
+		return
+	GameState.open_chest(current_level, home)
+	var at := level.boss.reward_position()
+	level.spawn_coins(Vector3(at.x, 0.5, at.y) * Level.CELL_SIZE, Abilities.BOSS_COINS)
 
 
 func _load_level(index: int) -> void:
@@ -941,13 +948,18 @@ func _load_level(index: int) -> void:
 	level.configure(data)
 	_star_turns = Levels.star_turns(current_level)
 	Music.play(Music.track_for_level(current_level))
-	_update_level_label()
 	_restart()
 	camera.frame_level(data.get("camera_distance", 0.0))
 
 
-func _update_level_label() -> void:
-	level_label.text = tr("HUD_LEVEL") % (current_level + 1)
+## Número del nivel o, si tiene jefe, el nombre del jefe y sus vidas.
+func _update_level_label(boss_lives := -1) -> void:
+	if level.boss_settings.is_empty():
+		level_label.text = tr("HUD_LEVEL") % (current_level + 1)
+		return
+	if boss_lives < 0:
+		boss_lives = level.boss.lives if level.boss else 0
+	level_label.text = "%s  %d/%d" % [tr(level.boss_settings["name"]), boss_lives, Boss.MAX_LIVES]
 
 
 func _next_level() -> void:

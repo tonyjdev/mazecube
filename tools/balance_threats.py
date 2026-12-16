@@ -27,7 +27,7 @@ y solo cambiaba la cantidad. Este script los vuelve a repartir:
   demás elegidas.
 
 Los niveles 1-16 (presentación de los mecanismos básicos y de los tres
-primeros enemigos) y 61-68 (portales, pinchos, láseres y bombas en niveles
+primeros enemigos), el 60 (jefe) y los 61-68 (portales, pinchos, láseres y bombas en niveles
 hechos a mano) no se tocan (FIXED).
 
 Los cañones y los obstáculos cuentan como muros para el resolvedor: un cañón
@@ -55,7 +55,7 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
                           read_levels, route_cells, solve, with_chests)
 
 DEBUG = False
-FIXED = set(range(1, 17)) | set(range(61, 69))
+FIXED = set(range(1, 17)) | set(range(60, 69))
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
          "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}

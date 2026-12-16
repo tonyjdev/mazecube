@@ -602,6 +602,51 @@ def draw_planter(b):
     b.line([(480, y), (610, y)], "grey", 3)
 
 
+def draw_yeti(b):
+    iso = Iso(b, 300, 250, 62)
+    iso.tiles([(x, y) for x in range(-1, 5) for y in range(0, 4)], "grey", 2.2, alpha=0.5)
+    for x in range(-1, 5):
+        iso.box(x, -1, 0, 1, 1, 0.5, "cyan", 2.6, shade=False)
+    # El Yeti sobre la repisa, con los brazos en alto.
+    f = iso.p(1.5, -0.5, 0.5)
+    body, head = (f[0], f[1] - 52), (f[0], f[1] - 122)
+    for side in (-1, 1):
+        b.circle((f[0] + side * 26, f[1] - 4), 20, 10, "blue", 4)
+        arm = b.curve((body[0] + side * 50, body[1] - 24), (body[0] + side * 92, body[1] - 40),
+                      (body[0] + side * 84, body[1] - 104))
+        b.line(arm, "white", 20, alpha=0.35)
+        b.line(arm, "white", 4)
+        b.circle(arm[-1], 14, color="blue", width=4)
+    b.smear(b.circle_mask(body, 58, 50), "white", 0.35, 3)
+    b.circle(body, 58, 50, "white", 5)
+    b.smear(b.circle_mask(head, 42, 38), "white", 0.35, 3)
+    b.circle(head, 42, 38, "white", 5)
+    b.hatch(b.circle_mask((head[0], head[1] + 5), 29, 24), "blue", 6, -35, 2.4, 0.7)
+    b.circle((head[0], head[1] + 5), 29, 24, "blue", 3.5)
+    eyes(b, (head[0], head[1] - 2), 13, 8, (0.0, 0.4), True)
+    for k in (-1, 0, 1):
+        b.line([(head[0] + k * 10, head[1] - 36), (head[0] + k * 16, head[1] - 54)], "white", 4)
+    # Colmillos del collar: sus vidas.
+    for k in range(-2, 3):
+        x, y = body[0] + k * 15, body[1] - 34 + (4 - k * k) * 2
+        b.line([(x - 5, y), (x, y + 15), (x + 5, y)], "cyan", 3)
+    # La bola de nieve y la casilla marcada.
+    land = iso.p(4.5, 1.5)
+    quad = [iso.p(4.06, 1.06), iso.p(4.94, 1.06), iso.p(4.94, 1.94), iso.p(4.06, 1.94)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+    path = b.curve((body[0] + 84, body[1] - 118), (land[0] + 40, 40), (land[0], land[1] - 30))
+    b.dashed(path, "white", 3.5, 14, 10, arrow=True)
+    ball = path[13]
+    b.smear(b.circle_mask(ball, 22), "white", 0.5, 2)
+    b.circle(ball, 22, color="white", width=4.5)
+    # El cubo lanza un bloque de hielo contra la repisa.
+    iso.box(1.1, 1.1, 0, 0.8, 0.8, 0.65, "cyan", 4.5)
+    b.arrow([iso.p(1.5, 0.95, 0.35), iso.p(1.5, 0.12, 0.35)], "yellow", 5)
+    cube_front(b, iso.p(1.5, 3.2, 0), 60)
+    b.burst(iso.p(1.5, 2.3, 0.45), 8, 28, 8, "yellow", 3.5)
+
+
 def draw_turn(b):
     iso = Iso(b, 360, 150, 70)
     cells = [(0, y) for y in range(-1, 3)] + [(x, 2) for x in range(1, 4)] + [(-1, 2), (-2, 2)]
@@ -1157,7 +1202,7 @@ def draw_mortar(b):
 
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
-    "turret": draw_turret, "planter": draw_planter,
+    "turret": draw_turret, "planter": draw_planter, "yeti": draw_yeti,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,

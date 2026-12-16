@@ -4,7 +4,8 @@ extends Node
 ## bola y cada bloque), SECS (duración), SEED, ERR (probabilidad de no
 ## atender en cada casilla), DAMAGE (golpes ya dados), MODE=passive (tramos
 ## rectos sin girar: cuánto tarda en caerle una bola), TR=1 (traza cada 0,4 s)
-## y SHOTS=1 (capturas en .godot/shots; necesita ventana).
+## LEVEL=1 (en el nivel 60 en lugar de la arena: guarda progreso, hay que hacer
+## antes una copia de progress.cfg) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
 var err := float(OS.get_environment("ERR"))
@@ -19,7 +20,8 @@ var cases := []; var ci := -1; var ct := 0.0; var times := []; var fails := []
 func _ready():
 	seed(int(OS.get_environment("SEED")))
 	GameState.current_level = 59
-	g = load("res://scenes/game.tscn").instantiate(); add_child(g); g._load_boss_arena("yeti")
+	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
+	if OS.get_environment("LEVEL") == "": g._load_boss_arena("yeti")
 	g.cube.died.connect(func(_c):
 		var near = boss != null and boss.waves.minions.any(func(m): return m.board_position().distance_to(cubepos()) < 1.0)
 		died("PERSEGUIDOR" if near and not (ball_at > 0.0 and absf(t - ball_at) < 0.05) else ("BOLON" if ball_reach > 0 else "BOLA")))
@@ -84,7 +86,7 @@ func _process(d):
 			last = boss.state
 		calm = calm + d if boss._sees_cube() and boss.state in [YetiBoss.State.RUN, YetiBoss.State.CROSS] else 0.0
 		st.max_espera = maxf(st.max_espera, snappedf(calm, 0.1))
-		if not (boss._at.y == 0 or ((boss._at.x == 3 or boss._at.x == 17) and boss._at.y <= 6)): malo("yeti en %s" % boss._at)
+		if not (boss._at.y == 0 or (absf(boss._at.x - boss._home.x) == 7 and boss._at.y <= 6)): malo("yeti en %s" % boss._at)
 		if boss.state in [YetiBoss.State.THROW, YetiBoss.State.PANT]:
 			var e = boss.ledges[boss._ledge]
 			if boss._at.clamp(Vector2(e[0]), Vector2(e[1])) != boss._at: malo("yeti fuera de su repisa en %s" % boss._at)
@@ -161,10 +163,10 @@ func good_hit(hit):
 func plan(c):
 	var s0 = [c.roll_target(), c.heading]; var wait = c.time_to_next_step()
 	var q = [[s0, 0, 0]]; var vis = {s0: true}; var deep = 0; var best = 0; var best_v = -1.0
-	var center = Vector2(10, 4)
+	var center = Vector2(boss._home.x if boss else 10, 4)
 	while not q.is_empty():
 		var n = q.pop_front()
-		if n[2] > (12 if boss else 60): break
+		if n[2] > (12 if boss and boss.area.has_point(c.cell) else 60): break
 		for a in [0, 1, -1]:
 			var r = step(n[0][0], n[0][1], a, t + wait + 0.4 * n[2])
 			if r.is_empty(): continue

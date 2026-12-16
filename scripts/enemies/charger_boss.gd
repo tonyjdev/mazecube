@@ -597,6 +597,7 @@ func _build_visual() -> Node3D:
 		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		star.position = Vector3(STAR_RADIUS, 0, 0).rotated(Vector3.UP, TAU * i / STARS)
 		_stars.add_child(star)
+	_build_birds(root)
 	return root
 
 
@@ -646,8 +647,7 @@ func _animate(delta: float) -> void:
 	if asleep:
 		squash = 0.04 + 0.04 * sin(_time * 2.0)
 	_stars.rotation.y += STAR_SPEED * delta
-	# Parpadea mientras es intocable.
-	_visual.visible = state != State.RETREAT or fmod(_time, 0.16) < 0.1
+	_update_birds(delta, state == State.RETREAT, Vector3.UP * RADIUS * 1.7)
 	_visual.scale = Vector3(1.0 + squash * 0.4, 1.0 - squash, 1.0 + squash * 0.4)
 	for eye in _eyes:
 		eye.scale.y = move_toward(eye.scale.y, 0.15 if asleep else (0.45 if stunned else 1.0), delta * 5.0)

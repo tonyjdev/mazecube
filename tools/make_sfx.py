@@ -362,6 +362,40 @@ def main():
              for i, f in enumerate((523.25, 659.25, 783.99, 1046.5))]
     chime.append(tone(392, 0.5, "triangle", attack=0.03, decay=0.2, sweep_to=784, volume=0.25))
     save("checkpoint", mix(*chime), peak=0.5)
+    # Rugido del Yeti: dos voces graves y roncas que suben y caen, con aire.
+    save("yeti_roar", mix(tone(95, 0.75, "rich", attack=0.08, decay=0.45, sweep_to=62, vibrato=0.09),
+                          tone(143, 0.65, "square", attack=0.08, decay=0.3, sweep_to=88, vibrato=0.12, volume=0.35),
+                          noise(0.75, decay=0.3, lowpass=0.2, attack=0.08, volume=1.4)), peak=0.7)
+    # Quejido del Yeti al derribarlo: golpe sordo y voz que cae.
+    save("yeti_hurt", mix(tone(70, 0.3, decay=0.09, sweep_to=40), noise(0.15, decay=0.04, lowpass=0.25, volume=0.8),
+                          offset(tone(330, 0.5, "rich", attack=0.02, decay=0.25, sweep_to=120, vibrato=0.06,
+                                      volume=0.8), 0.04)), peak=0.75)
+    # Bola de nieve lanzada: soplido suave. Al caer: golpe mullido y crujido.
+    save("snow_throw", noise(0.35, decay=0.12, lowpass=0.3, attack=0.08), peak=0.5)
+    crunch = [tone(105, 0.2, decay=0.05, sweep_to=55), noise(0.22, decay=0.06, lowpass=0.25, volume=0.9)]
+    for k in range(6):
+        crunch.append(offset(noise(0.03, decay=0.008, lowpass=0.7, volume=0.35), 0.03 + k * 0.025))
+    save("snow_land", mix(*crunch), peak=0.7)
+    # Bloque de hielo lanzado: choque de cristal y deslizamiento agudo.
+    save("ice_slide", mix(tone(1150, 0.12, "bell", decay=0.04, volume=0.7), tone(240, 0.1, decay=0.03),
+                          offset(noise(0.45, decay=0.2, lowpass=0.75, attack=0.04, volume=0.45), 0.03),
+                          offset(tone(2100, 0.4, "triangle", attack=0.05, decay=0.18, sweep_to=2600, volume=0.12),
+                                 0.03)), peak=0.5)
+    # Bloque de hielo roto: chasquido y esquirlas que tintinean.
+    ice = [noise(0.12, decay=0.025, lowpass=0.9), tone(420, 0.08, decay=0.02, volume=0.6)]
+    for k in range(9):
+        ice.append(offset(tone(rng.uniform(1800, 4200), 0.18, "bell", decay=0.04, volume=0.3), 0.02 + k * 0.028))
+    save("ice_break", mix(*ice), peak=0.55)
+    # Pajaritos que dan vueltas sobre un jefe golpeado: silbidos suaves de dos
+    # notas ("pi-ío"), cada vez más flojos. Ondas puras, sin agudos y apagándose
+    # del todo, para que no chirríen ni chasqueen.
+    chirps = []
+    for k, f in enumerate((1320.0, 1568.0, 1175.0, 1397.0)):
+        at, volume = k * 0.36, 1.0 - k * 0.2
+        chirps.append(offset(tone(f, 0.16, attack=0.02, decay=0.035, sweep_to=f * 1.12, volume=0.7 * volume), at))
+        chirps.append(offset(tone(f * 1.19, 0.3, attack=0.025, decay=0.06, sweep_to=f * 0.95, volume=volume),
+                             at + 0.11))
+    save("birds", mix(*chirps), peak=0.35)
     print("Sonidos generados en", OUT)
 
 

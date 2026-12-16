@@ -12,6 +12,8 @@ extends RefCounted
 ## - "symbols": caracteres del mapa que lo representan (ver Level). Con ellos
 ##   se busca el primer nivel en el que aparece. Vacío = está desde el
 ##   principio (habilidades, cubito dorado).
+## - "boss" (solo los jefes): su "type" en el campo "boss" de su nivel, con el
+##   que se busca en lugar de con "symbols".
 ##
 ## Para añadir un elemento nuevo: añadir su página aquí, sus textos en
 ## EncyclopediaTexts (en todos los idiomas) y su dibujo en
@@ -26,6 +28,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "blocker", "symbols": "z"},
 		{"id": "turret", "symbols": "T"},
 		{"id": "planter", "symbols": "P"},
+		{"id": "yeti", "symbols": "", "boss": "yeti"},
 	]},
 	{"id": "abilities", "title": "ENC_TAB_ABILITIES", "pages": [
 		{"id": "turn", "symbols": ""},
@@ -67,6 +70,11 @@ static func text_key(page: Dictionary, field: String) -> String:
 ## Índice del primer nivel cuyo mapa tiene alguno de los símbolos de la
 ## página; 0 si no tiene símbolos y -1 si no sale en ningún nivel.
 static func first_level(page: Dictionary) -> int:
+	if page.has("boss"):
+		for i in Levels.count():
+			if Levels.LIST[i].get("boss", {}).get("type", "") == page["boss"]:
+				return i
+		return -1
 	var symbols: String = page["symbols"]
 	if symbols.is_empty():
 		return 0

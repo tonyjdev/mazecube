@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 	var held := is_held()
 	_time += delta
 	if held and not is_held():
-		Sfx.play("dash", 0.05, -2.0, 0.8)
+		Sfx.play("snow_throw", 0.05, 0.0, 1.0 if reach == 0 else 0.7)
 	if _time >= _total:
 		queue_free()
 		level.land_snowball(cell, leaves_block, reach)

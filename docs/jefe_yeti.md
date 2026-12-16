@@ -1,9 +1,9 @@
 # El Yeti — Diseño del jefe de la zona II (nivel 60)
 
-> **Estado** (2026-12-16): diseño aprobado por el usuario, que probó la fase 1 en el móvil y le gustó. Hechos
-> los pasos 1 a 4 del apartado 10: el combate completo con sus **tres fases y los perseguidores**, en una
-> arena de pruebas (**F10** en builds de depuración; no da recompensa ni toca el progreso). Falta que pruebe
-> las fases 2 y 3, y el paso 5: sonido propio y nivel 60.
+> **Estado** (2026-12-16): hecho entero, con sus tres fases, perseguidores, sonido, página en la enciclopedia
+> y el **nivel 60**, «El techo del mundo». El usuario probó la fase 1 en el móvil y le gustó; **falta que
+> pruebe las fases 2 y 3 y el nivel**. La arena de pruebas sigue (**F10** en builds de depuración; no da
+> recompensa ni toca el progreso).
 
 ## 1. Idea
 
@@ -155,17 +155,20 @@ varios bloques, grietas o perseguidores a la vez; eso lo dirá el simulador.
 | `scripts/boss_arena.gd`, `scripts/game.gd` | Elegir arena y que el marcador use el jefe que haya |
 | `tools/boss_sim` | Jugador automático para el Yeti |
 
-## 9. Decidido y por decidir
+## 9. El nivel 60
 
-Decidido: cinco vidas, y cada arena con su tecla, F9 El Embestidor y F10 el Yeti. En el móvil, el nombre
-de la arena (`yeti`) escrito dentro de `boss_arena.txt`; vacío, la del Embestidor.
+- 33×11: una isla amurallada con la salida, la tienda y un cofre, un paso de dos casillas sobre el vacío y la
+  plaza, igual que la arena pero 12 casillas más a la derecha. La casilla de inicio extra está a la entrada
+  de la plaza: al morir no se repite el camino.
+- **Cámara:** en la isla sigue al cubo; en la plaza la enseña entera (`"view"` en el campo `"boss"`).
+- **Marcador:** en lugar del número del nivel, el nombre del jefe y sus vidas.
+- **Monedas:** 25, solo la primera vez. Se apunta como un cofre abierto en la casilla del Yeti.
+- **Estrella de giros:** 100, puesta a mano. El jugador automático gasta de 30 a 140 giros; ajustar jugando.
+- El resolvedor da por abiertos los barrotes del jefe y no comprueba la estrella. Las herramientas que
+  colocan cubitos, cofres o amenazas no tocan este nivel, y `tools/build_islands.py` ya no lo genera.
+- Conserva el nombre del nivel generado al que sustituye.
 
-Para cuando se monte el nivel 60:
-
-1. **La tienda.** Con el tablero entero a la vista, su tramo alejaría la cámara. Propuesta: que enseñe solo
-   la plaza desde que el cubo entra en ella.
-2. **El nivel 60 actual desaparece.** Propuesta: conservar el nombre, «El techo del mundo», y protegerlo
-   para que `tools/build_islands.py` no lo regenere.
+Decidido también: cinco vidas, y en el móvil el nombre de la arena (`yeti`) escrito en `boss_arena.txt`.
 
 ## 10. Orden de trabajo
 
@@ -177,6 +180,9 @@ Para cuando se monte el nivel 60:
 5. Aspecto, sonido, nivel 60 con su tienda, enciclopedia y traducciones.
 
 ## 11. Simulador
+
+Con `--env=LEVEL=1` juega el nivel 60 en lugar de la arena: guarda progreso, así que antes hay que copiar
+`progress.cfg` y restaurarlo al acabar.
 
 ```bash
 tools/boss_sim/run.sh yeti 0.5 1200 2 0.3   # reacción, segundos, semilla, probabilidad de despistarse

@@ -131,9 +131,7 @@ SPECS = {
     59: dict(name="El paso helado", grid=(7, 4), slot=(8, 7), gap=4, kinds=W_HARD, extra=4,
              hanging=4, holes=3, items=["door", "bars", "door", "break", "door", "bars", "door"],
              patrols=3, chasers=2, blockers=1, speed=2, path="stone", ruin="granite", turns=70, tries=900, valid=60),
-    60: dict(name="El techo del mundo", grid=(7, 4), slot=(9, 7), gap=4, kinds=W_HARD, extra=4,
-             hanging=4, holes=3, items=["door", "bars", "door", "break", "door", "bars", "door"],
-             patrols=4, chasers=3, blockers=1, speed=3, path="stone", ruin="stone_bricks", turns=72),
+    # El 60 es el del jefe El Yeti, hecho a mano (ver docs/jefe_yeti.md).
 }
 
 Fail = bl.Fail

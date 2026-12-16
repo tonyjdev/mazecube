@@ -5,12 +5,13 @@ extends Chaser
 ## - No sale de la zona del jefe ni pisa las casillas junto a sus entradas.
 ## - A los LIFE_TIME segundos deja de perseguir y vuelve a la madriguera más
 ##   cercana (tocarlo sigue matando).
-## - Si golpean al jefe o muere el cubo, huye hacia ella deprisa, parpadeando
-##   e inofensivo.
+## - Si golpean al jefe o muere el cubo, huye hacia ella deprisa, pálido del
+##   susto e inofensivo.
 ## - No suelta monedas (ver Abilities.enemy_coins): salen sin parar.
 
 const LIFE_TIME := 12.0
 const FLEE_STEP_TIME := 0.22
+const FLEE_COLOR := Color(0.62, 0.74, 0.92)
 
 var waves: BossWaves
 
@@ -37,6 +38,9 @@ func flee() -> void:
 	_fleeing = true
 	lethal = false
 	step_time = FLEE_STEP_TIME
+	_body_mat.albedo_color = FLEE_COLOR
+	_body_mat.emission = FLEE_COLOR
+	_body_mat.emission_energy_multiplier = 0.2
 
 
 func destroy() -> void:
@@ -81,8 +85,3 @@ func _passable(target: Vector2i) -> bool:
 	if _leaving and target == _burrow and cell == waves.front(_burrow):
 		return true
 	return waves.boss.in_territory(target) and super(target)
-
-
-func _animate(delta: float) -> void:
-	super(delta)
-	_visual.visible = not _fleeing or fmod(_time, 0.16) < 0.1

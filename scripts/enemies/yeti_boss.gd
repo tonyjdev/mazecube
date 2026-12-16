@@ -66,16 +66,9 @@ const STOMP_HEIGHT := 0.8
 const CRACK_CUBE_DISTANCE := 2
 const CRACK_SPACING := 3
 
-## Pajaritos que dan vueltas sobre su cabeza mientras está tumbado.
-const BIRDS := 4
-const BIRD_COLOR := Color(1.0, 0.82, 0.18)
-const BEAK_COLOR := Color(1.0, 0.45, 0.10)
-const BIRD_RADIUS := 0.1
-const BIRD_ORBIT := 0.6
-const BIRD_HEIGHT := 0.75
-const BIRD_SPEED := 4.5
-const BIRD_FLAP := 22.0
+## Centro de la cabeza, sobre la que vuelan los pajaritos.
 const HEAD := Vector3(0, 1.42, -0.08)
+const BIRD_HEIGHT := 0.75
 
 const FUR_COLOR := Color(0.93, 0.95, 1.0)
 const SKIN_COLOR := Color(0.35, 0.60, 0.85)
@@ -120,8 +113,6 @@ var _arms: Array[Node3D] = []
 var _eyes: Array[MeshInstance3D] = []
 var _fangs: Array[MeshInstance3D] = []
 var _tongue: MeshInstance3D
-var _birds: Node3D
-var _wings: Array[Node3D] = []
 var _fur_mat: StandardMaterial3D
 
 
@@ -169,6 +160,8 @@ func hit_by_block(wall: Vector2i) -> bool:
 		return false
 	if _lose_life():
 		_clear_board()
+		Sfx.play("yeti_hurt", 0.05)
+		Sfx.play("birds", 0.0, -6.0)
 		_enter(State.DOWN)
 	return true
 
@@ -197,7 +190,7 @@ func _process(delta: float) -> void:
 			if _sees_cube():
 				_state_left -= delta
 				if _state_left <= 0.0:
-					Sfx.play("alert", 0.0, 0.0, 0.5)
+					Sfx.play("yeti_roar")
 					_start_volley()
 		State.RUN:
 			if _sees_cube():
@@ -310,7 +303,7 @@ func _seek(delta: float) -> void:
 	_ball = Snowball.create(level, from, target, aim["time"], not big and _leaves_block(target),
 		BIG_REACH if big else 0)
 	level.add_child(_ball)
-	Sfx.play("alert", 0.05, -4.0, 0.65)
+	Sfx.play("yeti_roar", 0.05, 0.0 if big else -7.0, 0.9 if big else 1.35)
 	_enter(State.THROW)
 	_state_left = aim["time"]
 
@@ -465,52 +458,6 @@ func _build_visual() -> Node3D:
 	return root
 
 
-## Cuelgan de la raíz, que no se tumba, para que vuelen en horizontal.
-func _build_birds(root: Node3D) -> void:
-	_birds = Node3D.new()
-	_birds.visible = false
-	root.add_child(_birds)
-	var yellow := _make_material(BIRD_COLOR, 0.5)
-	var beak_mesh := CylinderMesh.new()
-	beak_mesh.top_radius = 0.0
-	beak_mesh.bottom_radius = 0.045
-	beak_mesh.height = 0.11
-	beak_mesh.radial_segments = 8
-	beak_mesh.rings = 1
-	beak_mesh.material = _make_material(BEAK_COLOR, 0.4)
-	for i in BIRDS:
-		var arm := Node3D.new()
-		arm.rotation.y = TAU * i / BIRDS
-		_birds.add_child(arm)
-		# Vuela hacia -Z local, en el sentido del giro.
-		var bird := Node3D.new()
-		bird.position.x = BIRD_ORBIT
-		arm.add_child(bird)
-		_ball_part(bird, BIRD_RADIUS, yellow, Vector3.ZERO, Vector3(0.9, 0.9, 1.3))
-		_ball_part(bird, BIRD_RADIUS * 0.7, yellow, Vector3(0, 0.08, -0.11), Vector3.ONE)
-		var beak := MeshInstance3D.new()
-		beak.mesh = beak_mesh
-		beak.position = Vector3(0, 0.07, -0.21)
-		beak.rotation.x = -PI * 0.5
-		bird.add_child(beak)
-		for side: float in [-1.0, 1.0]:
-			var wing := Node3D.new()
-			wing.position = Vector3(side * 0.06, 0.03, 0)
-			bird.add_child(wing)
-			_ball_part(wing, 0.09, yellow, Vector3(side * 0.09, 0, 0.02), Vector3(1.3, 0.25, 0.8))
-			_wings.append(wing)
-
-
-func _ball_part(parent: Node3D, radius: float, material: Material, at: Vector3,
-		stretch: Vector3) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = Chaser._make_sphere(radius, Vector2i(20, 10), material)
-	part.position = at
-	part.scale = stretch
-	parent.add_child(part)
-	return part
-
-
 func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
 	var drop := Chaser._make_sphere(1.0, Vector2i(12, 6), null)
 	_burst(debris, drop, _fur_mat, center + Vector3.UP * 0.8, DEBRIS_DROPS, 0.06, 0.22, 1.0, 0.5, 1.5, 4.5, true)
@@ -551,9 +498,9 @@ func _animate(delta: float) -> void:
 	_tongue.visible = panting or down
 	for i in _fangs.size():
 		_fangs[i].visible = i < lives
-	_birds.visible = down
-	if down:
-		_birds.position = _tilt.basis * HEAD + Vector3.UP * (BIRD_HEIGHT + 0.06 * sin(_time * 5.0))
-		_birds.rotation.y += BIRD_SPEED * delta
-		for i in _wings.size():
-			_wings[i].rotation.z = (1.0 if i % 2 == 0 else -1.0) * 0.8 * sin(_time * BIRD_FLAP)
+	_update_birds(delta, down, _tilt.basis * HEAD + Vector3.UP * BIRD_HEIGHT)
+
+
+## Frente a la repisa, dentro de la plaza.
+func reward_position() -> Vector2:
+	return _at + Vector2(_inward) * 2.0

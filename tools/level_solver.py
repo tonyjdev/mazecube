@@ -481,7 +481,13 @@ def read_levels(path=LEVELS_GD):
             found = re.search(r'"' + field + r'":\s*\[(.*?)\]', extra)
             cells[field] = [(int(a), int(b)) for a, b in
                             re.findall(r'Vector2i\((\d+),\s*(\d+)\)', found.group(1))] if found else []
-        levels.append({"name": name, "turns": int(turns),
+        # Jefe: los barrotes que abre su derrota cuentan como abiertos desde el
+        # principio (el combate no se simula).
+        found = re.search(r'"boss":\s*\{.*?"opens":\s*"(\w+)"', extra, re.S)
+        if found:
+            for group in found.group(1):
+                rows = [row.replace(group.upper(), group) for row in rows]
+        levels.append({"name": name, "boss": found is not None, "turns": int(turns),
                        "heading": (int(hx), int(hz)), "layout": rows, "buttons": buttons,
                        "patrols": patrols, "mortars": mortars, "collectible": collectible,
                        "star_turns": star, "shop": shop, "chests": cells["chests"],
@@ -766,6 +772,8 @@ def check_collectible(lvl):
     result = solve(rows, lvl["heading"], buttons=lvl["buttons"], collectible=cell)
     if result is None:
         return [f"el coleccionable {cell} no se puede coger"]
+    if lvl["boss"]:
+        return []  # Los giros del combate no se pueden calcular.
     turns = result[0]
     expected = turns + max(3, -(-turns * 3 // 10))
     if star != expected:

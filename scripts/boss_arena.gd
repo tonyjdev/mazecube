@@ -16,7 +16,6 @@ const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti"}
 const ARENAS := {
 	"embestidor": {
-		"name": "El Embestidor",
 		"star_turns": 100,
 		"start_heading": Vector2i(0, 1),
 		"layout": [
@@ -32,7 +31,7 @@ const ARENAS := {
 			"#................####",
 			"#####################",
 		],
-		"boss": {"area": Rect2i(4, 1, 13, 9), "opens": "c",
+		"boss": {"name": "El Embestidor", "area": Rect2i(4, 1, 13, 9), "opens": "c",
 			"burrows": [Vector2i(8, 0), Vector2i(17, 5), Vector2i(12, 10), Vector2i(3, 5)]},
 		"collectible": Vector2i(2, 1),
 		"checkpoints": [Vector2i(2, 9)],
@@ -40,7 +39,6 @@ const ARENAS := {
 		"whole_board": true,
 	},
 	"yeti": {
-		"name": "El Yeti",
 		"star_turns": 100,
 		"start_heading": Vector2i(0, 1),
 		"layout": [
@@ -56,7 +54,7 @@ const ARENAS := {
 			"######~~~#.#~~~######",
 			"~~~~~~~~~###~~~~~~~~~",
 		],
-		"boss": {"type": "yeti", "area": Rect2i(4, 1, 13, 8), "opens": "c", "home": Vector2i(10, 0),
+		"boss": {"name": "El Yeti", "type": "yeti", "area": Rect2i(4, 1, 13, 8), "opens": "c", "home": Vector2i(10, 0),
 			"ledges": [[Vector2i(3, 2), Vector2i(3, 6)], [Vector2i(5, 0), Vector2i(15, 0)],
 				[Vector2i(17, 2), Vector2i(17, 6)]],
 			"burrows": [Vector2i(3, 3), Vector2i(17, 3)]},

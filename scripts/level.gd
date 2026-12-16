@@ -296,6 +296,8 @@ const REVEAL_FADE_TIME := 0.45
 ## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
 ## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
 ## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
+## "name" es su nombre en el marcador y "view", la zona que la cámara enseña
+## entera mientras el cubo está en ella (ver view_region).
 var boss_settings := {}
 ## Jefe del nivel (null si no hay o ya lo han derrotado).
 var boss: Boss
@@ -936,6 +938,13 @@ func solid_cells_changed() -> void:
 
 func topology_version() -> int:
 	return _topology_version
+
+
+## Zona del tablero que hay que ver entera con el cubo en `cell`: la de "view"
+## del jefe. Sin área si no hay ninguna.
+func view_region(cell: Vector2i) -> Rect2i:
+	var region: Rect2i = boss_settings.get("view", Rect2i())
+	return region if region.has_point(cell) else Rect2i()
 
 
 ## El cubo ha muerto: los enemigos le pierden la pista.
@@ -2699,7 +2708,7 @@ func raise_columns() -> bool:
 ## bloque de hielo, salvo si el cubo está ahí, entrando o saliendo. Con `reach`
 ## (el bolón) alcanza también las casillas de alrededor y rompe sus bloques.
 func land_snowball(cell: Vector2i, leaves_block: bool, reach := 0) -> void:
-	Sfx.play("stomp", 0.08, -3.0 + 3.0 * reach, 1.3 - 0.4 * reach)
+	Sfx.play("snow_land", 0.08, 3.0 * reach, 1.0 - 0.3 * reach)
 	var debris := EnemyDebris.new()
 	debris.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
 	add_child(debris)
@@ -2753,7 +2762,7 @@ func push_ice_block(cell: Vector2i, dir: Vector2i) -> void:
 	_ice_blocks.erase(cell)
 	_topology_version += 1
 	_sliding_blocks.append(block)
-	Sfx.play("bounce", 0.05, 4.0, 1.5)
+	Sfx.play("ice_slide", 0.05)
 	block.push(dir)
 
 
@@ -2763,7 +2772,7 @@ func break_ice_block_at(cell: Vector2i) -> void:
 
 func break_ice_block(block: IceBlock) -> void:
 	block.shatter()
-	Sfx.play("shatter", 0.1, -4.0)
+	Sfx.play("ice_break", 0.1)
 	remove_ice_block(block)
 
 

@@ -58,6 +58,8 @@ const MAP_PRICES: Array[int] = [15, 28, 40, 50, 60]
 ## COINS_PER_PICKUP; salen de los enemigos destruidos y de los cofres) y la
 ## recompensa por completar un nivel (ver reward_for_run).
 const COINS_PER_PICKUP := 1
+## Las que suelta un jefe la primera vez que se le derrota en su nivel.
+const BOSS_COINS := 25
 const COINS_LEVEL_COMPLETE := 10
 const COINS_PER_SPARE_TURN := 1
 ## Monedas que suelta cada enemigo al destruirlo: obstáculo (dodecaedro),

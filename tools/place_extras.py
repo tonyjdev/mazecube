@@ -317,7 +317,7 @@ def main():
         first, last = int(sys.argv[1]), int(sys.argv[2])
     placements = {}
     for i, level in enumerate(levels):
-        if first <= i + 1 <= last:
+        if first <= i + 1 <= last and not level["boss"]:  # Los de jefe, a mano.
             extra = place(i, level)
             placements[i] = extra
             shop = f"  tienda {extra['shop'][0]}" if "shop" in extra else ""

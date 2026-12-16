@@ -21,7 +21,10 @@ extends RefCounted
 ## star_miss (estrella conseguida o no en la pantalla final), immunity
 ## (se activa la inmunidad), immunity_hum (zumbido en bucle mientras dura;
 ## lo reproduce Game), coin (moneda cogida), chest (cofre abierto),
-## checkpoint (casilla de inicio activada), page (pasar
+## checkpoint (casilla de inicio activada), yeti_roar y yeti_hurt (el Yeti
+## ruge o cae derribado), birds (pajaritos sobre un jefe golpeado),
+## snow_throw y snow_land (bola de nieve lanzada y al caer), ice_slide e
+## ice_break (bloque de hielo que se desliza o se rompe), page (pasar
 ## página en la enciclopedia) y click (botones de la interfaz).
 
 const POOL_SIZE := 10

@@ -19,6 +19,16 @@ extends Enemy
 const MAX_LIVES := 5
 const EXIT_STEPS := 2
 
+## Pajaritos que dan vueltas sobre su cabeza cuando lo golpean (ver
+## _build_birds): se ve que no hace daño ni se le puede dar.
+const BIRDS := 4
+const BIRD_COLOR := Color(1.0, 0.82, 0.18)
+const BEAK_COLOR := Color(1.0, 0.45, 0.10)
+const BIRD_RADIUS := 0.1
+const BIRD_ORBIT := 0.6
+const BIRD_SPEED := 4.5
+const BIRD_FLAP := 22.0
+
 ## Zona de la que no sale (casillas del tablero).
 var area := Rect2i()
 var lives := MAX_LIVES
@@ -28,6 +38,9 @@ var waves: BossWaves
 var _home := Vector2i.ZERO
 ## Casillas junto a las entradas de la zona.
 var _exits := {}
+var _birds: Node3D
+var _wings: Array[Node3D] = []
+var _bird_time := 0.0
 
 
 func _init() -> void:
@@ -100,6 +113,11 @@ func _on_defeated() -> void:
 	pass
 
 
+## Punto del tablero (en casillas) en el que salen sus monedas al derrotarlo.
+func reward_position() -> Vector2:
+	return board_position()
+
+
 ## El cubo está en juego y dentro de la zona.
 func _sees_cube() -> bool:
 	return cube != null and cube.is_alive() and not cube.is_finished \
@@ -115,3 +133,62 @@ func _find_exits() -> void:
 			for dir in DIRS:
 				if inside.call(c) and not area.has_point(c + dir) and level.is_terrain_walkable(c + dir):
 					_exits.merge(_distances(c, inside, EXIT_STEPS))
+
+
+## Pajaritos, escondidos hasta que _update_birds() los enseñe. Cuelgan de
+## `root`, que no debe tumbarse, para que vuelen en horizontal.
+func _build_birds(root: Node3D) -> void:
+	_birds = Node3D.new()
+	_birds.visible = false
+	root.add_child(_birds)
+	var yellow := _make_material(BIRD_COLOR, 0.5)
+	var beak_mesh := CylinderMesh.new()
+	beak_mesh.top_radius = 0.0
+	beak_mesh.bottom_radius = 0.045
+	beak_mesh.height = 0.11
+	beak_mesh.radial_segments = 8
+	beak_mesh.rings = 1
+	beak_mesh.material = _make_material(BEAK_COLOR, 0.4)
+	for i in BIRDS:
+		var arm := Node3D.new()
+		arm.rotation.y = TAU * i / BIRDS
+		_birds.add_child(arm)
+		# Vuela hacia -Z local, en el sentido del giro.
+		var bird := Node3D.new()
+		bird.position.x = BIRD_ORBIT
+		arm.add_child(bird)
+		_ball_part(bird, BIRD_RADIUS, yellow, Vector3.ZERO, Vector3(0.9, 0.9, 1.3))
+		_ball_part(bird, BIRD_RADIUS * 0.7, yellow, Vector3(0, 0.08, -0.11), Vector3.ONE)
+		var beak := MeshInstance3D.new()
+		beak.mesh = beak_mesh
+		beak.position = Vector3(0, 0.07, -0.21)
+		beak.rotation.x = -PI * 0.5
+		bird.add_child(beak)
+		for side: float in [-1.0, 1.0]:
+			var wing := Node3D.new()
+			wing.position = Vector3(side * 0.06, 0.03, 0)
+			bird.add_child(wing)
+			_ball_part(wing, 0.09, yellow, Vector3(side * 0.09, 0, 0.02), Vector3(1.3, 0.25, 0.8))
+			_wings.append(wing)
+
+
+## Los enseña o los esconde y los hace volar alrededor de `center`.
+func _update_birds(delta: float, shown: bool, center: Vector3) -> void:
+	_birds.visible = shown
+	if not shown:
+		return
+	_bird_time += delta
+	_birds.position = center + Vector3.UP * 0.06 * sin(_bird_time * 5.0)
+	_birds.rotation.y += BIRD_SPEED * delta
+	for i in _wings.size():
+		_wings[i].rotation.z = (1.0 if i % 2 == 0 else -1.0) * 0.8 * sin(_bird_time * BIRD_FLAP)
+
+
+func _ball_part(parent: Node3D, radius: float, material: Material, at: Vector3,
+		stretch: Vector3) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = Chaser._make_sphere(radius, Vector2i(20, 10), material)
+	part.position = at
+	part.scale = stretch
+	parent.add_child(part)
+	return part

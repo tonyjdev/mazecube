@@ -36,6 +36,9 @@ const MESSAGES := {
 		"ENC_PLANTER_NAME": "Plantador",
 		"ENC_PLANTER_DESC": "Un octaedro truncado de color tierra que pasea sin hacerte caso. Cada pocos pasos se para, salta y da un pisotón que hace vibrar la baldosa y la agrieta: unos segundos después se desmorona y deja un pozo. Si caes en él, el cubo se precipita al vacío.",
 		"ENC_PLANTER_FACTS": "Las grietas avisan: crecen, tiemblan y sueltan polvo justo antes de abrirse.\nLos pozos se cierran solos a los 6 segundos.\nNunca agrieta la salida, la meta, las casillas de inicio ni casillas especiales.\nComo mucho tiene 3 agujeros a la vez.",
+		"ENC_YETI_NAME": "El Yeti",
+		"ENC_YETI_DESC": "Un jefe blanco y peludo que corre por la repisa de hielo que rodea su plaza y te lanza bolas de nieve. La sombra roja marca dónde van a caer. Cada una deja un bloque de hielo: choca de frente con él y saldrá deslizándose. Si llega a la repisa justo donde está el Yeti, lo derribas. Aguanta cinco golpes.",
+		"ENC_YETI_FACTS": "Apunta a donde estarás si no giras: gira una vez y fallará.\nTras cada tanda se queda jadeando, en línea con el último bloque: es tu momento.\nAl golpear un bloque rebotas: cuidado con el vacío que tienes detrás.\nCuanto más daño lleva, más repisas usa, y empieza a lanzar bolones que ocupan nueve casillas.",
 
 		"ENC_TURN_NAME": "Girar",
 		"ENC_TURN_DESC": "El cubo avanza solo, volcando de casilla en casilla. Toca la mitad izquierda o derecha de la pantalla para que gire hacia ese lado al llegar a la siguiente casilla.",
@@ -133,6 +136,9 @@ const MESSAGES := {
 		"ENC_PLANTER_NAME": "Planter",
 		"ENC_PLANTER_DESC": "An earth-coloured truncated octahedron that wanders around ignoring you. Every few steps it stops, jumps and stamps down, making the tile shake and crack: a few seconds later the tile crumbles and leaves a pit. If you roll into it, the cube falls into the void.",
 		"ENC_PLANTER_FACTS": "Cracks give a warning: they spread, shake and puff dust just before opening.\nPits close on their own after 6 seconds.\nIt never cracks the start, the goal, checkpoint tiles or special tiles.\nIt can have at most 3 holes at once.",
+		"ENC_YETI_NAME": "The Yeti",
+		"ENC_YETI_DESC": "A white, furry boss that runs along the ice ledge around its arena and throws snowballs at you. The red shadow shows where they will land. Each one leaves an ice block: hit it head-on and it slides away. If it reaches the ledge right where the Yeti stands, you knock it down. It takes five hits.",
+		"ENC_YETI_FACTS": "It aims at where you will be if you do not turn: turn once and it misses.\nAfter each volley it stops to pant, in line with the last block: that is your chance.\nYou bounce back when you hit a block: mind the void behind you.\nThe more damage it takes, the more ledges it uses, and it starts throwing giant snowballs that cover nine tiles.",
 
 		"ENC_TURN_NAME": "Turn",
 		"ENC_TURN_DESC": "The cube moves on its own, rolling from tile to tile. Tap the left or right half of the screen to make it turn that way when it reaches the next tile.",

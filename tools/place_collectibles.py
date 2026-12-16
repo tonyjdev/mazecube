@@ -148,7 +148,7 @@ def main():
     placements = {}
     previous = read_existing()
     for i in range(len(levels)):
-        if first <= i + 1 <= last:
+        if first <= i + 1 <= last and not levels[i]["boss"]:  # Los de jefe, a mano.
             cell, min_turns, with_turns = place(levels[i])
             placements[i] = (cell, star_turns(with_turns))
             print(f"{i + 1:3} {levels[i]['name']:<24} mínimo {min_turns:3}  con cubito {with_turns:3} "

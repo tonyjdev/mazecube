@@ -28,6 +28,9 @@ extends Camera3D
 ##   (ya en la casilla de destino) en el tiempo indicado: primero se aleja un
 ##   poco (TRAVEL_ZOOM), va hacia el destino y se vuelve a acercar hasta su
 ##   distancia normal. Después sigue al cubo como siempre.
+## - Zona (ver Level.view_region): mientras el cubo está en la plaza de un
+##   jefe, la cámara se aleja y se centra para enseñarla entera, como si fuera
+##   todo el tablero. Al salir de ella, vuelve a seguirlo.
 ## - shake() hace temblar la cámara un momento (media vuelta del cubo).
 ## - En la pausa se queda quieta (el mapa de la pausa es 2D, ver PauseMap).
 ## - Tanto el foco como la distancia se mueven con un amortiguamiento crítico:
@@ -80,6 +83,8 @@ var _requested_distance := MAX_DISTANCE
 ## El nivel se ve siempre entero, aunque haga falta pasar de MAX_DISTANCE (en
 ## la arena de un jefe hay que ver venir las embestidas).
 var _whole_board := false
+## Zona que se enseña entera (sin área = ninguna).
+var _region := Rect2i()
 ## Distancia a la que el tablero entero cabe en el hueco libre.
 var _fit_distance := MAX_DISTANCE
 var _distance := MAX_DISTANCE
@@ -156,6 +161,7 @@ func refresh_layout() -> void:
 ## Coloca la cámara directamente en su posición final, sin transición.
 func snap() -> void:
 	_travel = false
+	_update_region()
 	_pitch = pitch_degrees
 	_attention_button = Level.NO_CELL
 	_attention_active = false
@@ -180,6 +186,7 @@ func _process(delta: float) -> void:
 	if _travel:
 		_update_travel(delta)
 		return
+	_update_region()
 	_update_attention()
 	var goal_distance := _target_distance()
 	var goal_focus := Vector3.ZERO
@@ -239,6 +246,24 @@ func _update_travel(delta: float) -> void:
 		_focus_vel = Vector3.ZERO
 
 
+func _update_region() -> void:
+	var cube_cell = target.get("cell")
+	var region := level.view_region(cube_cell) if cube_cell is Vector2i else Rect2i()
+	if region != _region:
+		_region = region
+		refresh_layout()
+
+
+## Casillas que hay que encuadrar: la zona o el tablero entero.
+func _framed_cells() -> Rect2i:
+	return _region if _region.has_area() else Rect2i(Vector2i.ZERO, level.get_grid_size())
+
+
+func _frame_center() -> Vector3:
+	var cells := _framed_cells()
+	return (level.cell_to_world(cells.position) + level.cell_to_world(cells.end - Vector2i.ONE)) * 0.5
+
+
 ## La cámara ha llegado a donde tiene que estar (p. ej. a la salida tras
 ## morir el cubo).
 func is_settled() -> bool:
@@ -260,7 +285,7 @@ func _update_shake(delta: float) -> void:
 ## Distancia a la que debe ir la cámara: la del nivel (limitada al máximo y a
 ## lo necesario para ver el tablero entero), más el alejamiento por velocidad.
 func _target_distance() -> float:
-	if _whole_board:
+	if _whole_board or _region.has_area():
 		return _fit_distance
 	var base := clampf(minf(_requested_distance, _fit_distance), MIN_DISTANCE, MAX_DISTANCE)
 	var zoomed := base * (1.0 + SPEED_ZOOM_PER_EXTRA_SPEED * maxf(_target_speed() - 1.0, 0.0))
@@ -295,7 +320,7 @@ func _desired_focus() -> Vector3:
 ## Foco que mira a `anchor` desde `distance` sin enseñar más allá del borde
 ## del tablero; en los ejes en que el tablero cabe entero, su centro.
 func _clamped_focus(anchor: Vector3, distance: float) -> Vector3:
-	var center := level.get_center()
+	var center := _frame_center()
 	var bounds := _board_bounds()
 	var view := _visible_extents(distance)
 	var focus := Vector3(center.x, 0, center.z)
@@ -402,10 +427,10 @@ func _points_fit(points: Array[Vector3], distance: float, focus: Vector3) -> boo
 
 ## Rectángulo del tablero en el suelo (x, z), hasta el borde exterior de los muros.
 func _board_bounds() -> Rect2:
-	var grid := level.get_grid_size()
+	var cells := _framed_cells()
 	var half := Level.CELL_SIZE * 0.5
-	var lo := level.cell_to_world(Vector2i.ZERO) - Vector3(half, 0, half)
-	var hi := level.cell_to_world(grid - Vector2i.ONE) + Vector3(half, 0, half)
+	var lo := level.cell_to_world(cells.position) - Vector3(half, 0, half)
+	var hi := level.cell_to_world(cells.end - Vector2i.ONE) + Vector3(half, 0, half)
 	return Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)
 
 
@@ -447,7 +472,7 @@ func _area_rect() -> Rect2:
 ## los muros, ampliadas con el margen) quedan dentro del hueco libre, mirando
 ## a su centro. Búsqueda binaria.
 func _compute_fit_distance() -> float:
-	var center := level.get_center()
+	var center := _frame_center()
 	var corners := _board_corners(center)
 	var area := _area_rect()
 	var saved := transform
@@ -470,10 +495,10 @@ func _compute_fit_distance() -> float:
 
 
 func _board_corners(center: Vector3) -> Array[Vector3]:
-	var grid := level.get_grid_size()
+	var cells := _framed_cells()
 	var half := Level.CELL_SIZE * 0.5
-	var lo := level.cell_to_world(Vector2i.ZERO) - Vector3(half, Level.FLOOR_THICKNESS, half)
-	var hi := level.cell_to_world(grid - Vector2i.ONE) + Vector3(half, Level.WALL_HEIGHT, half)
+	var lo := level.cell_to_world(cells.position) - Vector3(half, Level.FLOOR_THICKNESS, half)
+	var hi := level.cell_to_world(cells.end - Vector2i.ONE) + Vector3(half, Level.WALL_HEIGHT, half)
 	var corners: Array[Vector3] = []
 	for x in [lo.x, hi.x]:
 		for y in [lo.y, hi.y]:
