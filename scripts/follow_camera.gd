@@ -77,6 +77,9 @@ var play_area: Control
 
 ## Distancia pedida (antes de limitarla a lo necesario para ver el tablero entero).
 var _requested_distance := MAX_DISTANCE
+## El nivel se ve siempre entero, aunque haga falta pasar de MAX_DISTANCE (en
+## la arena de un jefe hay que ver venir las embestidas).
+var _whole_board := false
 ## Distancia a la que el tablero entero cabe en el hueco libre.
 var _fit_distance := MAX_DISTANCE
 var _distance := MAX_DISTANCE
@@ -120,8 +123,10 @@ func setup(target_level: Level, followed: Node3D, area: Control) -> void:
 
 
 ## Prepara la cámara para el nivel cargado: distancia del nivel (0 = la
-## máxima) y encuadre inmediato, sin transición.
-func frame_level(requested_distance := 0.0) -> void:
+## máxima) y encuadre inmediato, sin transición. Con `whole_board`, siempre a
+## la distancia a la que cabe el tablero entero.
+func frame_level(requested_distance := 0.0, whole_board := false) -> void:
+	_whole_board = whole_board
 	_requested_distance = requested_distance if requested_distance > 0.0 else MAX_DISTANCE
 	refresh_layout()
 	snap()
@@ -255,6 +260,8 @@ func _update_shake(delta: float) -> void:
 ## Distancia a la que debe ir la cámara: la del nivel (limitada al máximo y a
 ## lo necesario para ver el tablero entero), más el alejamiento por velocidad.
 func _target_distance() -> float:
+	if _whole_board:
+		return _fit_distance
 	var base := clampf(minf(_requested_distance, _fit_distance), MIN_DISTANCE, MAX_DISTANCE)
 	var zoomed := base * (1.0 + SPEED_ZOOM_PER_EXTRA_SPEED * maxf(_target_speed() - 1.0, 0.0))
 	return maxf(base, minf(zoomed, _fit_distance))

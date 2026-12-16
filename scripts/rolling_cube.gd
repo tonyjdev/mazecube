@@ -64,7 +64,8 @@ extends Node3D
 ## Al reaparecer hace la animación de aparición (ver más abajo) y después
 ## se «disuelve» a medias (ver CubeDissolve) y es invulnerable durante
 ## RESPAWN_GRACE segundos. Un
-## obstáculo es como una pared. Si queda encajonado (bloqueado delante y
+## obstáculo es como una pared, y un jefe aturdido también, pero al chocar de
+## frente con él recibe un golpe (ver ChargerBoss). Si queda encajonado (bloqueado delante y
 ## detrás), rebota en su casilla a ritmo de vuelco hasta que se libere el paso.
 ##
 ## Vacío: las casillas de vacío no son obstáculos (el cubo no rebota y los
@@ -567,11 +568,13 @@ func _try_advance() -> void:
 		return
 
 	# Un giro solo se aplica si la casilla en esa dirección está libre; si no,
-	# se descarta y el cubo sigue con su rumbo actual.
+	# se descarta y el cubo sigue con su rumbo actual. Hacia un jefe aturdido
+	# también se puede: lo golpea.
 	if _pending_turn != 0:
 		var candidate := turned(heading, _pending_turn)
 		_pending_turn = 0
-		if level.is_walkable(cell + candidate) or level.is_void(cell + candidate):
+		if level.is_walkable(cell + candidate) or level.is_void(cell + candidate) \
+				or level.stunned_enemy_at(cell + candidate):
 			heading = candidate
 			turn_applied.emit(candidate)
 		else:
@@ -602,6 +605,8 @@ func _try_advance() -> void:
 			button_pressed.emit(ahead)
 		elif level.is_shop(ahead):
 			shop_reached.emit(ahead)
+		elif level.stunned_enemy_at(ahead):
+			level.stunned_enemy_at(ahead).take_hit()
 		_end_power_ups_on_bounce(door_like)
 		heading = -heading
 		bounced.emit(cell)

@@ -99,7 +99,8 @@ extends Node3D
 ##   Táctil:  tocar la mitad izquierda o derecha de la pantalla gira hacia ese
 ##            lado (con dos dedos, uno en cada mitad, media vuelta). El botón Atrás de Android pausa o reanuda.
 ##   En PC, el clic del ratón se trata como un toque (emulate_touch_from_mouse).
-##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel.
+##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel y F9 abre
+##   y cierra la arena de pruebas del jefe (ver BossArena).
 ##
 ## Cámara: vista cenital inclinada en perspectiva. Si el tablero no cabe
 ## entero, sigue al cubo; ver FollowCamera. Cada nivel puede fijar su
@@ -152,6 +153,8 @@ const IMMUNITY_HUM_DB := -9.0
 const IMMUNITY_HUM_FADE := 0.25
 
 var current_level := 0
+## Se está jugando la arena de pruebas del jefe en lugar del nivel.
+var _in_boss_arena := false
 var _hint_tweens := {}
 var _encyclopedia: Encyclopedia
 ## Por lado (TURN_LEFT / TURN_RIGHT): momento de la última pulsación
@@ -254,6 +257,11 @@ func _ready() -> void:
 		if distance <= BOMB_SHAKE_DISTANCE:
 			camera.shake()
 			GameState.vibrate(GameState.VIBRATION_BOMB))
+	level.boss_crashed.connect(func(_cell: Vector2i) -> void:
+		Sfx.play("stomp", 0.05)
+		camera.shake()
+		GameState.vibrate(GameState.VIBRATION_STOMP))
+	level.boss_hit.connect(_on_boss_hit)
 	cube.respawned.connect(_appear_after_camera)
 	cube.died.connect(func(_cell: Vector2i) -> void:
 		_add_death()
@@ -368,7 +376,11 @@ func _ready() -> void:
 	# El hueco libre cambia al rotar o redimensionar la pantalla.
 	camera.setup(level, cube, play_area)
 	play_area.resized.connect(_on_play_area_resized)
-	_load_level(GameState.current_level)
+	if BossArena.requested():
+		current_level = GameState.current_level
+		_load_boss_arena()
+	else:
+		_load_level(GameState.current_level)
 
 
 func _notification(what: int) -> void:
@@ -457,6 +469,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_load_level(current_level + 1)
 		elif event.keycode == KEY_PAGEUP:
 			_load_level(current_level - 1)
+		elif event.keycode == KEY_F9:
+			if _in_boss_arena:
+				_load_level(current_level)
+			else:
+				_load_boss_arena()
 
 
 ## Pulsación de un lado: giro hacia ese lado o, si el otro lado sigue pulsado
@@ -846,6 +863,8 @@ func _restart() -> void:
 	_apply_abilities()
 	_update_stats()
 	_update_coins()
+	if _in_boss_arena:
+		_show_boss_lives(ChargerBoss.MAX_LIVES)
 	_play_intro()
 
 
@@ -888,7 +907,31 @@ func _appear_after_camera() -> void:
 		cube.appear()
 
 
+## Arena de pruebas del jefe (ver BossArena). current_level no cambia: es el
+## nivel al que se vuelve.
+func _load_boss_arena() -> void:
+	_in_boss_arena = true
+	level.configure(BossArena.DATA)
+	_star_turns = BossArena.STAR_TURNS
+	_restart()
+	camera.frame_level(0.0, BossArena.DATA["whole_board"])
+
+
+func _show_boss_lives(lives: int) -> void:
+	level_label.text = "%s  %d/%d" % [BossArena.DATA["name"], lives, ChargerBoss.MAX_LIVES]
+
+
+func _on_boss_hit(lives_left: int) -> void:
+	Sfx.play("stomp", 0.05, 0.0, 1.2)
+	camera.shake()
+	GameState.vibrate(GameState.VIBRATION_WALL_BROKEN)
+	if _in_boss_arena:
+		_show_boss_lives(lives_left)
+		_pop_stat(level_label)
+
+
 func _load_level(index: int) -> void:
+	_in_boss_arena = false
 	current_level = clampi(index, 0, Levels.count() - 1)
 	GameState.current_level = current_level
 	var data := Levels.get_level(current_level)
@@ -905,6 +948,8 @@ func _update_level_label() -> void:
 
 
 func _next_level() -> void:
+	if _in_boss_arena:
+		return
 	if not _can_continue():
 		return
 	if current_level >= Levels.count() - 1:
@@ -918,9 +963,13 @@ func _on_reached_goal() -> void:
 	Music.set_muffled(true)
 	var stars := [_run_deaths == 0, _run_turns <= _star_turns,
 		_run_collected or not level.has_collectible()]
-	var record := GameState.record_result(current_level, stars)
+	# La arena de pruebas del jefe no cuenta para el progreso.
+	var record := false
 	var reward := Abilities.reward_for_run(_run_turns, _star_turns)
-	var gained := GameState.record_reward(current_level, reward["total"])
+	var gained := 0
+	if not _in_boss_arena:
+		record = GameState.record_result(current_level, stars)
+		gained = GameState.record_reward(current_level, reward["total"])
 	_update_coins(gained > 0)
 	pause_button.visible = false
 	await get_tree().create_timer(COMPLETE_MENU_DELAY).timeout
@@ -934,9 +983,11 @@ func _on_reached_goal() -> void:
 func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained: int) -> void:
 	var last := current_level >= Levels.count() - 1
 	complete_title.text = "COMPLETE_ALL" if last else "COMPLETE_TITLE"
-	next_button.visible = not last
+	next_button.visible = not last and not _in_boss_arena
+	_reward_label.visible = not _in_boss_arena
+	_reward_gained_label.visible = not _in_boss_arena
 	next_button.disabled = not _can_continue()
-	%NoStarsLabel.visible = stars.count(true) == 0 and not _can_continue()
+	%NoStarsLabel.visible = stars.count(true) == 0 and not _can_continue() and not _in_boss_arena
 	%RecordLabel.visible = false
 	var texts := [tr("STAR_NO_DEATH"), tr("STAR_TURNS") % [_run_turns, _star_turns], tr("STAR_GOLD")]
 	for i in 3:

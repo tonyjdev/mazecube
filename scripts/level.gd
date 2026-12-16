@@ -112,6 +112,10 @@ signal bomb_exploded(distance: float)
 ## Se ha destruido un enemigo (dash o pisotón del cubo; suelta monedas, ver
 ## Abilities.enemy_coins).
 signal enemy_destroyed(enemy: Enemy)
+## El jefe se ha estrellado contra un muro o una columna desde esa casilla.
+signal boss_crashed(cell: Vector2i)
+## El cubo ha golpeado al jefe, que se queda con esas vidas (0 = derrotado).
+signal boss_hit(lives_left: int)
 ## El cubo ha cogido monedas (ver Coin).
 signal coins_collected(amount: int)
 ## Se ha abierto el cofre de esa casilla (ver open_chest).
@@ -135,6 +139,15 @@ const BLOCKER_CHAR := "z"
 const PATROL_CHARS := "ijkmn"
 const TURRET_CHAR := "T"
 const PLANTER_CHAR := "P"
+## Jefe (ver ChargerBoss) y columna: un obstáculo redondo sobre el suelo.
+const BOSS_CHAR := "J"
+const COLUMN_CHAR := "I"
+const COLUMN_RADIUS := 0.4
+const COLUMN_HEIGHT := 0.9
+const COLUMN_COLOR := Color(0.80, 0.77, 0.70)
+## Al romperse: pedazos. Al volver a salir del suelo: lo que tarda en subir.
+const COLUMN_PIECES := 18
+const COLUMN_RISE_TIME := 0.4
 const VOID_CHAR := "~"
 const BRIDGE_CHAR := "="
 const TELEPORT_CHARS := "6789"
@@ -275,6 +288,13 @@ const REVEAL_FADE_TIME := 0.45
 ## leyenda del principio.
 @export var spawner_settings := {}
 @export var block_regions: Array = []
+## Ajustes del jefe (campo "boss"): "area", la zona de la que no sale;
+## "opens", los grupos de barrotes que se abren al derrotarlo, y "burrows", las
+## casillas de muro de las que salen perseguidores (ver BossWaves).
+var boss_settings := {}
+## Columnas en pie (casilla -> MeshInstance3D) y casillas de las rotas.
+var _columns := {}
+var _broken_columns: Array[Vector2i] = []
 ## Hacia dónde mira y alcance de los cañones de bombas (campo "mortars"). Ver
 ## la leyenda del principio.
 @export var mortar_settings := {}
@@ -405,6 +425,7 @@ func configure(data: Dictionary) -> void:
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
 	mortar_settings = data.get("mortars", {})
+	boss_settings = data.get("boss", {})
 	collectible_cell = data.get("collectible", NO_CELL)
 	var shop: Variant = data.get("shop", false)
 	has_shop = shop is Vector2i or shop == true
@@ -429,6 +450,8 @@ func build() -> void:
 	_breakables.clear()
 	_bars.clear()
 	_buttons.clear()
+	_columns.clear()
+	_broken_columns.clear()
 	_enemies.clear()
 	_solid_dirty = true
 	_topology_version += 1
@@ -452,6 +475,7 @@ func build() -> void:
 	_checkpoints.clear()
 	active_checkpoint = NO_CELL
 	var enemy_cells := {}
+	var boss_cell := NO_CELL
 	var mortar_cells: Array[Vector2i] = []
 	## símbolo -> casillas de teletransporte
 	var teleport_cells := {}
@@ -488,6 +512,10 @@ func build() -> void:
 				elif symbol != "#":
 					_add_button(cell, symbol)
 				continue
+			if symbol == COLUMN_CHAR:
+				_group(floor_groups, "%s|%d" % [_block_at(cell, "floor"), (x + z) % 2], cell)
+				_add_column(cell)
+				continue
 			_walkable[cell] = true
 			if symbol == BRIDGE_CHAR:
 				bridge_cells[cell] = true
@@ -516,6 +544,8 @@ func build() -> void:
 			elif symbol == CHASER_CHAR or symbol == BLOCKER_CHAR or symbol == TURRET_CHAR \
 					or symbol == PLANTER_CHAR or PATROL_CHARS.contains(symbol):
 				enemy_cells[cell] = symbol
+			elif symbol == BOSS_CHAR:
+				boss_cell = cell
 			elif TELEPORT_CHARS.contains(symbol):
 				_group(teleport_cells, symbol, cell)
 			elif symbol == SPIKE_CHAR:
@@ -557,6 +587,8 @@ func build() -> void:
 			_add_chest(cell)
 	for cell: Vector2i in enemy_cells:
 		_add_spawner(cell, enemy_cells[cell])
+	if boss_cell != NO_CELL:
+		_add_boss(boss_cell)
 	for cell in mortar_cells:
 		_add_mortar(cell)
 	for button in _buttons.values():
@@ -874,6 +906,14 @@ func solid_enemy_at(cell: Vector2i, except: Enemy = null) -> bool:
 		if enemy != except:
 			return true
 	return false
+
+
+## Enemigo aturdido en la casilla (ver Enemy.is_stunned), o null.
+func stunned_enemy_at(cell: Vector2i) -> Enemy:
+	for enemy in _enemies:
+		if enemy.is_stunned() and enemy.occupies(cell):
+			return enemy
+	return null
 
 
 ## Un enemigo sólido ha cambiado las casillas que ocupa.
@@ -1571,6 +1611,9 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 
 
 func _destroy_enemy(enemy: Enemy) -> void:
+	if enemy.indestructible:
+		enemy.take_hit()
+		return
 	_enemies.erase(enemy)
 	_solid_dirty = true
 	var at := enemy.board_position()
@@ -1960,7 +2003,7 @@ func map_snapshot() -> Dictionary:
 			var symbol := row[x]
 			var cell := Vector2i(x, z)
 			if not is_seen(cell) or not (symbol == "#" or symbol == LASER_CHAR \
-					or symbol == MORTAR_CHAR or BUTTON_CHARS.contains(symbol)):
+					or symbol == MORTAR_CHAR or _columns.has(cell) or BUTTON_CHARS.contains(symbol)):
 				continue
 			var outline := false
 			for dz in range(-1, 2):
@@ -2524,6 +2567,122 @@ func spawn_enemy(spawner: EnemySpawner, cell: Vector2i) -> Enemy:
 	return enemy
 
 
+## El jefe está en el tablero desde el principio (no tiene punto de origen).
+func _add_boss(cell: Vector2i) -> void:
+	var boss := ChargerBoss.new()
+	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))
+	add_child(boss)
+	boss.setup(self, cell)
+	boss.cube = cube
+	_enemies.append(boss)
+	boss.waves = BossWaves.new()
+	add_child(boss.waves)
+	boss.waves.setup(self, boss, boss_settings.get("burrows", []))
+
+
+## Añade un enemigo que no viene de un punto de origen (ver BossWaves).
+func add_enemy(enemy: Enemy, cell: Vector2i) -> void:
+	add_child(enemy)
+	enemy.setup(self, cell)
+	enemy.cube = cube
+	_enemies.append(enemy)
+	_solid_dirty = true
+
+
+## Quita un enemigo sin destruirlo (se ha ido del tablero).
+func remove_enemy(enemy: Enemy) -> void:
+	_enemies.erase(enemy)
+	_solid_dirty = true
+	enemy.queue_free()
+
+
+## Revienta un perseguidor del jefe, sin monedas.
+func destroy_minion(minion: BossMinion) -> void:
+	_enemies.erase(minion)
+	_solid_dirty = true
+	minion.destroy()
+
+
+func _add_column(cell: Vector2i) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = COLUMN_RADIUS
+	mesh.bottom_radius = COLUMN_RADIUS * 1.1
+	mesh.height = COLUMN_HEIGHT
+	mesh.radial_segments = 16
+	mesh.rings = 1
+	mesh.material = _make_material(COLUMN_COLOR)
+	var column := MeshInstance3D.new()
+	column.mesh = mesh
+	column.position = Vector3(cell.x * CELL_SIZE, COLUMN_HEIGHT * 0.5, cell.y * CELL_SIZE)
+	add_child(column)
+	_columns[cell] = column
+
+
+func has_column(cell: Vector2i) -> bool:
+	return _columns.has(cell)
+
+
+func columns_standing() -> int:
+	return _columns.size()
+
+
+## El jefe se estrella contra la columna hacia `dir`: se hace pedazos y deja
+## la casilla libre.
+func break_column(cell: Vector2i, dir: Vector2i) -> void:
+	if not _columns.has(cell):
+		return
+	var column: MeshInstance3D = _columns[cell]
+	_columns.erase(cell)
+	_broken_columns.append(cell)
+	_walkable[cell] = true
+	_topology_version += 1
+	var chunk := BoxMesh.new()
+	chunk.size = Vector3.ONE
+	var debris := EnemyDebris.new()
+	debris.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+	add_child(debris)
+	for i in COLUMN_PIECES:
+		var out := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
+		debris.add_piece(chunk, column.mesh.surface_get_material(0),
+			out * COLUMN_RADIUS * 0.7 + Vector3.UP * randf_range(0.1, COLUMN_HEIGHT),
+			out * 1.6 + Vector3(dir.x, 0, dir.y) * randf_range(0.5, 2.5) + Vector3.UP * randf_range(0.8, 2.6),
+			randf_range(0.12, 0.26), 0.5, false)
+	column.queue_free()
+	Sfx.play("break", 0.05)
+
+
+## Las columnas rotas vuelven a salir del suelo, salvo las que tienen encima
+## al cubo o a un enemigo (hay que volver a llamarla). Devuelve si ya están todas.
+func raise_columns() -> bool:
+	for cell: Vector2i in _broken_columns.duplicate():
+		if enemy_at(cell) or (cube and cube.occupies(cell)):
+			continue
+		_broken_columns.erase(cell)
+		_walkable.erase(cell)
+		_topology_version += 1
+		_add_column(cell)
+		var column: MeshInstance3D = _columns[cell]
+		var top := column.position.y
+		column.position.y = top - COLUMN_HEIGHT
+		column.create_tween().tween_property(column, "position:y", top, COLUMN_RISE_TIME) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Sfx.play("bars", 0.05, 0.0, 0.7)
+	return _broken_columns.is_empty()
+
+
+## Derrota del jefe: revienta y se abren los barrotes de la salida.
+func defeat_boss(boss: Enemy) -> void:
+	_enemies.erase(boss)
+	_solid_dirty = true
+	boss.destroy()
+	var groups: String = boss_settings.get("opens", "")
+	for item in _bars.values():
+		if groups.contains(item["group"]):
+			(item["node"] as Bars).set_open(true)
+	_topology_version += 1
+	Sfx.play("bars", 0.05)
+
+
 func _add_breakable(cell: Vector2i, hits: int) -> void:
 	var wall := BreakableWall.new(hits)
 	wall.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
@@ -2548,7 +2707,7 @@ func _is_wall(cell: Vector2i) -> bool:
 		return true
 	var symbol := layout[cell.y][cell.x]
 	return symbol == "#" or BREAKABLE_CHARS.contains(symbol) or BUTTON_CHARS.contains(symbol) \
-		or symbol == LASER_CHAR or symbol == MORTAR_CHAR
+		or symbol == LASER_CHAR or symbol == MORTAR_CHAR or _columns.has(cell)
 
 
 func _make_material(color: Color) -> StandardMaterial3D:

@@ -45,6 +45,9 @@ var heading := Vector2i.ZERO
 var lethal := true
 ## Si los demás enemigos y el cubo lo tratan como un obstáculo.
 var solid := false
+## Los golpes del cubo (dash y pisotón) no lo destruyen: los recibe con
+## take_hit().
+var indestructible := false
 ## Segundos que tarda en pasar de una casilla a la siguiente.
 var step_time := 0.5
 ## Altura del centro del visual sobre el suelo.
@@ -217,6 +220,17 @@ static func _burst(debris: EnemyDebris, mesh: Mesh, material: Material, center: 
 		var vel := dir * randf_range(speed_min, speed_max) + Vector3.UP * randf_range(0.8, 2.0)
 		debris.add_piece(mesh, material, center + dir * spread, vel,
 			randf_range(size_min, size_max), radius, organic)
+
+
+## Aturdido: el cubo puede girar hacia él y, al chocar de frente, lo golpea.
+func is_stunned() -> bool:
+	return false
+
+
+## Golpe del cubo a un enemigo `indestructible` (choque de frente si está
+## aturdido, dash o pisotón).
+func take_hit() -> void:
+	pass
 
 
 ## Casillas que ocupa ahora mismo (dos mientras se mueve).

@@ -134,6 +134,9 @@ static func reward_for_run(turns_used: int, star_turns: int) -> Dictionary:
 
 ## Monedas que suelta este enemigo al destruirlo.
 static func enemy_coins(enemy: Node) -> int:
+	# Los del jefe salen sin parar: darían monedas infinitas.
+	if enemy is BossMinion:
+		return 0
 	if enemy is Blocker:
 		return COINS_BLOCKER
 	if enemy is Patroller:
