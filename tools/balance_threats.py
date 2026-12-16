@@ -27,7 +27,7 @@ y solo cambiaba la cantidad. Este script los vuelve a repartir:
   demás elegidas.
 
 Los niveles 1-16 (presentación de los mecanismos básicos y de los tres
-primeros enemigos), el 60 (jefe) y los 61-68 (portales, pinchos, láseres y bombas en niveles
+primeros enemigos), el 34 y el 60 (jefes) y los 61-68 (portales, pinchos, láseres y bombas en niveles
 hechos a mano) no se tocan (FIXED).
 
 Los cañones y los obstáculos cuentan como muros para el resolvedor: un cañón
@@ -55,7 +55,7 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
                           read_levels, route_cells, solve, with_chests)
 
 DEBUG = False
-FIXED = set(range(1, 17)) | set(range(60, 69))
+FIXED = set(range(1, 17)) | {34} | set(range(60, 69))
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
          "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}
@@ -71,7 +71,7 @@ BASE_WEIGHT = {"x": 1.0, "z": 0.7, "pat": 1.0, "T": 1.0, "P": 0.9, "^": 1.0, "L"
 DENSITY_FROM, DENSITY_TO, DENSITY_POWER = 1.6, 4.6, 0.85
 MIN_BUDGET = 3.0
 WAVE = {1: 0.75, 2: 0.95, 3: 1.05, 4: 1.15, 0: 1.25}
-LIGHT = {31: 0.5, 33: 0.4, 34: 0.45, 35: 0.8, 36: 0.7}
+LIGHT = {31: 0.5, 33: 0.4, 35: 0.45, 36: 0.8}
 PROTAGONIST_SHARE = 0.5
 INTRO_SHARE = 0.7
 RECENT_WEIGHT = (0.15, 0.45, 0.75)

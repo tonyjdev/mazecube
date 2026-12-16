@@ -535,6 +535,8 @@ func _process(delta: float) -> void:
 
 
 func _try_advance() -> void:
+	# Un dash contra un jefe despierto: rebota como en un muro.
+	var repelled := false
 	if _pending_ability != ABILITY_NONE:
 		var ability := _pending_ability
 		_pending_ability = ABILITY_NONE
@@ -546,12 +548,13 @@ func _try_advance() -> void:
 		# arrastra hasta ella. Si sigue bloqueada (pared, puerta, barrotes o
 		# botón) o es vacío, sigue como un avance normal: choque o caída.
 		var target := cell + heading
+		repelled = level.repels_dash(target)
 		level.destroy_enemies_at(target)
 		level.open_chest(target)
 		if level.breakable_hits(target) > 0:
 			level.smash_breakable(target, heading)
 			breakable_hit.emit(target, 0)
-		if level.is_walkable(target):
+		if level.is_walkable(target) and not repelled:
 			_dash_to(target)
 			return
 
@@ -587,7 +590,7 @@ func _try_advance() -> void:
 	# se gasta), pero el cubo rebota igualmente.
 	# Al chocar con un botón, se pulsa y el cubo rebota.
 	var ahead := cell + heading
-	if not level.is_walkable(ahead) and not level.is_void(ahead):
+	if repelled or (not level.is_walkable(ahead) and not level.is_void(ahead)):
 		var door := level.door_color(ahead)
 		# Para los power ups, los barrotes cuentan como una puerta.
 		var door_like := door != "" or level.bars_closed(ahead)

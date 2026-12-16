@@ -602,6 +602,49 @@ def draw_planter(b):
     b.line([(480, y), (610, y)], "grey", 3)
 
 
+def draw_charger(b):
+    iso = Iso(b, 250, 215, 70)
+    iso.tiles([(x, y) for x in range(-1, 6) for y in range(-1, 3)], "grey", 2.2, alpha=0.5)
+    # Carril marcado en rojo.
+    lane = [iso.p(0, 0.06), iso.p(5, 0.06), iso.p(5, 0.94), iso.p(0, 0.94)]
+    b.smear(b.poly_mask(lane), "red", 0.4, 2)
+    b.poly(lane, "red", 3.5)
+    # La columna contra la que se va a estrellar, agrietada.
+    base = iso.p(5.5, 0.5)
+    b.smear(b.poly_mask([(base[0] - 34, base[1] - 110), (base[0] + 34, base[1] - 110),
+                         (base[0] + 34, base[1]), (base[0] - 34, base[1])]), "grey", 0.35, 3)
+    b.circle((base[0], base[1] - 110), 34, 16, "white", 4)
+    b.line(b.ellipse_pts(base, 34, 16, 0, 180), "white", 4)
+    for side in (-1, 1):
+        b.line([(base[0] + side * 34, base[1] - 110), (base[0] + side * 34, base[1])], "white", 4)
+    b.line([(base[0] - 30, base[1] - 70), (base[0] - 8, base[1] - 58), (base[0] - 14, base[1] - 38),
+            (base[0] + 10, base[1] - 22)], "yellow", 3.5)
+    # El Embestidor, lanzado.
+    f = iso.p(0.9, 0.5)
+    c, r = (f[0], f[1] - 68), 82
+    body = b.circle_mask(c, r)
+    b.smear(body, "red", 0.3, 4)
+    b.hatch(body * (1 - b.circle_mask((c[0] - 24, c[1] - 26), r * 0.98)), "red", 8, -40, 2.6, 0.7)
+    b.circle(c, r, color="red", width=5.5)
+    for side in (-1, 1):
+        x = c[0] + 14 + side * 46
+        b.line([(x - 13, c[1] - 58), (x + side * 22, c[1] - 112), (x + 13, c[1] - 48)], "white", 4.5)
+    eyes(b, (c[0] + 22, c[1] - 12), 28, 17, (1, 0.5), True)
+    for k in range(3):
+        y = c[1] - 30 + k * 34
+        b.line([(c[0] - 150 + k * 12, y - 34), (c[0] - 98 + k * 6, y - 4)], "red", 3.5, alpha=0.8)
+    # El cubo se aparta del carril.
+    cube_front(b, iso.p(2.6, 2.5, 0), 62)
+    b.arrow(b.curve(iso.p(3.1, 0.6, 0.1), iso.p(3.5, 1.4, 0.2), iso.p(3.1, 2.2, 0.3)), "yellow", 5)
+    # Aturdido tras el choque: cabeza con estrellas.
+    s = (150, 490)
+    b.smear(b.circle_mask(s, 42), "red", 0.3, 3)
+    b.circle(s, 42, color="red", width=4.5)
+    b.text("xx", s[0] - 25, s[1] - 24, 30, "white", 4)
+    for k in range(3):
+        b.sparkle((s[0] - 44 + k * 44, s[1] - 62 - (k == 1) * 14), 13)
+
+
 def draw_yeti(b):
     iso = Iso(b, 300, 250, 62)
     iso.tiles([(x, y) for x in range(-1, 5) for y in range(0, 4)], "grey", 2.2, alpha=0.5)
@@ -1202,7 +1245,7 @@ def draw_mortar(b):
 
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
-    "turret": draw_turret, "planter": draw_planter, "yeti": draw_yeti,
+    "turret": draw_turret, "planter": draw_planter, "charger": draw_charger, "yeti": draw_yeti,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,

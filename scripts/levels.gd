@@ -38,21 +38,23 @@ extends RefCounted
 ## Vacío (niveles 31-32): '~' = ni suelo ni pared; si el cubo entra en el
 ## vacío se cae y vuelve a la salida. Son islas con paredes y mesetas sin
 ## paredes unidas por puentes sobre el abismo.
-## Puentes colgantes (niveles 33-35): '=' = casilla de puente sobre el vacío,
+## Puentes colgantes (niveles 33, 35 y 36): '=' = casilla de puente sobre el vacío,
 ## en fila recta, con vacío a ambos lados y suelo en los dos extremos. Cada
 ## casilla aguanta 4 salidas del cubo; cuando una llega a 0 cae el puente
 ## entero (con el cubo si sigue encima), así que un puente de dos casillas o
 ## más se puede cruzar 3 veces sin peligro. Ver HangingBridge.
-## Niveles 36-59 (zona II, «Las tierras salvajes»): archipiélagos de islas
+## Niveles 37-59 (zona II, «Las tierras salvajes»): archipiélagos de islas
 ## flotantes generados con tools/build_islands.py: ruinas amuralladas,
 ## pequeños laberintos, mesetas sin muros (con grietas de vacío) e islotes,
 ## unidos por puentes de tierra (rectos o en zigzag sobre el vacío) y puentes
 ## colgantes, con todos los mecanismos y enemigos. Traen "theme_regions" para
 ## el suelo de las islas amuralladas y de los puentes.
-## Jefes: nivel 60, «El techo del mundo», con El Yeti (ver YetiBoss y
-## docs/jefe_yeti.md), hecho a mano: una isla con la tienda y la plaza del
-## combate, con su propia casilla de inicio. "boss" dice cuál es y cómo es su
-## plaza (ver Level.boss_settings). El resolvedor da por abiertos los barrotes
+## Jefes: nivel 34, «El ruedo», con El Embestidor (ver ChargerBoss y
+## docs/jefe_embestidor.md), y nivel 60, «El techo del mundo», con El Yeti
+## (ver YetiBoss y docs/jefe_yeti.md). Están hechos a mano: un tramo de
+## entrada con la tienda y la sala del combate, con su propia casilla de
+## inicio. 'I' = columna (la rompe El Embestidor) y 'J' = su sitio. "boss"
+## dice cuál es y cómo es su sala (ver Level.boss_settings). El resolvedor da por abiertos los barrotes
 ## que abre su derrota y no simula el combate, así que "star_turns" se pone a
 ## mano.
 ##
@@ -1128,6 +1130,36 @@ const LIST: Array[Dictionary] = [
 		"star_turns": 11,
 	},
 	{
+		"name": "El ruedo",
+		"turns": 9,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"##############################",
+			"#A......###...............C..#",
+			"####.##.#####.............##.#",
+			"#.......#####..I..........##.#",
+			"#.###########..........I..##.#",
+			"#.###########......J......##B#",
+			"#......######..I..........####",
+			"####.########..........I..####",
+			"####.########.............####",
+			"####......................####",
+			"##############################",
+		],
+		"collectible": Vector2i(11, 1),
+		"star_turns": 150,
+		"shop": Vector2i(4, 0),
+		"shop_front": Vector2i(4, 1),
+		"chests": [Vector2i(6, 6)],
+		"checkpoints": [Vector2i(11, 9)],
+		"theme_regions": [
+			{"rect": Rect2i(0, 0, 13, 11), "floor": "stone"},
+		],
+		"boss": {"name": "El Embestidor", "type": "charger", "area": Rect2i(13, 1, 13, 9), "opens": "c",
+			"burrows": [Vector2i(17, 0), Vector2i(26, 5), Vector2i(21, 10), Vector2i(12, 5)],
+			"view": Rect2i(10, 0, 20, 11)},
+	},
+	{
 		"name": "Tablones gastados",
 		"turns": 13,
 		"start_heading": Vector2i(1, 0),
@@ -1179,51 +1211,6 @@ const LIST: Array[Dictionary] = [
 		"star_turns": 33,
 		"chests": [Vector2i(10, 8)],
 		"patrols": {"i": "R5"},
-	},
-	{
-		"name": "Islas flotantes",
-		"turns": 23,
-		"start_heading": Vector2i(1, 0),
-		"layout": [
-			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-			"~########~~~~~~~~~~~~~~~~~~#######~~~",
-			"~#A.....#~~~~~~~..~~~~~~~~~#.....#~~~",
-			"~#.#...y#~~~~~~~..............P#.#~~~",
-			"~#......#~~~~~~~.B~~~~~~~~~#.....#~~~",
-			"~#Y######~~~~~~~~~~~~~~~~~~####O##~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~",
-			"~#.#######~~~~########~~~~~~~~~s~~~~~",
-			"~#.......#~~~~#......#~~~~~~~~~.~~~~~",
-			"~#..........~~#...........~~~......~~",
-			"~#.......#~.~~#......#~~~.~~....o...~",
-			"~######L##~.~~#..#...#~~~.......#...~",
-			"~~~~~~~~~~~..........#~~~~~~........~",
-			"~~~~~~~~~~~~~~########~~~~~~~.......~",
-			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-		],
-		"collectible": Vector2i(17, 13),
-		"star_turns": 33,
-		"chests": [Vector2i(29, 2)],
-		"theme_regions": [
-			{"rect": Rect2i(1, 1, 8, 5), "floor": "mossy_stone"},
-			{"rect": Rect2i(1, 12, 9, 5), "floor": "mossy_stone"},
-			{"rect": Rect2i(14, 12, 8, 7), "floor": "mossy_stone"},
-			{"rect": Rect2i(27, 1, 7, 5), "floor": "mossy_stone"},
-			{"rect": Rect2i(2, 6, 1, 6), "floor": "dirt"},
-			{"rect": Rect2i(10, 14, 2, 1), "floor": "dirt"},
-			{"rect": Rect2i(11, 14, 1, 4), "floor": "dirt"},
-			{"rect": Rect2i(11, 17, 3, 1), "floor": "dirt"},
-			{"rect": Rect2i(22, 14, 4, 1), "floor": "dirt"},
-			{"rect": Rect2i(25, 14, 1, 3), "floor": "dirt"},
-			{"rect": Rect2i(25, 16, 3, 1), "floor": "dirt"},
-			{"rect": Rect2i(31, 6, 1, 8), "floor": "dirt"},
-			{"rect": Rect2i(18, 3, 9, 1), "floor": "dirt"},
-		],
 	},
 	{
 		"name": "El salto",
@@ -7228,7 +7215,7 @@ const LIST: Array[Dictionary] = [
 ##   ruinas de piedra (hierba, tierra, sillería, tronco, ladrillo).
 ## - Zona II, «Las tierras salvajes» (niveles 35-60): islas flotantes que
 ##   suben desde los prados en flor hasta las cumbres nevadas. Sus niveles
-##   36-60 traen además "theme_regions" con el suelo de las islas
+##   37-60 traen además "theme_regions" con el suelo de las islas
 ##   amuralladas y de los puentes de tierra (ver tools/build_islands.py).
 ## - Zona III, «El mundo desconocido» (niveles 61-75): el desierto (arena y
 ##   arenisca) y, desde el 72, las cuevas de cristal (piedra y cristal).

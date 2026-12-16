@@ -1,11 +1,8 @@
 # El Embestidor — Diseño del jefe de la zona I (nivel 34)
 
-> **Estado:** hechos los pasos 1 y 2 del apartado 8 y las tres fases del paso 3 (falta cómo reacciona
-> despierto a las habilidades) en una arena de pruebas, que no da recompensa ni toca el progreso. Solo en builds de depuración: **F9** en cualquier nivel la abre y la
-> cierra; en el móvil, ver `scripts/boss_arena.gd`. Lo demás es propuesta. Los tiempos hay que
-> afinarlos jugando (el cubo tarda 0,40 s por casilla).
->
-> **Se deja así por ahora** (2026-12-16). Lo pendiente y cómo seguir con el siguiente jefe: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
+> **Estado** (2026-12-16): hecho entero, con su nivel: el **34, «El ruedo»**, el último de la zona I. Al usuario le
+> gustó y pidió la cornada (apartado 3): **falta que la pruebe.** La arena de pruebas sigue (**F9** en builds de depuración; no da
+> recompensa ni toca el progreso). Cómo seguir con los jefes: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
 
 ## 1. Idea
 
@@ -73,6 +70,11 @@ Dormido → Acecho → Aviso → Embestida ─┬─ columna → Aturdido ─┬
 línea**. Si solo la cruza, no embiste. Además tiene que darle tiempo a apartarse: el jefe calcula cuándo
 lo alcanzaría si no girase (contando los rebotes) y solo avisa si el tiempo es suficiente (apartado 4).
 
+**Cornada:** si el cubo va a pasar por una casilla pegada a la del jefe, este se agacha hacia atrás, gruñe, marca
+esa casilla en rojo y salta a ella justo cuando el cubo estaría entrando. Si el cubo no gira, siempre le da.
+Solo la da si quedan 0,55 s o más para girar (0,50 en la fase 2 y 0,45 en la 3) y hay hacia dónde. El aviso dura
+entre 0,70 y 0,97 s. Después se queda mareado 0,6 s y descansa 5, 4 o 3 s según la fase. Un pisotón la corta.
+
 **Impaciencia:** si lleva 5 s viendo al cubo sin embestir, lo hace también cuando solo cruza su línea,
 con el mismo aviso y margen. Sin esto, yendo y viniendo por un hueco corto no atacaba nunca. A partir de
 los 15 s alterna 5 s de acecho normal y 5 de impaciencia, por si acercándose no encuentra sitio.
@@ -95,7 +97,7 @@ agrieta el suelo:
   Cuando se han ido todos hay un descanso de 5 a 8 s sin ninguno.
 - **El jefe los arrolla** si los pilla embistiendo. Dash y pisotón también los revientan. No sueltan
   monedas, porque serían infinitas.
-- **Respiro:** un golpe al jefe o la muerte del cubo cortan la oleada. Los que quedan huyen parpadeando,
+- **Respiro:** un golpe al jefe o la muerte del cubo cortan la oleada. Los que quedan huyen pálidos,
   inofensivos. Con el jefe aturdido no sale ninguno nuevo, pero los que ya estaban siguen persiguiendo.
 - No salen de la sala ni pisan las casillas junto a sus entradas, igual que el jefe.
 
@@ -158,14 +160,15 @@ en todos (21 s como mucho en la fase 1 y 24 en la 2 y la 3).
 | Inmunidad | — | El jefe lo atraviesa sin matarlo |
 
 - **Victoria:** revienta en gotas grandes, suelta 25 monedas la primera vez y se abren los barrotes.
-- **Estrellas:** las tres de siempre. Límite de giros **provisional: 100** (el mejor combate simulado gastó 69), a ajustar jugando, porque el
-  resolvedor no simula el combate.
+- **Estrellas:** las tres de siempre. Límite de **150 giros**, puesto a mano porque el resolvedor no simula el
+  combate: ver lo que gasta el jugador automático en el apartado 9.
 
 ## 6. Aspecto y sonido
 
 - Esfera de radio 0,48 (el perseguidor, 0,32), roja y con ceño. Ocupa una sola casilla.
-- Cinco grietas marcan las vidas perdidas, y cinco puntos arriba en la pantalla las que quedan.
-- Aturdido: ojos en espiral y estrellas girando. Es la señal de «ahora».
+- Lleva una tirita en la cabeza por cada golpe. Arriba en la pantalla, su nombre y las vidas que quedan.
+- Golpeado, se retira con pajaritos dando vueltas sobre la cabeza.
+- Aturdido: las pupilas dan vueltas y lleva estrellas girando. Es la señal de «ahora».
 - Sonido distinto para el aviso, el choque con muro y el choque con columna, para reconocerlos de oído.
 - El temblor de cámara y la vibración se guardan para columnas y golpes.
 
@@ -195,9 +198,21 @@ en una clase base **cuando llegue el segundo jefe**, no antes.
 4. Cámara, aspecto, sonido y marcador.
 5. Nivel definitivo, herramientas, enciclopedia y ajuste en el móvil.
 
-## 9. Por decidir
+## 9. El nivel 34, «El ruedo»
 
-- **Dónde va «Tablones gastados» (el 34 actual).** Propuesta: pasa al 35 y «Tres puentes» al 36, en
-  lugar de «Islas flotantes». Los puentes se seguirían presentando en orden y solo se pierde un nivel
-  generado. Habría que proteger el 36 para que `tools/build_islands.py` no lo regenere.
-- **Daño conservado al morir.** Propuesta: sí, por ser el primer jefe.
+- 30×11: un pasillo en zigzag con la tienda y un cofre, y la sala, igual que la arena pero 9 casillas más a la
+  derecha. La casilla de inicio extra está a la entrada de la sala.
+- Cámara, marcador, barrotes y 25 monedas la primera vez, como en el nivel de El Yeti
+  ([`jefe_yeti.md`](jefe_yeti.md), apartado 9).
+- «Tablones gastados» pasó del 34 al 35 y «Tres puentes» al 36; desapareció «Islas flotantes», que era generado.
+- El jefe conserva el daño al morir el cubo.
+
+Simulado en el propio nivel, tres partidas de 20 minutos con 0,35 y 0,50 s de reacción:
+
+| | Victorias | Duración | Muertes por victoria | Giros |
+|---|---|---|---|---|
+| Sin la cornada | 8 | 3 a 14 min | 2 a 17 | 89 a 502 |
+| Con la cornada | 5 | 6 a 14 min | 8 a 17 | 205 a 492 |
+
+Con ella da unas 50 cornadas por partida, que casi no matan (una muerte de 70), pero estorban para provocarlo:
+se aturde menos veces.

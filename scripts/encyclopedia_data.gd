@@ -28,6 +28,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "blocker", "symbols": "z"},
 		{"id": "turret", "symbols": "T"},
 		{"id": "planter", "symbols": "P"},
+		{"id": "charger", "symbols": "", "boss": "charger"},
 		{"id": "yeti", "symbols": "", "boss": "yeti"},
 	]},
 	{"id": "abilities", "title": "ENC_TAB_ABILITIES", "pages": [

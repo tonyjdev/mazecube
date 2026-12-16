@@ -1,28 +1,27 @@
 # Jefes — Cómo continuar
 
-Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **El segundo jefe, El Yeti, está
-hecho y probado; falta que el usuario pruebe el ajuste de dificultad** (apartados 1 a 4). El primero, El Embestidor, se deja como está: su diseño completo está en
-[`jefe_embestidor.md`](jefe_embestidor.md), que además sirve de modelo para el documento del nuevo, y aquí
-abajo va lo necesario para reutilizarlo (apartados 5 a 10).
+Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Hay dos jefes
+hechos, cada uno con su nivel:** El Embestidor (34) y El Yeti (60). Falta que el usuario pruebe la cornada de El Embestidor.
+Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestidor.md`](jefe_embestidor.md) y
+[`jefe_yeti.md`](jefe_yeti.md).
 
-## 1. El siguiente jefe: El Yeti
+## 1. Niveles de jefe
 
-Diseño en [`jefe_yeti.md`](jefe_yeti.md), aprobado, con **las tres fases hechas** en su
-arena de pruebas (F10). Decidido con el usuario el 2026-12-16:
-
-- La idea: lanza bolas de nieve que dejan bloques de hielo, y el cubo se los devuelve chocando con ellos.
-- Va en el nivel 60, «El techo del mundo», en lugar del nivel generado y con la tienda en la entrada.
-- Primero, en una arena de pruebas.
-
-Descartadas: un coloso de hielo que golpea la isla con los puños y una araña que teje puentes colgantes.
+- Se hacen a mano en `levels.gd`: tramo de entrada con tienda y cofre, casilla de inicio a la puerta de la sala
+  y el campo `"boss"` (`name`, `type`, `area`, `opens`, `burrows` y `view`, la zona que la cámara enseña entera).
+- A la tienda hay que llegar **de frente**: el cubo no puede girar hacia un muro. Necesita suelo en línea con ella
+  (el validador lo comprueba).
+- `star_turns` se pone a mano. El resolvedor y las herramientas que colocan cosas ya respetan estos niveles;
+  hay que añadir el número a `FIXED` en `tools/balance_threats.py` y quitarlo del generador.
 
 ## 2. Lo siguiente
 
-Que el usuario pruebe El Yeti con seis vidas y avisos más cortos (le pareció algo fácil y corto).
-Después, el jefe de la zona III o llevar El Embestidor a su nivel: preguntar.
+El usuario probó «El ruedo» y le pareció muy bien; pidió la cornada (`ChargerBoss._lunge_plan`). Que la pruebe
+y, si ahora cuesta más, revisar el límite de 150 giros. Después, el jefe de la zona III:
+sin idea todavía; acordarla con el usuario. Al usuario el Yeti le pareció bien de dificultad tras subirla.
 
-Al usuario **no le gusta que los enemigos parpadeen**. Un jefe golpeado lleva pajaritos dando vueltas
-(`Boss._build_birds`) y los perseguidores que huyen se ponen pálidos.
+**No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos
+dando vueltas (`Boss._build_birds`) y los perseguidores que huyen se ponen pálidos.
 
 ## 3. Orden de trabajo (el que funcionó)
 
@@ -50,13 +49,10 @@ Al usuario **no le gusta que los enemigos parpadeen**. Un jefe golpeado lleva pa
 - `BossArena.ARENAS` y `BossArena.KEYS`: una arena y una tecla por jefe.
 - En `tools/boss_sim`, `fight` y `lanes` son del Embestidor; `yeti` y `yeti_passive`, del Yeti.
 
-Tras separar la clase base, los valores de referencia del apartado 8 salen iguales.
-
 ## 5. El Embestidor: dónde quedó
 
-Combate completo en la arena de pruebas: 5 golpes, tres fases (`ChargerBoss.PHASES`), columnas, aturdimiento,
-oleadas, grietas y victoria. Instalado en el móvil el 2026-12-16 a las 18:12. **El usuario decidió dejarlo
-así**: no seguir con él salvo que lo pida. No consta qué le parecieron jugando las fases 2 y 3.
+Combate completo, con su nivel, sonidos propios y página en la enciclopedia: 5 golpes, tres fases
+(`ChargerBoss.PHASES`), columnas, aturdimiento, oleadas, grietas y victoria.
 
 Decidido: los perseguidores siguen persiguiendo con el jefe aturdido, y en la última vida salen 2 como mucho
 en lugar de 4, para compensar las grietas.
@@ -75,21 +71,10 @@ en lugar de 4, para compensar las grietas.
 | `scripts/abilities.gd` | Los perseguidores del jefe no sueltan monedas |
 | `tools/boss_sim/` (nuevo) | Simulador (apartado 8) |
 
-## 6. El Embestidor: pendiente
+## 6. El Embestidor: ante las habilidades
 
-1. **Jefe despierto ante las habilidades.** Hoy:
-   - Dash: `take_hit()` lo ignora, pero `RollingCube._try_advance()` ve la casilla libre y el cubo se mete
-     dentro del jefe; al acabar el dash, muere. Diseño: rebota sin daño.
-   - Pisotón: no hace nada. Diseño: corta el aviso, pero no la embestida.
-   - Inmunidad: debería atravesarlo ya (`is_vulnerable()`), sin probar.
-2. **Aspecto y sonido:** grietas según el daño, ojos en espiral, marcador con puntos (hoy es texto:
-   «El Embestidor  4/5») y sonidos propios (hoy reutiliza `alert`, `dash`, `stomp` y `break`).
-3. **Recompensa** de 25 monedas la primera vez.
-4. **Nivel definitivo:** pasar la arena a `levels.gd`, herramientas, enciclopedia, traducciones, mapa de la
-   pausa y especificación (apartado 7 del diseño). El nombre del jefe no está traducido.
-5. **Sin decidir:** mover «Tablones gastados» del 34 al 35 y «Tres puentes» al 36, y el límite de giros
-   (provisional, 100; en el simulador la mediana es de 176). El jefe conserva el daño al morir el cubo: hecho
-   así, sin confirmar.
+Despierto, un dash contra él rebota sin daño (`Enemy.repels_dash`), un pisotón le corta el aviso pero no la
+embestida (`Enemy.take_stomp`) y el cubo inmune lo atraviesa. Aturdido, dash y pisotón le quitan una vida.
 
 ## 7. El Embestidor: si hay que ajustarlo
 
@@ -99,7 +84,7 @@ están en `ChargerBoss.PHASES` y todo los lee con `phase()`. `BossWaves.WARN_TIM
 **Riesgo principal: que el jefe se atasque.** Para embestir a un cubo que cruza su línea necesita estar, como
 mínimo, a `_min_charge_distance()`: 2,0 casillas en la fase 1, 2,43 en la 2 y 2,9 en la 3. **No debe pasar
 de 3**: con 4 hay huecos donde nunca puede atacar. Por el camino le bastan `IMPATIENT_CLEARANCE` (2,0).
-Tras cambiar tiempos, pasar `lanes 0`, `lanes 2` y `lanes 4`.
+Tras cambiar tiempos, pasar `lanes` y `lunge` con 0, 2 y 4.
 
 **Grietas** (`_crack_floor()`): no añadir casillas sin excluir las entradas y las madrigueras. Un agujero es
 vacío: el jefe frena en el borde (`_shorten_lane()`) y los perseguidores esperan si no hay camino.
@@ -126,9 +111,10 @@ Valores de referencia con la versión actual:
 
 | Prueba | Resultado |
 |---|---|
-| `lanes 0` (fase 1) | 252 casos, 0 fallos, mediana 6,4 s, peor 20,5 s |
-| `lanes 2` y `lanes 4` (fases 2 y 3, iguales) | 252 casos, 0 fallos, mediana 6,8 s, peor 24,3 s |
-| `fight`, 16 partidas de 20 min (0,50 s) | 37 victorias, mediana 6 min, 342 muertes (260 por perseguidores, 0 por agujeros) |
+| `lunge 0`, `2` y `4` (cornadas) | 870, 1376 y 1376 casos; sin girar siempre da y siempre se puede esquivar |
+| `lanes 0` (fase 1) | 252 casos, 0 fallos, mediana 3,5 s, peor 16,5 s |
+| `lanes 4` (fases 2 y 3) | 252 casos, 0 fallos, mediana 4,1 s, peor 21,6 s |
+| Antes de la cornada: `fight`, 16 partidas de 20 min (0,50 s) | 37 victorias, mediana 6 min, 342 muertes (260 por perseguidores, 0 por agujeros) |
 | `DAMAGE=4 ... fight`, 8 partidas (solo fase 3) | 80 victorias, mediana 74 s, 80 golpes de 120 aturdimientos |
 | Avisos en 20 min | De 90 a 117. **Muchos menos significa que el jefe se atasca**; `TR=1` traza la partida |
 | `malos` | Siempre 0 (posiciones o listas de enemigos incoherentes); si no, imprime el motivo (`TR MALO`) |
@@ -153,9 +139,8 @@ $ADB kill-server; $ADB start-server; sleep 6; $ADB devices   # exportar corta la
 $ADB -d install -r build/android/mazecube-debug.apk
 ```
 
-La arena del Yeti está **activada** en el móvil desde el 2026-12-16. Mientras exista `files/boss_arena.txt`,
-cualquier nivel abre la arena que diga (`yeti`; vacío, la del Embestidor) y no se pueden jugar los normales.
-Quitarla al acabar.
+Para abrir una arena en el móvil hay que crear `files/boss_arena.txt` (`yeti` o `embestidor`). Mientras exista,
+cualquier nivel abre esa arena y no se pueden jugar los normales. Desde el 2026-12-16 no está.
 
 ```bash
 $ADB -d shell "run-as com.tonyjdev.mazecube sh -c 'echo yeti > files/boss_arena.txt'"   # activar

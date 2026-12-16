@@ -1592,6 +1592,14 @@ func destroy_enemies_at(cell: Vector2i) -> int:
 	return destroyed
 
 
+## Hay un enemigo contra el que rebota un dash (ver Enemy.repels_dash).
+func repels_dash(cell: Vector2i) -> bool:
+	for enemy in _enemies:
+		if enemy.occupies(cell) and enemy.repels_dash():
+			return true
+	return false
+
+
 ## Pisotón del cubo en `center`: destruye a los enemigos que ocupan alguna
 ## casilla a `radius` o menos (en cuadrado, diagonales incluidas, sin que lo
 ## frenen las paredes), abre los cofres y quita `wall_hits` golpes a los
@@ -1606,7 +1614,10 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 			for dx in range(-radius, radius + 1):
 				if is_instance_valid(enemy) and _enemies.has(enemy) \
 						and enemy.occupies(center + Vector2i(dx, dy)):
-					_destroy_enemy(enemy)
+					if enemy.indestructible:
+						enemy.take_stomp()
+					else:
+						_destroy_enemy(enemy)
 	for cell: Vector2i in _ice_blocks.keys():
 		var offset := cell - center
 		if maxi(absi(offset.x), absi(offset.y)) <= radius:

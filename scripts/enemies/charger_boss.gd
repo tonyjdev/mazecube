@@ -3,8 +3,6 @@ extends Boss
 ## El Embestidor, jefe de la zona I (ver docs/jefe_embestidor.md): una esfera
 ## enorme con cuernos que embiste en línea recta.
 ##
-## PROTOTIPO: despierto no reacciona al dash ni al pisotón.
-##
 ## - Según los golpes recibidos va cambiando de fase (PHASES): avisa menos
 ##   tiempo, embiste más rápido y se queda menos tiempo aturdido. Desde la
 ##   segunda, si falla contra un muro puede volver a avisar enseguida. En la
@@ -27,6 +25,11 @@ extends Boss
 ##   dirección ya no cambia.
 ## - Embestida: en línea recta hasta un muro, una columna o el borde de la
 ##   zona. Contra un muro se queda mareado DAZE_TIME segundos.
+## - Cornada: si el cubo va a pasar por una casilla pegada a la suya, se agacha
+##   hacia atrás, gruñe, marca esa casilla y salta a ella justo cuando el cubo
+##   estaría entrando (ver _lunge_plan). Solo la da si al cubo le quedan
+##   `lunge_react` segundos o más para girar antes de entrar y tiene hacia
+##   dónde. Después se queda mareado y descansa `lunge_rest` segundos.
 ## - Contra una columna, la rompe y se queda aturdido `stun` segundos (en los
 ##   últimos STUN_END_TIME tiembla): no mata, es sólido y el cubo le quita
 ##   una de sus MAX_LIVES vidas al chocar con él de frente (o con un dash o un
@@ -34,6 +37,10 @@ extends Boss
 ## - Tras un golpe se retira: RETREAT_TIME segundos, o los que haga falta hasta
 ##   estar lejos del cubo, inofensivo e intocable, hacia la casilla más
 ##   alejada. Sin vidas, revienta y se abre la salida (Level.defeat_boss).
+## - Despierto, un dash contra él rebota sin daño para nadie y un pisotón le
+##   corta el aviso (se queda mareado), también el de la cornada, pero no la
+##   embestida.
+## - Por cada golpe lleva una tirita en la cabeza.
 ## - Si queda una columna en pie o ninguna, a los REGROW_TIME segundos vuelven
 ##   a salir todas: siempre se le puede ganar.
 ## - Nunca pisa las casillas a EXIT_STEPS pasos o menos de una entrada de su
@@ -68,15 +75,17 @@ const RETURN_STEP_TIME := 0.35
 ##   para reaccionar (menos de 0,35 s sería injusto).
 ## - stun: segundos aturdido.
 ## - miss_cooldown: descanso tras fallar contra un muro.
+## - lunge_react: segundos que deja como mínimo para esquivar la cornada.
+## - lunge_rest: descanso entre cornadas.
 ## - cracks: baldosas que agrieta al chocar con un muro (y las que puede tener
 ##   agrietadas o hundidas a la vez).
 const PHASES: Array[Dictionary] = [
 	{"damage": 0, "warn": 1.0, "speed": 6.0, "min_contact": 1.2, "stun": 5.0, "miss_cooldown": COOLDOWN,
-		"cracks": 0},
+		"lunge_react": 0.55, "lunge_rest": 5.0, "cracks": 0},
 	{"damage": 2, "warn": 0.85, "speed": 6.5, "min_contact": 1.1, "stun": 4.5, "miss_cooldown": 0.0,
-		"cracks": 0},
+		"lunge_react": 0.5, "lunge_rest": 4.0, "cracks": 0},
 	{"damage": 4, "warn": 0.8, "speed": 7.0, "min_contact": 1.1, "stun": 4.0, "miss_cooldown": 0.0,
-		"cracks": 3},
+		"lunge_react": 0.45, "lunge_rest": 3.0, "cracks": 3},
 ]
 ## Perseguidores por oleada según los golpes recibidos (ver BossWaves): con una
 ## vida son menos, porque además agrieta el suelo.
@@ -90,6 +99,12 @@ const REGROW_TIME := 4.0
 const COOLDOWN := 1.0
 const PATIENCE := 5.0
 const CONTACT_STEP := 0.02
+## Cornada: lo que dura el salto, en qué momento del paso del cubo (0 a 1)
+## cae sobre su casilla y cuánto se echa hacia atrás al prepararla.
+const LUNGE_TIME := 0.15
+const LUNGE_LANDING := 0.75
+const LUNGE_PULL := 0.3
+const LUNGE_HOP := 0.25
 
 const CALM_COLOR := Color(0.62, 0.14, 0.18)
 const ANGRY_COLOR := Color(1.0, 0.14, 0.08)
@@ -112,8 +127,16 @@ const STAR_COLOR := Color(1.0, 0.85, 0.2)
 const STAR_RADIUS := 0.4
 const STAR_SPEED := 5.0
 const DEBRIS_DROPS := 48
+## Tiritas: una por golpe, en la mitad de arriba (giro alrededor de la
+## vertical y distancia a la coronilla, en radianes).
+const PLASTER_COLOR := Color(0.98, 0.84, 0.66)
+const PLASTER_PAD_COLOR := Color(1.0, 0.96, 0.88)
+const PLASTERS: Array[Vector2] = [Vector2(0.5, 0.35), Vector2(2.5, 0.75), Vector2(4.2, 0.6), Vector2(5.4, 1.0)]
+## Aturdido, las pupilas dan vueltas.
+const DIZZY_SPEED := 9.0
+const DIZZY_RADIUS := 0.1
 
-enum State { SLEEP, STALK, WARN, CHARGE, DAZE, RETURN, STUN, RETREAT }
+enum State { SLEEP, STALK, WARN, CHARGE, DAZE, RETURN, STUN, RETREAT, LUNGE_WARN, LUNGE }
 
 var state := State.SLEEP
 
@@ -122,6 +145,11 @@ var _cooldown_left := 0.0
 var _charge_dir := Vector2i.ZERO
 ## Última casilla de la embestida.
 var _charge_end := Vector2i.ZERO
+## Descanso que le queda antes de otra cornada y duración del aviso en curso.
+var _lunge_rest := 0.0
+var _warn_total := 1.0
+## El mareo viene de una cornada: no cuenta como descanso entre embestidas.
+var _lunged := false
 ## El cubo ha muerto durante la embestida: al acabar, vuelve a su casilla.
 var _go_home := false
 var _regrow_left := REGROW_TIME
@@ -130,6 +158,8 @@ var _squash_left := 0.0
 var _body_mat: StandardMaterial3D
 var _face: Node3D
 var _eyes: Array[MeshInstance3D] = []
+var _pupils: Array[MeshInstance3D] = []
+var _plasters: Array[Node3D] = []
 var _stars: Node3D
 var _lane: MeshInstance3D
 var _lane_mat: StandardMaterial3D
@@ -175,7 +205,7 @@ func _min_charge_distance() -> float:
 
 func on_cube_died() -> void:
 	waves.scare()
-	if state == State.CHARGE or state == State.DAZE or state == State.STUN:
+	if state == State.CHARGE or state == State.LUNGE or state == State.DAZE or state == State.STUN:
 		_go_home = true
 	else:
 		_enter(State.RETURN)
@@ -190,7 +220,22 @@ func take_hit() -> void:
 		return
 	_squash_left = SQUASH_TIME
 	if _lose_life():
+		Sfx.play("charger_hurt", 0.05)
+		Sfx.play("birds", 0.0, -6.0)
 		_enter(State.RETREAT)
+
+
+func take_stomp() -> void:
+	if state != State.WARN and state != State.LUNGE_WARN:
+		take_hit()
+		return
+	_squash_left = SQUASH_TIME
+	Sfx.play("charger_hurt", 0.05, -4.0, 1.3)
+	_enter(State.DAZE)
+
+
+func repels_dash() -> bool:
+	return can_hurt()
 
 
 func _on_defeated() -> void:
@@ -204,6 +249,7 @@ func _process(delta: float) -> void:
 		_animate(delta)
 		return
 	_cooldown_left -= delta
+	_lunge_rest -= delta
 	_update_columns(delta)
 	if state == State.RETREAT:
 		_state_left -= delta
@@ -219,21 +265,35 @@ func _process(delta: float) -> void:
 			if _sees_cube():
 				_state_left -= delta
 				if _state_left <= 0.0:
-					Sfx.play("alert", 0.0, 0.0, 0.6)
+					Sfx.play("charger_roar")
 					_cooldown_left = 0.0
 					_enter(State.STALK)
 		State.WARN:
 			_shorten_lane()
 			_state_left -= delta
 			if _state_left <= 0.0:
-				Sfx.play("dash", 0.05, 0.0, 0.7)
+				Sfx.play("charger_rush", 0.05)
 				_enter(State.CHARGE)
 		State.CHARGE:
 			_advance_charge(delta)
+		State.LUNGE_WARN:
+			_state_left -= delta
+			if not _passable(_charge_end):
+				_enter(State.STALK)
+			elif _state_left <= 0.0:
+				Sfx.play("dash", 0.05, 0.0, 1.25)
+				_enter(State.LUNGE)
+		State.LUNGE:
+			_state_left -= delta
+			_advance_lunge()
 		State.DAZE, State.STUN:
 			_state_left -= delta
 			if _state_left <= 0.0:
-				_cooldown_left = phase()["miss_cooldown"] if state == State.DAZE else COOLDOWN
+				if state == State.STUN:
+					_cooldown_left = COOLDOWN
+				elif not _lunged:
+					_cooldown_left = phase()["miss_cooldown"]
+				_lunged = false
 				_enter(State.RETURN if _go_home else State.STALK)
 	_animate(delta)
 
@@ -245,9 +305,14 @@ func _update_columns(delta: float) -> void:
 		_regrow_left = REGROW_TIME
 		return
 	_regrow_left -= delta
-	if _regrow_left <= 0.0 and state != State.WARN and state != State.CHARGE \
+	if _regrow_left <= 0.0 and not _attacking() \
 			and level.raise_columns():
 		_regrow_left = REGROW_TIME
+
+
+## Avisando o atacando.
+func _attacking() -> bool:
+	return state == State.WARN or state == State.CHARGE or state == State.LUNGE_WARN or state == State.LUNGE
 
 
 func _near_cube() -> bool:
@@ -272,7 +337,12 @@ func _enter(next: State) -> void:
 			_go_home = false
 			step_time = RETURN_STEP_TIME
 		State.WARN:
-			_state_left = phase()["warn"]
+			_warn_total = phase()["warn"]
+			_state_left = _warn_total
+		State.LUNGE_WARN:
+			_state_left = _warn_total
+		State.LUNGE:
+			_state_left = LUNGE_TIME
 		State.DAZE:
 			_state_left = DAZE_TIME
 		State.STUN:
@@ -281,8 +351,8 @@ func _enter(next: State) -> void:
 			_go_home = false
 			_state_left = RETREAT_TIME
 			step_time = RETREAT_STEP_TIME
-	_lane.visible = next == State.WARN or next == State.CHARGE
-	var angry := next == State.WARN or next == State.CHARGE
+	var angry := _attacking()
+	_lane.visible = angry
 	_body_mat.albedo_color = ANGRY_COLOR if angry else CALM_COLOR
 	_body_mat.emission = _body_mat.albedo_color
 	_body_mat.emission_energy_multiplier = 0.9 if angry else 0.2
@@ -300,6 +370,11 @@ func _choose_next() -> Vector2i:
 		_cooldown_left = maxf(_cooldown_left, 0.0)
 		return _first_step_towards(_home, _can_enter)
 	if _cooldown_left <= 0.0:
+		if _lunge_rest <= 0.0:
+			var plan := _lunge_plan()
+			if not plan.is_empty():
+				_start_lunge(plan)
+				return cell
 		for dir in DIRS:
 			if _can_charge(dir):
 				_start_warning(dir)
@@ -480,8 +555,8 @@ func _start_warning(dir: Vector2i) -> void:
 	_charge_dir = dir
 	heading = dir
 	_charge_end = _lane_end(dir)
-	_place_lane()
-	Sfx.play("alert", 0.0, 0.0, 0.8)
+	_place_lane(cell)
+	Sfx.play("charger_snort", 0.05)
 	_enter(State.WARN)
 
 
@@ -490,12 +565,71 @@ func _shorten_lane() -> void:
 	var end := _lane_end(_charge_dir)
 	if (end - cell).length_squared() < (_charge_end - cell).length_squared():
 		_charge_end = end
-		_place_lane()
+		_place_lane(cell)
 
 
-func _place_lane() -> void:
-	var middle := (Vector2(cell) + Vector2(_charge_end)) * 0.5 * Level.CELL_SIZE
-	var length := (Vector2(_charge_end - cell).length() + LANE_WIDTH) * Level.CELL_SIZE
+## Casilla pegada a la suya por la que va a pasar el cubo si no gira: { "cell",
+## "warn": segundos hasta saltar }. Vacío si no hay ninguna con la que le dé
+## tiempo a esquivar.
+func _lunge_plan() -> Dictionary:
+	var step := cube.step_time()
+	var react: float = phase()["lunge_react"]
+	var c := cube.roll_target()
+	var dir := cube.heading
+	# Momento en el que el cubo decide su siguiente paso desde `c`.
+	var t := cube.time_to_next_step()
+	while t < react + step:
+		if not level.is_walkable(c + dir):
+			dir = -dir
+		var next := c + dir
+		if next == cell or not level.is_walkable(next):
+			return {}
+		if t >= react and (next - cell).length_squared() == 1 and _passable(next) and _can_dodge(c, dir):
+			return {"cell": next, "warn": t + step * LUNGE_LANDING - LUNGE_TIME}
+		c = next
+		t += step
+	return {}
+
+
+## En `c`, el cubo puede girar hacia algún lado que no sea el del jefe.
+func _can_dodge(c: Vector2i, dir: Vector2i) -> bool:
+	var side := Vector2i(dir.y, dir.x)
+	for q: Vector2i in [c + side, c - side]:
+		if q != cell and level.is_walkable(q):
+			return true
+	return false
+
+
+func _start_lunge(plan: Dictionary) -> void:
+	_charge_end = plan["cell"]
+	_charge_dir = _charge_end - cell
+	heading = _charge_dir
+	_warn_total = plan["warn"]
+	_lunge_rest = phase()["lunge_rest"] + _warn_total
+	_place_lane(_charge_end)
+	Sfx.play("charger_growl", 0.05)
+	_enter(State.LUNGE_WARN)
+
+
+func _advance_lunge() -> void:
+	var at := Vector2(_charge_end).lerp(Vector2(_charge_end - _charge_dir), clampf(_state_left / LUNGE_TIME, 0.0, 1.0))
+	_place(at)
+	waves.crush(at, HIT_DISTANCE)
+	cell = Vector2i(at.round())
+	if _state_left > 0.0:
+		return
+	_from = cell
+	_to = cell
+	_squash_left = SQUASH_TIME
+	_lunged = true
+	Sfx.play("stomp", 0.05, -6.0, 1.3)
+	_enter(State.DAZE)
+
+
+## Marca las casillas desde `from` hasta _charge_end.
+func _place_lane(from: Vector2i) -> void:
+	var middle := (Vector2(from) + Vector2(_charge_end)) * 0.5 * Level.CELL_SIZE
+	var length := (Vector2(_charge_end - from).length() + LANE_WIDTH) * Level.CELL_SIZE
 	_lane.position = Vector3(middle.x, LANE_HEIGHT, middle.y)
 	_lane.scale = Vector3(length if _charge_dir.x != 0 else LANE_WIDTH, 1.0,
 		length if _charge_dir.y != 0 else LANE_WIDTH)
@@ -575,6 +709,7 @@ func _build_visual() -> Node3D:
 		pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pupil.position = Vector3(0, RADIUS * 0.06, -RADIUS * 0.18)
 		eye.add_child(pupil)
+		_pupils.append(pupil)
 		var brow := MeshInstance3D.new()
 		brow.mesh = brow_mesh
 		brow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -597,8 +732,33 @@ func _build_visual() -> Node3D:
 		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		star.position = Vector3(STAR_RADIUS, 0, 0).rotated(Vector3.UP, TAU * i / STARS)
 		_stars.add_child(star)
+	for at in PLASTERS:
+		_plasters.append(_build_plaster(at))
 	_build_birds(root)
 	return root
+
+
+## Tirita en cruz pegada a la esfera, escondida hasta que le toque.
+func _build_plaster(at: Vector2) -> Node3D:
+	var plaster := Node3D.new()
+	var up := Vector3.UP.rotated(Vector3.RIGHT, at.y).rotated(Vector3.UP, at.x)
+	plaster.position = up * RADIUS
+	plaster.basis = Basis(Quaternion(Vector3.UP, up))
+	plaster.visible = false
+	_face.add_child(plaster)
+	var strip := BoxMesh.new()
+	strip.size = Vector3(0.27, 0.05, 0.08)
+	strip.material = _make_material(PLASTER_COLOR, 0.15)
+	var pad := BoxMesh.new()
+	pad.size = Vector3(0.08, 0.07, 0.08)
+	pad.material = _make_material(PLASTER_PAD_COLOR, 0.15)
+	for part: Array in [[strip, PI * 0.25], [strip, -PI * 0.25], [pad, PI * 0.25]]:
+		var node := MeshInstance3D.new()
+		node.mesh = part[0]
+		node.rotation.y = part[1]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		plaster.add_child(node)
+	return plaster
 
 
 func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
@@ -635,26 +795,41 @@ func _animate(delta: float) -> void:
 	var stunned := state == State.STUN
 	var waking := stunned and _state_left < STUN_END_TIME
 	var shake := SHAKE if warning or waking else 0.0
-	_visual.position.x = sin(_time * SHAKE_SPEED) * shake
-	_visual.position.z = cos(_time * SHAKE_SPEED * 1.3) * shake
+	# Antes de la cornada se echa hacia atrás, cada vez más.
+	var pull := Vector2.ZERO
+	if state == State.LUNGE_WARN:
+		pull = -Vector2(_charge_dir) * LUNGE_PULL * smoothstep(0.0, 1.0, 1.0 - _state_left / _warn_total)
+	_visual.position.x = sin(_time * SHAKE_SPEED) * shake + pull.x
+	_visual.position.z = cos(_time * SHAKE_SPEED * 1.3) * shake + pull.y
 	var hop := 0.0
 	if _moving:
 		hop = absf(sin(_time * BOUNCE_SPEED)) * BOUNCE_HEIGHT
+	if state == State.LUNGE:
+		hop = sin(PI * clampf(_state_left / LUNGE_TIME, 0.0, 1.0)) * LUNGE_HOP
 	_visual.position.y = float_height + hop
 	# Aplastado al chocar; dormido, respira despacio.
 	_squash_left = maxf(_squash_left - delta, 0.0)
 	var squash := SQUASH * _squash_left / SQUASH_TIME
 	if asleep:
 		squash = 0.04 + 0.04 * sin(_time * 2.0)
+	elif state == State.LUNGE_WARN:
+		squash = 0.25 * smoothstep(0.0, 1.0, 1.0 - _state_left / _warn_total)
 	_stars.rotation.y += STAR_SPEED * delta
 	_update_birds(delta, state == State.RETREAT, Vector3.UP * RADIUS * 1.7)
 	_visual.scale = Vector3(1.0 + squash * 0.4, 1.0 - squash, 1.0 + squash * 0.4)
 	for eye in _eyes:
 		eye.scale.y = move_toward(eye.scale.y, 0.15 if asleep else (0.45 if stunned else 1.0), delta * 5.0)
+	var dizzy := Vector3(cos(_time * DIZZY_SPEED), sin(_time * DIZZY_SPEED), 0.0) * DIZZY_RADIUS \
+		if stunned else Vector3(0.0, RADIUS * 0.06, 0.0)
+	for pupil in _pupils:
+		pupil.position = dizzy + Vector3(0.0, 0.0, -RADIUS * 0.18)
+	for i in _plasters.size():
+		_plasters[i].visible = i < damage()
 	if _lane.visible:
 		# Se enciende poco a poco y parpadea más fuerte al final del aviso.
-		var charged: float = 1.0 - _state_left / phase()["warn"] if warning else 1.0
-		_lane_mat.albedo_color.a = lerpf(0.2, 0.55, charged) + 0.1 * sin(_time * 25.0)
+		var charged: float = 1.0 - _state_left / _warn_total \
+			if warning or state == State.LUNGE_WARN else 1.0
+		_lane_mat.albedo_color.a = lerpf(0.45 if state == State.LUNGE_WARN else 0.2, 0.6, charged) + 0.1 * sin(_time * 25.0)
 	var look := Vector3(heading.x, 0, heading.y)
 	if state == State.STALK and _sees_cube():
 		look = level.to_local(cube.get_trail_anchor()) - position

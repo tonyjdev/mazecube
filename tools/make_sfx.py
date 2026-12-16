@@ -396,6 +396,31 @@ def main():
         chirps.append(offset(tone(f * 1.19, 0.3, attack=0.025, decay=0.06, sweep_to=f * 0.95, volume=volume),
                              at + 0.11))
     save("birds", mix(*chirps), peak=0.35)
+    # El Embestidor despierta: bramido grave que sube y cae.
+    save("charger_roar", mix(tone(70, 0.35, "rich", attack=0.1, sweep_to=125, vibrato=0.05),
+                             offset(tone(125, 0.6, "rich", decay=0.3, sweep_to=58, vibrato=0.07), 0.33),
+                             noise(0.9, decay=0.4, lowpass=0.12, attack=0.1, volume=1.2)), peak=0.7)
+    # Aviso de embestida: dos resoplidos y la pezuña rascando el suelo.
+    snort = [offset(noise(0.3, decay=0.1, lowpass=0.3, attack=0.03), k * 0.32) for k in range(2)]
+    snort += [offset(tone(105, 0.28, "rich", attack=0.03, decay=0.1, sweep_to=80, volume=0.6), k * 0.32)
+              for k in range(2)]
+    snort += [offset(noise(0.12, decay=0.035, lowpass=0.55, attack=0.02, volume=0.5), 0.16 + k * 0.32)
+              for k in range(2)]
+    save("charger_snort", mix(*snort), peak=0.7)
+    # Embestida: galope que se acelera sobre un soplido grave.
+    rush, at = [noise(0.7, decay=0.4, lowpass=0.14, attack=0.1)], 0.0
+    for k in range(7):
+        rush.append(offset(tone(95, 0.12, decay=0.035, sweep_to=50, volume=0.9), at))
+        at += 0.12 - k * 0.01
+    save("charger_rush", mix(*rush), peak=0.65)
+    # Golpe al Embestidor: porrazo blando y quejido que cae.
+    save("charger_hurt", mix(tone(90, 0.25, decay=0.07, sweep_to=45), noise(0.12, decay=0.03, lowpass=0.3, volume=0.7),
+                             offset(tone(240, 0.45, "rich", attack=0.02, decay=0.2, sweep_to=95, vibrato=0.05,
+                                         volume=0.8), 0.04)), peak=0.75)
+    # Aviso de la cornada: gruñido corto que sube.
+    save("charger_growl", mix(tone(85, 0.42, "rich", attack=0.04, sweep_to=190, vibrato=0.1),
+                              tone(128, 0.42, "square", attack=0.06, sweep_to=285, vibrato=0.1, volume=0.2),
+                              noise(0.42, decay=0.3, lowpass=0.18, attack=0.05, volume=0.9)), peak=0.65)
     print("Sonidos generados en", OUT)
 
 

@@ -124,6 +124,9 @@ TELEPORT_CHARS = "6789"
 SPIKE_CHAR = "^"
 LASER_CHAR = "L"
 MORTAR_CHAR = "M"
+# Sala de El Embestidor: columna (cuenta como muro) y sitio del jefe (suelo).
+COLUMN_CHAR = "I"
+CHARGER_CHAR = "J"
 # Alcance por defecto de los cañones de bombas (casillas en cualquier
 # dirección: giran 360°).
 MORTAR_RANGE = 10
@@ -137,7 +140,7 @@ ROUTE_DIRS = {"R": (1, 0), "L": (-1, 0), "U": (0, -1), "D": (0, 1)}
 PATROL_MIN_EXITS = 3
 LEVEL_CHARS = ("#.AB" + KEY_CHARS + DOOR_CHARS + POWERUP_CHARS + BREAKABLE_CHARS
                + BAR_CHARS + BAR_CHARS.upper() + BUTTON_CHARS + ENEMY_CHARS + VOID_CHAR + BRIDGE_CHAR
-               + TELEPORT_CHARS + SPIKE_CHAR + LASER_CHAR + MORTAR_CHAR)
+               + TELEPORT_CHARS + SPIKE_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR + CHARGER_CHAR)
 
 
 def turn_left(h):
@@ -157,7 +160,7 @@ def parse(layout):
     free, start, goal = set(), None, None
     for z, row in enumerate(layout):
         for x, c in enumerate(row):
-            if c not in "#" + VOID_CHAR + BUTTON_CHARS + BLOCKER_CHAR + LASER_CHAR + MORTAR_CHAR:
+            if c not in "#" + VOID_CHAR + BUTTON_CHARS + BLOCKER_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR:
                 free.add((x, z))
             if c == "A":
                 start = (x, z)
@@ -803,6 +806,9 @@ def check_extras(lvl):
         if char(wall) != "#" or char(front) != "." \
                 or abs(wall[0] - front[0]) + abs(wall[1] - front[1]) != 1:
             problems.append(f"la tienda {wall} no está en un muro junto a su entrada {front}")
+        elif char((2 * front[0] - wall[0], 2 * front[1] - wall[1])) in "#~":
+            # El cubo no puede girar hacia un muro: tiene que llegarle de frente.
+            problems.append(f"a la tienda {wall} no se puede llegar de frente")
     for field in ("chests", "checkpoints"):
         for cell in lvl[field]:
             if char(cell) != "." or cell == lvl["collectible"]:

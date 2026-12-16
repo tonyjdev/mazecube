@@ -3,17 +3,19 @@ extends Node
 ## docs/jefe_embestidor_continuar.md). No forma parte del juego.
 ## Variables de entorno: REACT (segundos de reacción), SECS (duración), SEED,
 ## BAIT=1 (provoca al jefe desde la fila de una columna), TR=1 (traza cada
-## 0,4 s), DAMAGE (golpes ya dados al empezar cada combate) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
+## 0,4 s), LEVEL=1 (en el nivel 34 en lugar de la arena: guarda progreso, hay
+## que copiar antes progress.cfg), DAMAGE (golpes ya dados al empezar cada combate) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; por_dano = golpes recibidos ->
 ## fotogramas con 0, 1, 2, 3 y 4 perseguidores; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
-var g; var boss; var t := 0.0; var warn_t := -1.0; var last := -1; var wait := 0.0
-var st := {"avisos": 0, "aturdido": 0, "golpes": 0, "muertes": {}, "t_golpe": [], "victorias": [], "metas": 0, "max_col_rotas": 0, "malos": 0, "por_dano": {}}
+var g; var boss; var t := 0.0; var warn_t := -1.0; var lunge_t := -1.0; var last := -1; var wait := 0.0
+var st := {"avisos": 0, "cornadas": 0, "aturdido": 0, "golpes": 0, "muertes": {}, "t_golpe": [], "victorias": [], "metas": 0, "max_col_rotas": 0, "malos": 0, "por_dano": {}}
 var t0 := 0.0; var stun_t := 0.0; var deaths := 0; var won := false; var shots := OS.get_environment("SHOTS") != ""; var seen := {}
 func _ready():
 	seed(int(OS.get_environment("SEED")))
 	GameState.current_level = 33
-	g = load("res://scenes/game.tscn").instantiate(); add_child(g); g._load_boss_arena()
+	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
+	if OS.get_environment("LEVEL") == "": g._load_boss_arena()
 	g.cube.died.connect(func(_c):
 		var k = ChargerBoss.State.keys()[last]; 
 		if boss and boss.board_position().distance_to(cubepos()) > 0.95: k = "PERSEGUIDOR"
@@ -69,6 +71,7 @@ func _process(d):
 	if boss and boss.damage() < int(OS.get_environment("DAMAGE")): boss.lives = ChargerBoss.MAX_LIVES - int(OS.get_environment("DAMAGE"))
 	if boss and boss.state != last:
 		if boss.state == 2: st.avisos += 1; warn_t = t
+		if boss.state == 8: st.cornadas += 1; lunge_t = t; shot("CORNADA", 0.45); shot("SALTO", 0.75)
 		if boss.state == 6: st.aturdido += 1; stun_t = t
 		last = boss.state
 	if boss:
@@ -106,10 +109,15 @@ func act(c, d):
 		if a != 0: c.request_turn(a)
 		return
 	if not boss.area.has_point(c.cell):
-		if c.cell.x == 1 and c.heading == Vector2i(0, 1) and c.cell.y >= 7: c.request_turn(-1)
+		var a = plan(Vector2i(boss.area.position.x, 9), false); c.cancel_turn()
+		if a != 0: c.request_turn(a)
 		return
 	if avoid_hole(c): return
-	if boss.state not in [2, 3] and avoid(c): return
+	if boss.state == 8 and t - lunge_t >= react and (c.roll_target() + c.heading == boss._charge_end or not g.level.is_walkable(c.roll_target() + c.heading)):
+		var s = 1 if randf() < 0.5 else -1
+		for k in [s, -s]:
+			if free_side(k) and c.roll_target() + RollingCube.turned(c.heading, k) != boss.cell: c.request_turn(k); return
+	if boss.state not in [2, 3, 8, 9] and avoid(c): return
 	if boss.state == 6:
 		if t - stun_t < react: return
 		var a = plan(boss.cell, true); c.cancel_turn()
@@ -140,7 +148,7 @@ func act(c, d):
 				c.request_turn(s if free_side(s) else -s)
 			else: c.cancel_turn()
 		else:
-			var a = plan(Vector2i(10, best.y), false); c.cancel_turn()
+			var a = plan(Vector2i(boss._home.x, best.y), false); c.cancel_turn()
 			if a != 0: c.request_turn(a)
 	else:
 		wait -= d

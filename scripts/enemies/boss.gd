@@ -53,6 +53,11 @@ func setup(target_level: Level, start: Vector2i) -> void:
 	_find_exits()
 
 
+## Su casilla: en la que duerme.
+func home() -> Vector2i:
+	return _home
+
+
 ## Golpes que ha recibido.
 func damage() -> int:
 	return max_lives() - lives

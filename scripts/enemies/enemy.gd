@@ -233,6 +233,16 @@ func take_hit() -> void:
 	pass
 
 
+## Pisotón del cubo a un enemigo `indestructible`.
+func take_stomp() -> void:
+	take_hit()
+
+
+## El cubo rebota contra él al hacerle un dash, sin daño para ninguno.
+func repels_dash() -> bool:
+	return false
+
+
 ## Casillas que ocupa ahora mismo (dos mientras se mueve).
 func occupies(target: Vector2i) -> bool:
 	return target == cell or (_moving and target == _to)

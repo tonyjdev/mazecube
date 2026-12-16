@@ -932,7 +932,7 @@ func _on_boss_hit(lives_left: int) -> void:
 ## Monedas del jefe: solo la primera vez que se le derrota. Se apunta como un
 ## cofre abierto en su sitio (ver GameState.open_chest).
 func _drop_boss_coins() -> void:
-	var home: Vector2i = level.boss_settings.get("home", Level.NO_CELL)
+	var home := level.boss.home()
 	if _in_boss_arena or GameState.opened_chests(current_level).has(home):
 		return
 	GameState.open_chest(current_level, home)

@@ -59,9 +59,7 @@ W_MID = dict(ruin=3, maze=2, plateau=4, islet=2)
 W_HARD = dict(ruin=3, maze=3, plateau=3, islet=2)
 
 SPECS = {
-    36: dict(name="Islas flotantes", grid=(3, 2), slot=(9, 7), gap=4, kinds=W_EASY, extra=0,
-             hanging=0, holes=0, items=["door", "door"], patrols=0, chasers=0, blockers=0, speed=1,
-             path="dirt", ruin="mossy_stone", turns=24),
+    # El 36 es «Tres puentes», hecho a mano (presenta los puentes colgantes).
     37: dict(name="El salto", grid=(3, 3), slot=(8, 7), gap=4, kinds=W_EASY, extra=1,
              hanging=1, holes=0, items=["door", "break"], patrols=0, chasers=0, blockers=0, speed=1,
              path="dirt", ruin="mossy_stone", turns=26),

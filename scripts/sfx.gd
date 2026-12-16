@@ -21,7 +21,9 @@ extends RefCounted
 ## star_miss (estrella conseguida o no en la pantalla final), immunity
 ## (se activa la inmunidad), immunity_hum (zumbido en bucle mientras dura;
 ## lo reproduce Game), coin (moneda cogida), chest (cofre abierto),
-## checkpoint (casilla de inicio activada), yeti_roar y yeti_hurt (el Yeti
+## checkpoint (casilla de inicio activada), charger_roar, charger_snort,
+## charger_growl, charger_rush y charger_hurt (El Embestidor despierta, avisa
+## de que embiste o da una cornada, embiste o recibe un golpe), yeti_roar y yeti_hurt (el Yeti
 ## ruge o cae derribado), birds (pajaritos sobre un jefe golpeado),
 ## snow_throw y snow_land (bola de nieve lanzada y al caer), ice_slide e
 ## ice_break (bloque de hielo que se desliza o se rompe), page (pasar
