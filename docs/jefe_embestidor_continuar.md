@@ -1,7 +1,8 @@
 # Jefes — Cómo continuar
 
 Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Hay dos jefes
-hechos, cada uno con su nivel:** El Embestidor (34) y El Yeti (60). Falta que el usuario pruebe la cornada de El Embestidor.
+hechos y aprobados por el usuario, cada uno con su nivel:** El Embestidor (34) y El Yeti (60). **El siguiente, El
+Guardián de cristal (75), está diseñado y sin programar: empezar por [`jefe_guardian.md`](jefe_guardian.md).**
 Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestidor.md`](jefe_embestidor.md) y
 [`jefe_yeti.md`](jefe_yeti.md).
 
@@ -16,9 +17,8 @@ Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestido
 
 ## 2. Lo siguiente
 
-El usuario probó «El ruedo» y le pareció muy bien; pidió la cornada (`ChargerBoss._lunge_plan`). Que la pruebe
-y, si ahora cuesta más, revisar el límite de 150 giros. Después, el jefe de la zona III:
-sin idea todavía; acordarla con el usuario. Al usuario el Yeti le pareció bien de dificultad tras subirla.
+El Guardián de cristal, jefe de la zona III: [`jefe_guardian.md`](jefe_guardian.md). Su apartado 0 dice cómo empezar y
+el 11, qué hay que acordar antes con el usuario.
 
 **No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos
 dando vueltas (`Boss._build_birds`) y los perseguidores que huyen se ponen pálidos.

@@ -1,7 +1,7 @@
 # El Embestidor — Diseño del jefe de la zona I (nivel 34)
 
-> **Estado** (2026-12-16): hecho entero, con su nivel: el **34, «El ruedo»**, el último de la zona I. Al usuario le
-> gustó y pidió la cornada (apartado 3): **falta que la pruebe.** La arena de pruebas sigue (**F9** en builds de depuración; no da
+> **Estado** (2026-12-16): hecho entero, con su nivel: el **34, «El ruedo»**, el último de la zona I. Aprobado por
+> el usuario, con la cornada que pidió (apartado 3). La arena de pruebas sigue (**F9** en builds de depuración; no da
 > recompensa ni toca el progreso). Cómo seguir con los jefes: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
 
 ## 1. Idea
