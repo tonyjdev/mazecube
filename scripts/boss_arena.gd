@@ -1,8 +1,8 @@
 class_name BossArena
 extends RefCounted
-## Arenas de pruebas de los jefes (ver docs/jefe_embestidor.md y
-## docs/jefe_yeti.md). No están en Levels.LIST: solo se abren en builds de
-## depuración, con su tecla (KEYS) durante cualquier nivel (otra vez la misma
+## Arenas de pruebas de los jefes (ver docs/jefe_embestidor.md,
+## docs/jefe_yeti.md y docs/jefe_guardian.md). No están en Levels.LIST: solo se abren en builds de
+## depuración (también la sala de espejos, que no tiene jefe), con su tecla (KEYS) durante cualquier nivel (otra vez la misma
 ## vuelve a él) o al entrar en un nivel si existe user://boss_arena.txt. Dentro
 ## va el nombre de la arena; vacío, la de El Embestidor. En el móvil (ver
 ## Benchmark):
@@ -13,7 +13,7 @@ extends RefCounted
 
 const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
-const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti"}
+const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -61,6 +61,53 @@ const ARENAS := {
 		"collectible": Vector2i(10, 9),
 		"checkpoints": [Vector2i(2, 8)],
 		"theme": {"floor": "snow", "wall": "ice"},
+		"whole_board": true,
+	},
+	# No mover los espejos sin pasar tools/boss_sim/guardian_geometry.py.
+	"guardian": {
+		"star_turns": 100,
+		"start_heading": Vector2i(0, 1),
+		"layout": [
+			"#####################",
+			"##...............C..#",
+			"####.............##.#",
+			"####.............##.#",
+			"####......N......##.#",
+			"#A##..N...K...N..##B#",
+			"#.##......N......####",
+			"#.##.............####",
+			"#.##.............####",
+			"#................####",
+			"#####################",
+		],
+		"boss": {"name": "El Guardián de cristal", "type": "guardian", "area": Rect2i(4, 1, 13, 9), "opens": "c",
+			"burrows": [Vector2i(3, 5), Vector2i(17, 7)]},
+		"collectible": Vector2i(2, 1),
+		"checkpoints": [Vector2i(2, 9)],
+		"theme": {"floor": "stone", "wall": "crystal"},
+		"whole_board": true,
+	},
+	# Sala de los espejos y los rayos fijos (ver LightBeam). Al cambiarla,
+	# pasar python3 tools/mirror_solver.py.
+	"espejos": {
+		"star_turns": 14,
+		"start_heading": Vector2i(0, -1),
+		"layout": [
+			"#######E###X####",
+			"#...#..S...S####",
+			"###.#.#.###.####",
+			"#.........#.C.B#",
+			"#.###.#.###.####",
+			"#.....#.....####",
+			"#.#####.#.######",
+			"#.......#.#.####",
+			"###.#.#.#.#.####",
+			"#A....#.#...####",
+			"################",
+		],
+		"light_opens": "c",
+		"collectible": Vector2i(11, 7),
+		"theme": {"floor": "stone", "wall": "crystal"},
 		"whole_board": true,
 	},
 }

@@ -99,8 +99,8 @@ extends Node3D
 ##   Táctil:  tocar la mitad izquierda o derecha de la pantalla gira hacia ese
 ##            lado (con dos dedos, uno en cada mitad, media vuelta). El botón Atrás de Android pausa o reanuda.
 ##   En PC, el clic del ratón se trata como un toque (emulate_touch_from_mouse).
-##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel y F9 y
-##   F10 abren y cierran las arenas de pruebas de los jefes (ver BossArena).
+##   Solo en builds de depuración: Re Pág / Av Pág cambian de nivel y F9 a
+##   F12 abren y cierran las arenas de pruebas de los jefes (ver BossArena).
 ##
 ## Cámara: vista cenital inclinada en perspectiva. Si el tablero no cabe
 ## entero, sigue al cubo; ver FollowCamera. Cada nivel puede fijar su

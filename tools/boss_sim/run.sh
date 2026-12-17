@@ -7,6 +7,9 @@
 #   run.sh yeti [REACT] [SECS] [SEED] [ERR]     combate con el Yeti (por defecto 0.35 1200 5 0.1;
 #                                               también con DAMAGE=4)
 #   run.sh yeti_passive [DAMAGE]                Yeti: tramos rectos sin girar, con DAMAGE golpes
+#   run.sh guardian [REACT] [SECS] [SEED] [ERR] combate con el Guardián, solo girando (también con DAMAGE=4)
+#   run.sh guardian_dodge [DAMAGE] [REACT]      Guardián: si el rayo da sin girar y si se puede esquivar
+#   run.sh mirrors [SECS] [SEED] [MOVES]        sala de espejos, al azar o con los giros dados (ver mirrors.gd)
 # Con LEVEL=1 delante, fight y yeti juegan en su nivel (34 y 60): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
 case "$1" in
@@ -15,7 +18,10 @@ lunge) vars=(--env=DAMAGE="${2:-0}" --env=REACT="${3:-0.35}") ;;
 lanes) vars=(--env=DAMAGE="${2:-0}") ;;
 yeti) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=ERR="${5:-0.1}" --env=DAMAGE="${DAMAGE:-0}") ;;
 yeti_passive) vars=(--env=MODE=passive --env=DAMAGE="${2:-0}"); set -- yeti ;;
-*) sed -n '2,10p' "$0"; exit 1 ;;
+guardian) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=ERR="${5:-0.1}" --env=DAMAGE="${DAMAGE:-0}") ;;
+guardian_dodge) vars=(--env=MODE=dodge --env=DAMAGE="${2:-0}" --env=REACT="${3:-0.35}"); set -- guardian ;;
+mirrors) vars=(--env=SECS="${2:-60}" --env=SEED="${3:-1}" --env=MOVES="$4") ;;
+*) sed -n '2,13p' "$0"; exit 1 ;;
 esac
 timeout 600 flatpak run "${vars[@]}" --env=TR="$TR" --env=LEVEL="$LEVEL" org.godotengine.Godot --headless --fixed-fps 60 \
 	--path . "res://tools/boss_sim/$1.tscn" 2>&1 | grep -E 'RES|^TR|SCRIPT ERROR|Parse Error|   at: .*\.gd'

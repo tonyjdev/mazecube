@@ -571,13 +571,15 @@ func _try_advance() -> void:
 		return
 
 	# Un giro solo se aplica si la casilla en esa dirección está libre; si no,
-	# se descarta y el cubo sigue con su rumbo actual. Hacia un jefe aturdido o
-	# un bloque de hielo también se puede: los golpea.
+	# se descarta y el cubo sigue con su rumbo actual. Hacia un jefe aturdido,
+	# un bloque de hielo o un espejo también se puede: los golpea.
 	if _pending_turn != 0:
 		var candidate := turned(heading, _pending_turn)
 		_pending_turn = 0
 		if level.is_walkable(cell + candidate) or level.is_void(cell + candidate) \
-				or level.stunned_enemy_at(cell + candidate) or level.has_ice_block(cell + candidate):
+				or level.stunned_enemy_at(cell + candidate) or level.has_ice_block(cell + candidate) \
+				or level.has_light_mirror(cell + candidate) \
+				or (level.has_mirror(cell + candidate) and level.mirror_at(cell + candidate).can_bump()):
 			heading = candidate
 			turn_applied.emit(candidate)
 		else:
@@ -612,6 +614,10 @@ func _try_advance() -> void:
 			level.stunned_enemy_at(ahead).take_hit()
 		elif level.has_ice_block(ahead):
 			level.push_ice_block(ahead, heading)
+		elif level.has_mirror(ahead):
+			level.bump_mirror(ahead)
+		elif level.has_light_mirror(ahead):
+			level.flip_light_mirror(ahead)
 		_end_power_ups_on_bounce(door_like)
 		heading = -heading
 		bounced.emit(cell)

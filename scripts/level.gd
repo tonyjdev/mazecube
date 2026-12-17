@@ -63,6 +63,12 @@ extends Node3D
 ##   x). Si no se indica, en reposo mira hacia donde tiene más casillas libres
 ##   a su alcance. Ver MortarCannon y
 ##   Bomb.
+##   Rayos fijos: 'E' = muro con un cristal del que sale siempre un rayo mortal
+##   hacia su única casilla libre; 'S' y 'Z' = espejo en '\' o en '/', un
+##   obstáculo que gira cada vez que el cubo choca con él; 'X' = muro con un
+##   receptor. Al encender todos los receptores se abren los grupos de barrotes
+##   del campo "light_opens". Ver LightBeam, LightMirror y LightReceiver;
+##   las salas se comprueban con tools/mirror_solver.py.
 ## Coleccionable: el campo "collectible" del nivel es la casilla del cubito
 ##   dorado (GoldenCube; lo colocan tools/place_collectibles.py). El cubo lo
 ##   coge al llegar a su casilla (take_collectible) y no vuelve a salir hasta
@@ -142,6 +148,14 @@ const PLANTER_CHAR := "P"
 ## Jefe (ver ChargerBoss) y columna: un obstáculo redondo sobre el suelo.
 const BOSS_CHAR := "J"
 const COLUMN_CHAR := "I"
+## El Guardián de cristal (ver GuardianBoss) y sus espejos (ver Mirror).
+const GUARDIAN_CHAR := "K"
+const MIRROR_CHAR := "N"
+## Rayos fijos: emisor y receptor (en un muro) y espejo en '\' o en '/' (ver
+## LightBeam, LightReceiver y LightMirror).
+const LIGHT_CHAR := "E"
+const RECEIVER_CHAR := "X"
+const LIGHT_MIRROR_CHARS := "SZ"
 const COLUMN_RADIUS := 0.4
 const COLUMN_HEIGHT := 0.9
 const COLUMN_COLOR := Color(0.80, 0.77, 0.70)
@@ -291,8 +305,8 @@ const REVEAL_FADE_TIME := 0.45
 ## leyenda del principio.
 @export var spawner_settings := {}
 @export var block_regions: Array = []
-## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto, o
-## "yeti"); "area", la zona de la que no sale; "opens", los grupos de barrotes
+## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto,
+## "yeti" o "guardian"); "area", la zona de la que no sale; "opens", los grupos de barrotes
 ## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
 ## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
 ## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
@@ -304,6 +318,13 @@ var boss: Boss
 ## Bloques de hielo quietos (casilla -> IceBlock) y los que se deslizan.
 var _ice_blocks := {}
 var _sliding_blocks: Array[IceBlock] = []
+## Espejos del Guardián: casilla -> Mirror.
+var _mirrors := {}
+## Espejos y receptores de los rayos fijos: casilla -> LightMirror y
+## LightReceiver. `light_opens`: barrotes que abren los receptores.
+var light_opens := ""
+var _light_mirrors := {}
+var _receivers := {}
 ## Columnas en pie (casilla -> MeshInstance3D) y casillas de las rotas.
 var _columns := {}
 var _broken_columns: Array[Vector2i] = []
@@ -438,6 +459,7 @@ func configure(data: Dictionary) -> void:
 	block_regions = data.get("theme_regions", [])
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
+	light_opens = data.get("light_opens", "")
 	collectible_cell = data.get("collectible", NO_CELL)
 	var shop: Variant = data.get("shop", false)
 	has_shop = shop is Vector2i or shop == true
@@ -466,6 +488,9 @@ func build() -> void:
 	_broken_columns.clear()
 	_ice_blocks.clear()
 	_sliding_blocks.clear()
+	_mirrors.clear()
+	_light_mirrors.clear()
+	_receivers.clear()
 	boss = null
 	_enemies.clear()
 	_solid_dirty = true
@@ -491,6 +516,7 @@ func build() -> void:
 	active_checkpoint = NO_CELL
 	var enemy_cells := {}
 	var boss_cell: Vector2i = boss_settings.get("home", NO_CELL)
+	var mirror_cells: Array[Vector2i] = []
 	var mortar_cells: Array[Vector2i] = []
 	## símbolo -> casillas de teletransporte
 	var teleport_cells := {}
@@ -519,17 +545,34 @@ func build() -> void:
 				wall_cells.append(cell)
 				_add_cannon(cell)
 				continue
-			if symbol == "#" or BUTTON_CHARS.contains(symbol) or symbol == MORTAR_CHAR:
+			if symbol == "#" or BUTTON_CHARS.contains(symbol) or symbol == MORTAR_CHAR \
+					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR:
 				wall_cells.append(cell)
 				_group(wall_groups, _block_at(cell, "wall"), cell)
 				if symbol == MORTAR_CHAR:
 					mortar_cells.append(cell)
+				elif symbol == LIGHT_CHAR:
+					add_child(LightBeam.create(self, cell, _free_side(cell)))
+				elif symbol == RECEIVER_CHAR:
+					_add_light_receiver(cell)
 				elif symbol != "#":
 					_add_button(cell, symbol)
 				continue
 			if symbol == COLUMN_CHAR:
 				_group(floor_groups, "%s|%d" % [_block_at(cell, "floor"), (x + z) % 2], cell)
 				_add_column(cell)
+				continue
+			if LIGHT_MIRROR_CHARS.contains(symbol):
+				_group(floor_groups, "%s|%d" % [_block_at(cell, "floor"), (x + z) % 2], cell)
+				_add_light_mirror(cell, symbol == "Z")
+				continue
+			if symbol == GUARDIAN_CHAR or symbol == MIRROR_CHAR:
+				# Con suelo debajo, pero no se puede pasar.
+				_group(floor_groups, "%s|%d" % [_block_at(cell, "floor"), (x + z) % 2], cell)
+				if symbol == GUARDIAN_CHAR:
+					boss_cell = cell
+				else:
+					mirror_cells.append(cell)
 				continue
 			_walkable[cell] = true
 			if symbol == BRIDGE_CHAR:
@@ -604,6 +647,8 @@ func build() -> void:
 		_add_spawner(cell, enemy_cells[cell])
 	if boss_cell != NO_CELL:
 		_add_boss(boss_cell)
+	for cell in mirror_cells:
+		_add_mirror(cell)
 	for cell in mortar_cells:
 		_add_mortar(cell)
 	for button in _buttons.values():
@@ -1032,7 +1077,8 @@ func _free_side(cell: Vector2i) -> Vector2i:
 		var n := cell + dir
 		if n.y >= 0 and n.y < layout.size() and n.x >= 0 and n.x < layout[n.y].length() \
 				and not "#~".contains(layout[n.y][n.x]) and not BUTTON_CHARS.contains(layout[n.y][n.x]) \
-				and layout[n.y][n.x] != LASER_CHAR and layout[n.y][n.x] != MORTAR_CHAR:
+				and layout[n.y][n.x] != LASER_CHAR and layout[n.y][n.x] != MORTAR_CHAR \
+				and layout[n.y][n.x] != LIGHT_CHAR and layout[n.y][n.x] != RECEIVER_CHAR:
 			return dir
 	return Vector2i.ZERO
 
@@ -1603,7 +1649,8 @@ func repels_dash(cell: Vector2i) -> bool:
 ## Pisotón del cubo en `center`: destruye a los enemigos que ocupan alguna
 ## casilla a `radius` o menos (en cuadrado, diagonales incluidas, sin que lo
 ## frenen las paredes), abre los cofres y quita `wall_hits` golpes a los
-## muros destructibles de esa zona. También rompe los bloques de hielo.
+## muros destructibles de esa zona. También rompe los bloques de hielo y
+## activa o gira los espejos.
 func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 	for cell: Vector2i in _chests.keys():
 		var offset := cell - center
@@ -1622,6 +1669,14 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 		var offset := cell - center
 		if maxi(absi(offset.x), absi(offset.y)) <= radius:
 			break_ice_block_at(cell)
+	for cell: Vector2i in _mirrors:
+		var offset := cell - center
+		if maxi(absi(offset.x), absi(offset.y)) <= radius:
+			bump_mirror(cell)
+	for cell: Vector2i in _light_mirrors:
+		var offset := cell - center
+		if maxi(absi(offset.x), absi(offset.y)) <= radius:
+			flip_light_mirror(cell)
 	var broke := false
 	var cracked := false
 	for cell: Vector2i in _breakables.keys():
@@ -2040,7 +2095,8 @@ func map_snapshot() -> Dictionary:
 			var symbol := row[x]
 			var cell := Vector2i(x, z)
 			if not is_seen(cell) or not (symbol == "#" or symbol == LASER_CHAR \
-					or symbol == MORTAR_CHAR or _columns.has(cell) or BUTTON_CHARS.contains(symbol)):
+					or symbol == MORTAR_CHAR or _columns.has(cell) or _light_mirrors.has(cell) \
+					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or BUTTON_CHARS.contains(symbol)):
 				continue
 			var outline := false
 			for dz in range(-1, 2):
@@ -2606,10 +2662,13 @@ func spawn_enemy(spawner: EnemySpawner, cell: Vector2i) -> Enemy:
 
 ## El jefe está en el tablero desde el principio (no tiene punto de origen).
 func _add_boss(cell: Vector2i) -> void:
-	if boss_settings.get("type", "charger") == "yeti":
+	var type: String = boss_settings.get("type", "charger")
+	if type == "yeti":
 		var yeti := YetiBoss.new()
 		yeti.ledges = boss_settings["ledges"]
 		boss = yeti
+	elif type == "guardian":
+		boss = GuardianBoss.new()
 	else:
 		boss = ChargerBoss.new()
 	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))
@@ -2802,12 +2861,125 @@ func clear_ice_blocks() -> void:
 		break_ice_block(block)
 
 
+# --- Espejos y rayos de El Guardián de cristal --------------------------------
+
+func _add_mirror(cell: Vector2i) -> void:
+	var mirror := Mirror.new()
+	add_child(mirror)
+	mirror.setup(self, cell, boss)
+	_mirrors[cell] = mirror
+
+
+func has_mirror(cell: Vector2i) -> bool:
+	return _mirrors.has(cell)
+
+
+## Espejo de la casilla, o null.
+func mirror_at(cell: Vector2i) -> Mirror:
+	return _mirrors.get(cell)
+
+
+func mirrors() -> Array:
+	return _mirrors.values()
+
+
+## El cubo choca con el espejo de la casilla, o lo alcanza su pisotón.
+func bump_mirror(cell: Vector2i) -> void:
+	if boss:
+		_mirrors[cell].bump(boss.phase()["mirror"])
+
+
+## Un rayo ocupa la línea quebrada `points` (en casillas): mata al cubo y
+## revienta a los perseguidores del jefe que toque.
+func burn(points: Array[Vector2]) -> void:
+	for enemy in _enemies.duplicate():
+		if enemy is BossMinion and _near_line(points, enemy.board_position(), LASER_ENEMY_RADIUS):
+			destroy_minion(enemy)
+	if cube and cube.is_vulnerable():
+		var anchor := to_local(cube.get_trail_anchor())
+		if _near_line(points, Vector2(anchor.x, anchor.z) / CELL_SIZE, LASER_CUBE_RADIUS):
+			cube.die()
+
+
+static func _near_line(points: Array[Vector2], at: Vector2, distance: float) -> bool:
+	for i in points.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(at, points[i], points[i + 1]).distance_to(at) < distance:
+			return true
+	return false
+
+
+# --- Rayos fijos -------------------------------------------------------------
+
+func _add_light_mirror(cell: Vector2i, slash: bool) -> void:
+	var mirror := LightMirror.create(slash)
+	mirror.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
+	add_child(mirror)
+	_light_mirrors[cell] = mirror
+
+
+func _add_light_receiver(cell: Vector2i) -> void:
+	var facing := _free_side(cell)
+	var receiver := LightReceiver.new()
+	receiver.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
+	receiver.rotation.y = atan2(facing.x, facing.y)
+	add_child(receiver)
+	_receivers[cell] = receiver
+
+
+func has_light_mirror(cell: Vector2i) -> bool:
+	return _light_mirrors.has(cell)
+
+
+## Espejo de la casilla, o null.
+func light_mirror_at(cell: Vector2i) -> LightMirror:
+	return _light_mirrors.get(cell)
+
+
+func has_light_receiver(cell: Vector2i) -> bool:
+	return _receivers.has(cell)
+
+
+## El cubo choca con el espejo de la casilla, o lo alcanza su pisotón: gira y
+## los rayos cambian de camino.
+func flip_light_mirror(cell: Vector2i) -> void:
+	_light_mirrors[cell].flip()
+	_topology_version += 1
+	Sfx.play("checkpoint", 0.03, -4.0, 0.7)
+
+
+## Distancia desde el centro de la casilla hasta donde para un rayo fijo, o -1
+## si la atraviesa. Fuera del mapa se corta.
+func light_stop(cell: Vector2i) -> float:
+	if not Rect2i(Vector2i.ZERO, get_grid_size()).has_point(cell):
+		return 0.0
+	return CELL_SIZE * 0.5 if chest_closed(cell) else _laser_stop(cell)
+
+
+## Un rayo llega al receptor de la casilla: se enciende para siempre y, si es
+## el último, se abren los barrotes.
+func light_receiver(cell: Vector2i) -> void:
+	if _receivers[cell].lit:
+		return
+	_receivers[cell].light()
+	Sfx.play("checkpoint", 0.0, 0.0, 0.9)
+	if not _receivers.values().all(func(r: LightReceiver) -> bool: return r.lit):
+		return
+	for item in _bars.values():
+		if light_opens.contains(item["group"]):
+			item["node"].set_open(true)
+	_topology_version += 1
+	Sfx.play("bars")
+
+
 ## Derrota del jefe: revienta y se abren los barrotes de la salida.
 func defeat_boss(defeated: Boss) -> void:
 	_enemies.erase(defeated)
 	_solid_dirty = true
 	defeated.destroy()
 	boss = null
+	# El Guardián era un obstáculo: deja libre su casilla.
+	if layout[defeated.home().y][defeated.home().x] == GUARDIAN_CHAR:
+		_walkable[defeated.home()] = true
 	var groups: String = boss_settings.get("opens", "")
 	for item in _bars.values():
 		if groups.contains(item["group"]):
@@ -2840,7 +3012,9 @@ func _is_wall(cell: Vector2i) -> bool:
 		return true
 	var symbol := layout[cell.y][cell.x]
 	return symbol == "#" or BREAKABLE_CHARS.contains(symbol) or BUTTON_CHARS.contains(symbol) \
-		or symbol == LASER_CHAR or symbol == MORTAR_CHAR or _columns.has(cell)
+		or symbol == LASER_CHAR or symbol == MORTAR_CHAR or _columns.has(cell) \
+		or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or _light_mirrors.has(cell) \
+		or symbol == MIRROR_CHAR or (symbol == GUARDIAN_CHAR and boss != null)
 
 
 func _make_material(color: Color) -> StandardMaterial3D:
