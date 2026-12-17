@@ -7,7 +7,7 @@ extends Node3D
 ## solo se ve mientras tiembla.
 ##
 ## Fases:
-## - CRACKING (CRACK_TIME s): la baldosa vibra un poco con el pisotón
+## - CRACKING (CRACK_TIME s, o lo que diga set_crack_time): la baldosa vibra un poco con el pisotón
 ##   (VIBRATE_TIME s) y aparecen grietas oscuras que se van extendiendo; los
 ##   últimos SHAKE_TIME segundos tiembla con más fuerza y suelta polvo. La
 ##   casilla se sigue pudiendo pisar.
@@ -62,6 +62,7 @@ static var _tile_meshes := {}
 var source: Node = null
 var phase := Phase.CRACKING
 
+var _crack_time := CRACK_TIME
 var _time_left := CRACK_TIME
 var _vibrate_left := VIBRATE_TIME
 var _meshes: Dictionary
@@ -128,6 +129,12 @@ func _ready() -> void:
 	add_child(_dust)
 
 
+## Cambia lo que tarda en hundirse. Solo antes del primer update().
+func set_crack_time(seconds: float) -> void:
+	_crack_time = seconds
+	_time_left = seconds
+
+
 ## Ha llegado el momento de hundirse pero hay alguien encima: espera un poco.
 func hold() -> void:
 	_time_left = maxf(_time_left, 0.15)
@@ -139,7 +146,7 @@ func update(delta: float) -> Event:
 		_update_pieces(delta)
 	match phase:
 		Phase.CRACKING:
-			var k := clampf(1.0 - _time_left / CRACK_TIME, 0.0, 1.0)
+			var k := clampf(1.0 - _time_left / _crack_time, 0.0, 1.0)
 			_crack_mat.albedo_color.a = minf(1.0, k * 1.6)
 			_cracks.scale = Vector3.ONE * lerpf(0.55, 1.0, minf(1.0, k * 1.3))
 			_vibrate_left = maxf(_vibrate_left - delta, 0.0)

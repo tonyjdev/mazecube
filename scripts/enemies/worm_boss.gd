@@ -13,6 +13,12 @@ extends Boss
 ##   aire.
 ## - Cae de cabeza en esa casilla y mata a quien esté en ella. El resto del
 ##   salto no hace daño.
+## - Según la fase da `jumps` saltos seguidos: en los primeros entra entero en
+##   la arena y vuelve a por el cubo; solo se clava en el último.
+## - Donde cae, el suelo se agrieta cuando se va y a los CRACK_TIME segundos se
+##   hunde un rato (ver FloorHole). Los hoyos no se tocan (HOLE_SPACING), así
+##   que no pueden encerrar al cubo, y el Gusano no salta si por culpa de
+##   ellos no quedara forma de esquivarlo girando una vez (_can_dodge).
 ## - Se queda clavado `stuck` segundos con la cola fuera, inofensivo. Es un
 ##   obstáculo: si el cubo choca con ella de frente (o con un dash o un
 ##   pisotón), pierde una vida y un anillo del cuerpo.
@@ -22,7 +28,7 @@ extends Boss
 ## - Al morir el cubo, se entierra, vuelve a su casilla y se duerme, con las
 ##   vidas que le quedaran.
 
-const LIVES := 5
+const LIVES := 7
 const WAKE_TIME := 2.0
 ## Distancia (en casillas) a la que mata al caer: en la de al lado se está a
 ## salvo.
@@ -43,13 +49,29 @@ const DOWN_TIME := 1.5
 const SINK_TIME := 0.35
 ## Fases, cada una desde `damage` golpes recibidos:
 ## - warn: segundos de aviso, con el salto incluido (1,05 como mínimo).
-## - stuck: segundos con la cola fuera.
-## - rest: descanso bajo tierra antes del siguiente aviso.
+## - stuck: segundos con la cola fuera. Cada golpe deja menos.
+## - rest: descanso bajo tierra antes de la siguiente tanda.
+## - jumps: saltos por tanda.
+## - holes: hoyos que puede haber a la vez.
 const PHASES: Array[Dictionary] = [
-	{"damage": 0, "warn": 1.4, "stuck": 4.5, "rest": 1.4},
-	{"damage": 2, "warn": 1.25, "stuck": 4.2, "rest": 1.1},
-	{"damage": 4, "warn": 1.15, "stuck": 4.0, "rest": 0.8},
+	{"damage": 0, "warn": 1.4, "stuck": 4.0, "rest": 1.4, "jumps": 1, "holes": 0},
+	{"damage": 1, "warn": 1.35, "stuck": 3.7, "rest": 1.3, "jumps": 1, "holes": 2},
+	{"damage": 2, "warn": 1.3, "stuck": 3.3, "rest": 1.2, "jumps": 2, "holes": 3},
+	{"damage": 3, "warn": 1.25, "stuck": 3.0, "rest": 1.1, "jumps": 2, "holes": 3},
+	{"damage": 4, "warn": 1.2, "stuck": 2.7, "rest": 1.0, "jumps": 2, "holes": 4},
+	{"damage": 5, "warn": 1.15, "stuck": 2.3, "rest": 0.9, "jumps": 3, "holes": 4},
+	{"damage": 6, "warn": 1.15, "stuck": 2.0, "rest": 0.8, "jumps": 3, "holes": 4},
 ]
+## Pausa entre los saltos de una tanda y distancia mínima a la que los da.
+const CHAIN_GAP := 0.15
+const CHAIN_DISTANCE := 1.5
+const CRACK_TIME := 1.2
+## Casillas entre hoyos (en cuadrado): nunca se tocan, ni en diagonal.
+const HOLE_SPACING := 2
+## Para saber si se puede esquivar: segundos que tarda el jugador en
+## reaccionar y margen alrededor de la caída.
+const DODGE_REACT := 0.45
+const DODGE_MARGIN := 0.5
 
 ## Anillos del cuerpo sin contar la cabeza: los de la cola y uno por vida.
 const TAIL_RINGS := 3
@@ -83,6 +105,8 @@ var _state_total := 1.0
 var _at := Vector2.ZERO
 var _searching := 0.0
 var _rest_left := 0.0
+## Saltos que le quedan en esta tanda.
+var _jumps_left := 1
 ## El cubo ha muerto: al enterrarse, vuelve a su casilla.
 var _go_home := false
 ## Salto: de dónde sale, dónde cae y lo que mide el arco.
@@ -199,19 +223,29 @@ func _process(delta: float) -> void:
 				_land()
 		State.DIVE:
 			if _state_left <= 0.0:
-				_enter(State.STUCK, phase()["stuck"])
+				_jumps_left -= 1
+				if _jumps_left > 0:
+					_enter(State.PROWL, 0.0)
+					_searching = 0.0
+					_rest_left = CHAIN_GAP
+					_trail.clear()
+					_crack_landing()
+				else:
+					_enter(State.STUCK, phase()["stuck"])
 		State.STUCK, State.DOWN:
 			if _state_left <= 0.0 or (_go_home and state == State.STUCK):
 				_enter(State.SINK, SINK_TIME)
 		State.SINK:
 			if _state_left <= 0.0:
 				_prowl()
+				_crack_landing()
 	_animate(delta)
 
 
 func _prowl() -> void:
 	_searching = 0.0
 	_rest_left = phase()["rest"]
+	_jumps_left = phase()["jumps"]
 	_trail.clear()
 	_enter(State.PROWL, 0.0)
 
@@ -247,7 +281,10 @@ func _swim(delta: float) -> void:
 	if aim.is_empty():
 		return
 	var distance := _at.distance_to(Vector2(aim["cell"]))
-	if distance < 1.5 or (_searching < PATIENCE and (distance < LEAP_DISTANCE.x or distance > LEAP_DISTANCE.y)):
+	var nearest := CHAIN_DISTANCE if _jumps_left < phase()["jumps"] else LEAP_DISTANCE.x
+	if distance < CHAIN_DISTANCE or (_searching < PATIENCE and (distance < nearest or distance > LEAP_DISTANCE.y)):
+		return
+	if not _can_dodge(aim["cell"], aim["time"]):
 		return
 	_target = aim["cell"]
 	_leap_from = _at
@@ -261,6 +298,57 @@ func _land() -> void:
 	Sfx.play("stomp", 0.05, 0.0, 0.8)
 	level.boss_crashed.emit(_target)
 	_enter(State.DIVE, DIVE_TIME)
+
+
+## Se ha ido de donde cayó: el suelo se agrieta, si cabe otro hoyo.
+func _crack_landing() -> void:
+	if _go_home or level.holes_of(self) >= phase()["holes"]:
+		return
+	for hole: Vector2i in level.hole_cells():
+		if maxi(absi(hole.x - _target.x), absi(hole.y - _target.y)) < HOLE_SPACING:
+			return
+	level.crack_floor(_target, self, CRACK_TIME)
+
+
+## El cubo puede librarse de un salto que cae en `target` dentro de `time`
+## segundos girando una vez (o ninguna), sin pisar ningún hoyo.
+func _can_dodge(target: Vector2i, time: float) -> bool:
+	var start := cube.time_to_next_step()
+	# -1: sin girar. Si no, el paso en el que gira y hacia qué lado.
+	for turn_step in range(-1, ceili(time / cube.step_time()) + 1):
+		for side: int in [-1, 1]:
+			if _survives(target, time, start, turn_step, side):
+				return true
+	return false
+
+
+func _survives(target: Vector2i, time: float, start: float, turn_step: int, side: int) -> bool:
+	var step := cube.step_time()
+	var c := cube.roll_target()
+	var dir := cube.heading
+	var t := start
+	var i := 0
+	while t < time + DODGE_MARGIN:
+		if i == turn_step:
+			var next := RollingCube.turned(dir, side)
+			if t < DODGE_REACT or not level.is_walkable(c + next):
+				return false
+			dir = next
+		if not level.is_walkable(c + dir) and not level.is_void(c + dir):
+			dir = -dir
+		if level.is_walkable(c + dir):
+			var from := c
+			c += dir
+			if level.has_hole(c):
+				return false
+			# Está en las dos casillas mientras vuelca.
+			if (c == target or from == target) and t < time + DODGE_MARGIN and t + step > time:
+				return false
+		elif level.is_void(c + dir):
+			return false
+		t += step
+		i += 1
+	return true
 
 
 func _move_to(at: Vector2) -> void:
@@ -407,7 +495,8 @@ func _animate(delta: float) -> void:
 	_animate_mounds(buried)
 	_animate_mark()
 	var done := clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
-	_craters[0].visible = state == State.LEAP or state == State.DIVE
+	_craters[0].visible = (state == State.LEAP or state == State.DIVE) \
+		and not level.is_void(Vector2i(_leap_from.round()))
 	_craters[0].position = _board(_leap_from, 0.0)
 	_craters[1].visible = solid
 	_craters[1].position = _board(Vector2(_target), 0.0)
@@ -421,8 +510,9 @@ func _animate_mounds(shown: bool) -> void:
 	var asleep := state == State.SLEEP
 	for i in _mounds.size():
 		var mound := _mounds[i]
-		mound.visible = shown and (i == 0 or not asleep)
 		var at := _at if i == 0 else _trail_point(MOUND_GAP * i)
+		# Sobre un hoyo abierto no hay arena que levantar.
+		mound.visible = shown and (i == 0 or not asleep) and not level.is_void(Vector2i(at.round()))
 		if state == State.WARN:
 			at += Vector2(sin(_time * 55.0 + i), cos(_time * 47.0 + i)) * 0.04
 		mound.position = _board(at, -0.04)
@@ -466,8 +556,11 @@ func _animate_body(done: float, buried: bool) -> void:
 		State.LEAP:
 			ahead = done * _arc
 		State.DIVE:
-			ahead = _arc + done * length
-			standing = smoothstep(0.35, 1.0, done)
+			if _jumps_left > 1:
+				ahead = _arc + done * (length + 1.2)
+			else:
+				ahead = _arc + done * length
+				standing = smoothstep(0.35, 1.0, done)
 		State.STUCK, State.DOWN, State.SINK:
 			ahead = _arc + length
 			standing = 1.0

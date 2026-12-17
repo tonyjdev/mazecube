@@ -843,8 +843,9 @@ func can_crack(cell: Vector2i) -> bool:
 	return not (cube and (cube.cell == cell or cube.roll_target() == cell))
 
 
-## Agrieta la baldosa de `cell` (ver FloorHole); `source` es el plantador.
-func crack_floor(cell: Vector2i, source: Node) -> bool:
+## Agrieta la baldosa de `cell` (ver FloorHole); `source` es el plantador y
+## `crack_time`, lo que tarda en hundirse.
+func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIME) -> bool:
 	if not can_crack(cell):
 		return false
 	var block := _block_at(cell, "floor")
@@ -853,6 +854,7 @@ func crack_floor(cell: Vector2i, source: Node) -> bool:
 	var hole := FloorHole.create(_cell_hash(cell), block,
 		FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE, turns)
 	hole.source = source
+	hole.set_crack_time(crack_time)
 	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
 	add_child(hole)
 	_holes[cell] = hole

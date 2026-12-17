@@ -6,17 +6,19 @@ extends Node
 ##   aviso (alguno tiene que salvarse).
 ## Sin MODE: un jugador automático que solo gira. REACT (segundos que tarda en
 ##   ver cada aviso y cada cola), SECS, SEED, ERR (probabilidad de no atender
-##   en cada casilla), DAMAGE (golpes ya dados) y SHOTS=1 (capturas en
+##   en cada casilla), PLAN=1 (va a por la cola desde el aviso, sin esperar a
+##   verla; si no, hasta que está fuera solo esquiva), DAMAGE (golpes ya dados) y SHOTS=1 (capturas en
 ##   .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
 var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE"))
 var dodge := OS.get_environment("MODE") == "dodge"
+var ahead_plan := OS.get_environment("PLAN") != ""
 var shots := OS.get_environment("SHOTS") != ""
-var g; var boss; var t := 0.0; var t0 := 0.0; var last := -1; var since := 0.0; var deaths := 0; var won := false
+var g; var boss; var t := 0.0; var t0 := 0.0; var last := -1; var since := 0.0; var deaths := 0; var won := false; var fell := false
 var warn_at := 0.0; var land_at := 0.0; var decided := []; var skip := false; var next_plan := 0.0; var seen := {}; var calm := 0.0
-var st := {"saltos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "metas": 0, "malos": 0, "max_espera": 0.0}
+var st := {"saltos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "metas": 0, "malos": 0, "max_espera": 0.0, "max_hoyos": 0, "tandas": 0, "colas_falladas": 0}
 var cases := []; var ci := 0; var ti := 0; var ct := 0.0; var died := false; var asked := -1; var base := 0
 var res := {"casos": 0, "sin_girar_no_da": [], "sin_salida": []}; var saved := 0
 
@@ -24,10 +26,11 @@ func _ready():
 	seed(int(OS.get_environment("SEED")))
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 	g._load_boss_arena("gusano")
+	g.cube.fell.connect(func(_c): fell = true)
 	g.cube.died.connect(func(_c):
 		died = true; deaths += 1
-		var k = "SALTO" if boss and boss.state == WormBoss.State.DIVE else "OTRA"
-		st.muertes[k] = st.muertes.get(k, 0) + 1)
+		var k = "HOYO" if fell else ("SALTO" if boss and boss.state == WormBoss.State.DIVE else "OTRA")
+		st.muertes[k] = st.muertes.get(k, 0) + 1; fell = false)
 	g.level.boss_hit.connect(func(l):
 		st.golpes += 1; st.t_golpe.append(snappedf(t - since, 0.1))
 		shot("GOLPE", 0.5)
@@ -71,11 +74,20 @@ func _process(d):
 					if not boss.in_territory(boss._target): malo("salto a %s" % boss._target)
 				WormBoss.State.LEAP: shot("SALTO", 0.1); shot("SALTO2", 0.3); shot("SALTO3", 0.5)
 				WormBoss.State.DIVE: shot("CAE", 0.2)
+				WormBoss.State.SINK:
+					if last == WormBoss.State.STUCK: st.colas_falladas += 1
 				WormBoss.State.STUCK:
+					st.tandas += 1
 					shot("COLA", 0.5)
 					if c.is_alive() and c.cell == boss.cell and not c.is_appearing(): malo("cubo dentro de la cola")
 			last = boss.state
 		if not Rect2(Vector2(boss.area.position), Vector2(boss.area.size) - Vector2.ONE).grow(0.01).has_point(boss._at): malo("fuera de la zona %s" % boss._at)
+		var holes = g.level.hole_cells(); st.max_hoyos = maxi(st.max_hoyos, holes.size())
+		if holes.size() >= 2: shot("HOYOS", 1.5)
+		for h in holes:
+			if not boss.in_territory(h): malo("hoyo en %s" % h)
+			for h2 in holes:
+				if h != h2 and maxi(absi(h.x - h2.x), absi(h.y - h2.y)) < 2: malo("hoyos juntos %s %s" % [h, h2])
 		calm = calm + d if boss._sees_cube() and boss.state == WormBoss.State.PROWL else 0.0
 		st.max_espera = maxf(st.max_espera, snappedf(calm, 0.1))
 	elif won: shot("VICTORIA", 0.2)
@@ -87,15 +99,26 @@ func _process(d):
 func step(p, h, a, time):
 	var lv = g.level
 	var tail = boss.cell if boss and boss.state == WormBoss.State.STUCK and t - since >= react else null
+	# La cola que habrá tras el último salto, desde que cae hasta que se esconde.
+	if ahead_plan and boss and boss._jumps_left == 1 and t - warn_at >= react:
+		if boss.state in [WormBoss.State.WARN, WormBoss.State.LEAP, WormBoss.State.DIVE] and time > land_at:
+			tail = boss._target
+		if tail != null:
+			var out = land_at + WormBoss.DIVE_TIME
+			if time > out + boss.phase()["stuck"]: tail = null
+			elif p + h == tail and a == 0 and time > out + 0.02: return [p, -h, true]
 	if a != 0:
 		var n = RollingCube.turned(h, a)
-		if not lv.is_walkable(p + n) and p + n != tail: return []
+		if ahead_plan and p + n == tail and time > land_at + WormBoss.DIVE_TIME + 0.02: return [p, -n, true]
+		if not lv.is_walkable(p + n) and not lv.is_void(p + n) and p + n != tail: return []
 		h = n
 	var hit = false
-	if not lv.is_walkable(p + h):
-		hit = tail != null and p + h == tail
+	if lv.is_void(p + h) or lv.has_hole(p + h): return []
+	if not lv.is_walkable(p + h) or p + h == tail:
+		hit = tail != null and p + h == tail and not (ahead_plan and time <= land_at + WormBoss.DIVE_TIME + 0.02)
 		h = -h
-	var q = p + h if lv.is_walkable(p + h) else p
+	if lv.is_void(p + h) or lv.has_hole(p + h): return []
+	var q = p + h if lv.is_walkable(p + h) and p + h != tail else p
 	if boss and boss.state in [WormBoss.State.WARN, WormBoss.State.LEAP] and t - warn_at >= react and q == boss._target \
 			and time <= land_at + 0.5 and time + 0.7 >= land_at: return []
 	return [q, h, hit]
@@ -111,7 +134,7 @@ func act(c):
 
 func plan(c):
 	var s0 = [c.roll_target(), c.heading]; var wait = c.time_to_next_step()
-	var q = [[s0, 0, 0]]; var vis = {s0: true}; var deep = 0; var best = 0; var best_v = -1.0
+	var q = [[s0, 0, 0]]; var vis = {s0 + [0] if ahead_plan else s0: true}; var deep = 0; var best = 0; var best_v = -1.0
 	while not q.is_empty():
 		var n = q.pop_front()
 		if n[2] > (14 if boss and boss.area.has_point(c.cell) else 60): break
@@ -125,8 +148,8 @@ func plan(c):
 			if n[2] == 5 and boss:
 				var v = 50 - Vector2(r[0]).distance_to(Vector2(10, 5))
 				if v > best_v: best_v = v; best = first
-			var ns = [r[0], r[1]]
-			if not vis.has(ns): vis[ns] = true; q.append([ns, first, n[2] + 1])
+			var ns = [r[0], r[1]]; var key = ns + [n[2] + 1] if ahead_plan else ns
+			if not vis.has(key): vis[key] = true; q.append([ns, first, n[2] + 1])
 			if n[2] > deep:
 				deep = n[2]
 				if best_v < 0.0: best = first
@@ -142,7 +165,7 @@ func start_try():
 	boss.lives = boss.max_lives() - hurt; boss._go_home = false; boss._prowl(); boss._rest_left = 0.0
 	# El bulto, lejos: solo cuenta el salto.
 	boss._move_to(Vector2(16 if c.cell.x < 10 else 4, 9 if c.cell.y < 5 else 1))
-	boss._searching = 99.0
+	boss._searching = 99.0; boss._jumps_left = 1
 	ct = 0.0; died = false; asked = -1; base = 0
 
 func run_dodge(d):
