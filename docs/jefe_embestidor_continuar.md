@@ -18,7 +18,8 @@ Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestido
 
 ## 2. Lo siguiente
 
-El jefe de la zona IV (nivel 100), por elegir con el usuario. Otra idea, por si hiciera falta: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
+La planta carnívora, un enemigo normal ([`planta_carnivora.md`](planta_carnivora.md)), y después, con la misma mecánica, el
+jefe de la zona IV, La Hidra ([`jefe_hidra.md`](jefe_hidra.md)). Otra idea, por si hiciera falta: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
 tiene sombra) y al que se golpea por la espalda entrando por el portal emparejado.
 
 Para las que faltan: **Tu Sombra** (zona IV, 100), un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El

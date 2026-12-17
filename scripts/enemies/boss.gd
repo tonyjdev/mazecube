@@ -18,8 +18,6 @@ extends Enemy
 
 const MAX_LIVES := 5
 const EXIT_STEPS := 2
-## Pasos de más que mira por delante del cubo si el primer blanco no vale.
-const AIM_STEPS := 4
 
 ## Pajaritos que dan vueltas sobre su cabeza cuando lo golpean (ver
 ## _build_birds): se ve que no hace daño ni se le puede dar.
@@ -139,35 +137,6 @@ func reward_position() -> Vector2:
 func _sees_cube() -> bool:
 	return cube != null and cube.is_alive() and not cube.is_finished \
 		and not cube.is_appearing() and area.has_point(cube.cell)
-
-
-## Dónde estará el cubo dentro de `time` segundos si no gira: { "cell",
-## "time" }. Si esa casilla no vale, la siguiente de su recorrido que valga,
-## con el tiempo que tardará en llegar. Vacío si no hay ninguna cerca.
-func _landing_spot(time: float) -> Dictionary:
-	var step := cube.step_time()
-	var c := cube.roll_target()
-	var dir := cube.heading
-	# Momento en el que el cubo decide su siguiente paso desde `c`.
-	var t := cube.time_to_next_step()
-	var extra := 0
-	while extra <= AIM_STEPS:
-		# Está en `c` (más de medio cuerpo) hasta medio paso después.
-		if t + step * 0.5 > time:
-			if _can_land(c):
-				return {"cell": c, "time": time if extra == 0 else maxf(t, time)}
-			extra += 1
-		var ahead := c + dir
-		if not level.is_walkable(ahead) and not level.is_void(ahead):
-			dir = -dir
-			ahead = c + dir
-		if level.is_void(ahead):
-			# Va a caerse: o gira aquí o no hace falta darle.
-			return {"cell": c, "time": maxf(t, time)} if _can_land(c) else {}
-		if level.is_walkable(ahead):
-			c = ahead
-		t += step
-	return {}
 
 
 func _can_land(target: Vector2i) -> bool:

@@ -134,7 +134,9 @@ MORTAR_RANGE = 10
 BRIDGE_STABILITY = 4
 TURRET_CHAR = "T"
 PLANTER_CHAR = "P"
-ENEMY_CHARS = CHASER_CHAR + BLOCKER_CHAR + TURRET_CHAR + PLANTER_CHAR + PATROL_CHARS
+# Planta carnívora: no se mueve; cuenta como un muro.
+PLANT_CHAR = "V"
+ENEMY_CHARS = CHASER_CHAR + BLOCKER_CHAR + TURRET_CHAR + PLANTER_CHAR + PLANT_CHAR + PATROL_CHARS
 ROUTE_DIRS = {"R": (1, 0), "L": (-1, 0), "U": (0, -1), "D": (0, 1)}
 # Salidas mínimas de la ruta de un patrullero (ver patrol_exits).
 PATROL_MIN_EXITS = 3
@@ -160,7 +162,7 @@ def parse(layout):
     free, start, goal = set(), None, None
     for z, row in enumerate(layout):
         for x, c in enumerate(row):
-            if c not in "#" + VOID_CHAR + BUTTON_CHARS + BLOCKER_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR:
+            if c not in "#" + VOID_CHAR + BUTTON_CHARS + BLOCKER_CHAR + PLANT_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR:
                 free.add((x, z))
             if c == "A":
                 start = (x, z)

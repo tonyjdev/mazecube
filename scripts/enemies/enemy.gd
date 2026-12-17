@@ -27,6 +27,12 @@ extends Node3D
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 ## Tiempo de espera antes de volver a intentar moverse si el paso está cortado.
 const RETRY_TIME := 0.15
+## Pasos de más que mira por delante del cubo si el primer blanco no vale.
+const AIM_STEPS := 4
+## Para saber si se puede esquivar un golpe: segundos que tarda el jugador en
+## reaccionar y margen alrededor de la caída.
+const DODGE_REACT := 0.45
+const DODGE_MARGIN := 0.5
 ## Aparición: duración total, lo que tarda en dejar de ser invisible y lo que
 ## tarda el efecto en irse al final.
 const APPEAR_TIME := 2.0
@@ -227,6 +233,11 @@ func is_stunned() -> bool:
 	return false
 
 
+## Está aturdido y se le puede golpear chocando contra `target`.
+func is_stunned_at(target: Vector2i) -> bool:
+	return is_stunned() and occupies(target)
+
+
 ## Golpe del cubo a un enemigo `indestructible` (choque de frente si está
 ## aturdido, dash o pisotón).
 func take_hit() -> void:
@@ -295,6 +306,103 @@ func _path(from: Vector2i, goal: Vector2i, can_pass: Callable) -> Array[Vector2i
 		path.push_front(step)
 		step = came[step]
 	return path
+
+
+# --- Puntería (los que golpean una casilla con aviso) --------------------------
+
+## Posición del cubo en el tablero (en casillas, con decimales).
+func cube_position() -> Vector2:
+	var anchor := level.to_local(cube.get_trail_anchor())
+	return Vector2(anchor.x, anchor.z) / Level.CELL_SIZE
+
+
+## Dónde estará el cubo dentro de `time` segundos si no gira: { "cell",
+## "time" }. Si esa casilla no vale, la siguiente de su recorrido que valga,
+## con el tiempo que tardará en llegar. Vacío si no hay ninguna cerca.
+func _landing_spot(time: float) -> Dictionary:
+	var step := cube.step_time()
+	var c := cube.roll_target()
+	var dir := cube.heading
+	# Momento en el que el cubo decide su siguiente paso desde `c`.
+	var t := cube.time_to_next_step()
+	var extra := 0
+	while extra <= AIM_STEPS:
+		# Está en `c` (más de medio cuerpo) hasta medio paso después.
+		if t + step * 0.5 > time:
+			if _can_land(c):
+				return {"cell": c, "time": time if extra == 0 else maxf(t, time)}
+			extra += 1
+		var ahead := c + dir
+		if not level.is_walkable(ahead) and not level.is_void(ahead):
+			dir = -dir
+			ahead = c + dir
+		if level.is_void(ahead):
+			# Va a caerse: o gira aquí o no hace falta darle.
+			return {"cell": c, "time": maxf(t, time)} if _can_land(c) else {}
+		if level.is_walkable(ahead):
+			c = ahead
+		t += step
+	return {}
+
+
+## Casilla a la que puede apuntar _landing_spot().
+func _can_land(target: Vector2i) -> bool:
+	return level.enemy_can_pass(target) and not level.has_hole(target)
+
+
+## Golpe que tiene anunciado: Vector3(casilla x, casilla y, segundos que
+## faltan), o Vector3.INF si no hay ninguno.
+func pending_strike() -> Vector3:
+	return Vector3.INF
+
+
+## El cubo puede librarse de un golpe que cae en `target` dentro de `time`
+## segundos, y de los que ya tienen anunciados los demás, girando una vez (o
+## ninguna) y sin pisar ningún hoyo.
+func _can_dodge(target: Vector2i, time: float) -> bool:
+	var strikes := level.pending_strikes(self)
+	strikes.append(Vector3(target.x, target.y, time))
+	var last := 0.0
+	for strike in strikes:
+		last = maxf(last, strike.z)
+	var start := cube.time_to_next_step()
+	# -1: sin girar. Si no, el paso en el que gira y hacia qué lado.
+	for turn_step in range(-1, ceili(last / cube.step_time()) + 1):
+		for side: int in [-1, 1]:
+			if _survives(strikes, last, start, turn_step, side):
+				return true
+	return false
+
+
+func _survives(strikes: Array[Vector3], last: float, start: float, turn_step: int, side: int) -> bool:
+	var step := cube.step_time()
+	var c := cube.roll_target()
+	var dir := cube.heading
+	var t := start
+	var i := 0
+	while t < last + DODGE_MARGIN:
+		if i == turn_step:
+			var next := RollingCube.turned(dir, side)
+			if t < DODGE_REACT or not level.is_walkable(c + next):
+				return false
+			dir = next
+		if not level.is_walkable(c + dir) and not level.is_void(c + dir):
+			dir = -dir
+		if level.is_walkable(c + dir):
+			var from := c
+			c += dir
+			if level.has_hole(c):
+				return false
+			for strike in strikes:
+				var target := Vector2i(int(strike.x), int(strike.y))
+				# Está en las dos casillas mientras vuelca.
+				if (c == target or from == target) and t < strike.z + DODGE_MARGIN and t + step > strike.z:
+					return false
+		elif level.is_void(c + dir):
+			return false
+		t += step
+		i += 1
+	return true
 
 
 ## Se crea al preparar el enemigo; se coloca a `float_height` del suelo.

@@ -15,7 +15,8 @@ extends Node3D
 ##   casilla libre. `button_links` indica qué grupos de barrotes cambia cada
 ##   botón ({"p": "cd"}). Ver WallButton.
 ##   Enemigos (sobre una casilla libre): x perseguidor (ver Chaser),
-##   z obstáculo (ver Blocker), T torreta (ver Turret), P plantador (ver
+##   z obstáculo (ver Blocker), T torreta (ver Turret), V planta carnívora
+##   (ver CarnivorousPlant), P plantador (ver
 ##   Planter), i j k m n patrulleros (ver Patroller); la ruta
 ##   de cada patrullero se indica en `patrol_routes` ({"i": "R3 D2 L3 U2"}).
 ##   Cada enemigo del mapa es un punto de origen (EnemySpawner), invisible,
@@ -144,6 +145,7 @@ const CHASER_CHAR := "x"
 const BLOCKER_CHAR := "z"
 const PATROL_CHARS := "ijkmn"
 const TURRET_CHAR := "T"
+const PLANT_CHAR := "V"
 const PLANTER_CHAR := "P"
 ## Jefe (ver ChargerBoss) y columna: un obstáculo redondo sobre el suelo.
 const BOSS_CHAR := "J"
@@ -599,7 +601,7 @@ func build() -> void:
 				_add_breakable(cell, int(symbol))
 			elif BAR_CHARS.contains(symbol.to_lower()):
 				_add_bars(cell, symbol)
-			elif symbol == CHASER_CHAR or symbol == BLOCKER_CHAR or symbol == TURRET_CHAR \
+			elif symbol == CHASER_CHAR or symbol == BLOCKER_CHAR or symbol == TURRET_CHAR or symbol == PLANT_CHAR \
 					or symbol == PLANTER_CHAR or PATROL_CHARS.contains(symbol):
 				enemy_cells[cell] = symbol
 			elif symbol == BOSS_CHAR:
@@ -973,9 +975,20 @@ func solid_enemy_at(cell: Vector2i, except: Enemy = null) -> bool:
 ## Enemigo aturdido en la casilla (ver Enemy.is_stunned), o null.
 func stunned_enemy_at(cell: Vector2i) -> Enemy:
 	for enemy in _enemies:
-		if enemy.is_stunned() and enemy.occupies(cell):
+		if enemy.is_stunned_at(cell):
 			return enemy
 	return null
+
+
+## Golpes que tienen anunciados los enemigos, sin contar `except` (ver
+## Enemy.pending_strike).
+func pending_strikes(except: Enemy) -> Array[Vector3]:
+	var strikes: Array[Vector3] = []
+	for enemy in _enemies:
+		var strike := enemy.pending_strike()
+		if enemy != except and strike != Vector3.INF:
+			strikes.append(strike)
+	return strikes
 
 
 ## Un enemigo sólido ha cambiado las casillas que ocupa.
@@ -2648,6 +2661,8 @@ func spawn_enemy(spawner: EnemySpawner, cell: Vector2i) -> Enemy:
 		enemy = Blocker.new()
 	elif spawner.symbol == TURRET_CHAR:
 		enemy = Turret.new()
+	elif spawner.symbol == PLANT_CHAR:
+		enemy = CarnivorousPlant.new()
 	elif spawner.symbol == PLANTER_CHAR:
 		enemy = Planter.new()
 	else:

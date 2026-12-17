@@ -14,7 +14,8 @@ extends RefCounted
 ##   recorrido o menos del origen (contando solo las que pisan los enemigos),
 ##   libre de otros enemigos, con alguna casilla vecina a la que moverse y a
 ##   más de CUBE_CLEARANCE casillas de recorrido del cubo. Los patrulleros
-##   aparecen siempre en el principio de su ruta (el origen). Si en ese
+##   aparecen siempre en el principio de su ruta (el origen) y las plantas
+##   carnívoras, en su casilla. Si en ese
 ##   momento no hay ninguna casilla válida, lo vuelve a intentar cada
 ##   RETRY_TIME segundos.
 ## - Al aparecer, el enemigo hace su animación de aparición (ver
@@ -68,6 +69,11 @@ func _init(target_level: Level, enemy_symbol: String, cell: Vector2i, count: int
 		_pending.append(_rng.randf_range(FIRST_DELAY_MIN, FIRST_DELAY_MAX))
 
 
+## Sus enemigos aparecen siempre en el origen: patrulleros y plantas.
+func is_fixed() -> bool:
+	return is_patrol() or symbol == Level.PLANT_CHAR
+
+
 ## Es un punto de origen de patrulleros (aparecen siempre en el origen).
 func is_patrol() -> bool:
 	return Level.PATROL_CHARS.contains(symbol)
@@ -96,7 +102,7 @@ func on_enemy_destroyed(enemy: Enemy) -> void:
 func _pick_cell() -> Vector2i:
 	var near_cube := _cells_near_cube()
 	var candidates: Array[Vector2i] = []
-	var area: Array = [origin] if is_patrol() \
+	var area: Array = [origin] if is_fixed() \
 		else _distances(origin, level.enemy_can_pass, radius).keys()
 	for cell: Vector2i in area:
 		if level.enemy_can_pass(cell) and not near_cube.has(cell) \

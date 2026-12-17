@@ -331,7 +331,9 @@ func _ready() -> void:
 	cube.immunity_ended.connect(_stop_immunity_hum)
 	cube.shop_reached.connect(func(_cell: Vector2i) -> void: _open_shop())
 	level.coins_collected.connect(func(amount: int) -> void:
-		GameState.add_coins(amount)
+		# Las salas de pruebas no tocan el progreso.
+		if not _in_boss_arena:
+			GameState.add_coins(amount)
 		_run_coins += amount
 		Sfx.play("coin", 0.08)
 		_update_coins(true))

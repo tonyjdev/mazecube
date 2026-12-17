@@ -443,6 +443,16 @@ def main():
     save("worm_hurt", mix(tone(130, 0.14, decay=0.04, sweep_to=60), noise(0.1, decay=0.025, lowpass=0.3, volume=0.8),
                           offset(tone(210, 0.6, "rich", attack=0.03, decay=0.28, sweep_to=70, vibrato=0.1,
                                       volume=0.9), 0.04)), peak=0.75)
+    # La planta carnívora se echa atrás: tallo que cruje y hojas que se rozan.
+    creak = [noise(0.5, decay=0.3, lowpass=0.25, attack=0.2, volume=0.7)]
+    for k in range(6):
+        creak.append(offset(tone(150 + k * 14, 0.09, "triangle", attack=0.01, decay=0.03, sweep_to=110 + k * 14,
+                                 volume=0.6), k * 0.07))
+    save("plant_warn", mix(*creak), peak=0.5)
+    # Muerde: mandíbulas que se cierran de golpe contra el suelo.
+    save("plant_bite", mix(tone(190, 0.1, "triangle", decay=0.025, sweep_to=90), noise(0.05, decay=0.012, lowpass=0.5),
+                           offset(tone(85, 0.2, decay=0.06, sweep_to=45), 0.02),
+                           offset(noise(0.12, decay=0.04, lowpass=0.2, volume=0.6), 0.02)), peak=0.65)
     print("Sonidos generados en", OUT)
 
 

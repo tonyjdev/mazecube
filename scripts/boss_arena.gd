@@ -2,7 +2,7 @@ class_name BossArena
 extends RefCounted
 ## Arenas de pruebas de los jefes (ver docs/jefe_embestidor.md,
 ## docs/jefe_yeti.md y docs/jefe_guardian.md). No están en Levels.LIST: solo se abren en builds de
-## depuración (también la sala de espejos, que no tiene jefe), con su tecla (KEYS) durante cualquier nivel (otra vez la misma
+## depuración (también la sala de espejos y la de las plantas, que no tienen jefe), con su tecla (KEYS) durante cualquier nivel (otra vez la misma
 ## vuelve a él) o al entrar en un nivel si existe user://boss_arena.txt. Dentro
 ## va el nombre de la arena; vacío, la de El Embestidor. En el móvil (ver
 ## Benchmark):
@@ -14,7 +14,7 @@ extends RefCounted
 const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
-	KEY_F8: "gusano"}
+	KEY_F8: "gusano", KEY_F7: "plantas"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -110,6 +110,33 @@ const ARENAS := {
 		"checkpoints": [Vector2i(2, 9)],
 		"theme": {"floor": "sand", "wall": "sandstone"},
 		"whole_board": true,
+	},
+	# Sala de las plantas carnívoras (ver CarnivorousPlant): una sola, dos que
+	# se cruzan y otra junto a la meta.
+	"plantas": {
+		"star_turns": 30,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"#####################",
+			"#A..#########.......#",
+			"###.#.......#.......#",
+			"###.#.......#...V...#",
+			"###.#.......#.......#",
+			"###.....V...........#",
+			"#...#.......#.......#",
+			"#.###.......####.####",
+			"#.###.......#.......#",
+			"#.###########.V.....#",
+			"#.###########.......#",
+			"#.###########.......#",
+			"#.......#####.....V.#",
+			"#############.......#",
+			"#B..................#",
+			"#####################",
+		],
+		"collectible": Vector2i(7, 12),
+		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
+		"whole_board": false,
 	},
 	# Sala de los espejos y los rayos fijos (ver LightBeam). Al cambiarla,
 	# pasar python3 tools/mirror_solver.py.

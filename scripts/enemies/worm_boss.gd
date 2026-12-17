@@ -18,7 +18,7 @@ extends Boss
 ## - Donde cae, el suelo se agrieta cuando se va y a los CRACK_TIME segundos se
 ##   hunde un rato (ver FloorHole). Los hoyos no se tocan (HOLE_SPACING), así
 ##   que no pueden encerrar al cubo, y el Gusano no salta si por culpa de
-##   ellos no quedara forma de esquivarlo girando una vez (_can_dodge).
+##   ellos no quedara forma de esquivarlo girando una vez (Enemy._can_dodge).
 ## - Se queda clavado `stuck` segundos con la cola fuera, inofensivo. Es un
 ##   obstáculo: si el cubo choca con ella de frente (o con un dash o un
 ##   pisotón), pierde una vida y un anillo del cuerpo.
@@ -76,10 +76,6 @@ const CHAIN_DISTANCE := 1.5
 const CRACK_TIME := 1.2
 ## Casillas entre hoyos (en cuadrado): nunca se tocan, ni en diagonal.
 const HOLE_SPACING := 2
-## Para saber si se puede esquivar: segundos que tarda el jugador en
-## reaccionar y margen alrededor de la caída.
-const DODGE_REACT := 0.45
-const DODGE_MARGIN := 0.5
 
 ## Anillos del cuerpo sin contar la cabeza: los de la cola y uno por vida.
 const TAIL_RINGS := 3
@@ -328,47 +324,6 @@ func _crack_landing() -> void:
 	level.crack_floor(_target, self, CRACK_TIME)
 
 
-## El cubo puede librarse de un salto que cae en `target` dentro de `time`
-## segundos girando una vez (o ninguna), sin pisar ningún hoyo.
-func _can_dodge(target: Vector2i, time: float) -> bool:
-	var start := cube.time_to_next_step()
-	# -1: sin girar. Si no, el paso en el que gira y hacia qué lado.
-	for turn_step in range(-1, ceili(time / cube.step_time()) + 1):
-		for side: int in [-1, 1]:
-			if _survives(target, time, start, turn_step, side):
-				return true
-	return false
-
-
-func _survives(target: Vector2i, time: float, start: float, turn_step: int, side: int) -> bool:
-	var step := cube.step_time()
-	var c := cube.roll_target()
-	var dir := cube.heading
-	var t := start
-	var i := 0
-	while t < time + DODGE_MARGIN:
-		if i == turn_step:
-			var next := RollingCube.turned(dir, side)
-			if t < DODGE_REACT or not level.is_walkable(c + next):
-				return false
-			dir = next
-		if not level.is_walkable(c + dir) and not level.is_void(c + dir):
-			dir = -dir
-		if level.is_walkable(c + dir):
-			var from := c
-			c += dir
-			if level.has_hole(c):
-				return false
-			# Está en las dos casillas mientras vuelca.
-			if (c == target or from == target) and t < time + DODGE_MARGIN and t + step > time:
-				return false
-		elif level.is_void(c + dir):
-			return false
-		t += step
-		i += 1
-	return true
-
-
 func _move_to(at: Vector2) -> void:
 	if _trail.is_empty() or _trail[0].distance_to(at) > 0.08:
 		_trail.push_front(at)
@@ -379,11 +334,6 @@ func _move_to(at: Vector2) -> void:
 	cell = Vector2i(at.round())
 	_from = cell
 	_to = cell
-
-
-func cube_position() -> Vector2:
-	var anchor := level.to_local(cube.get_trail_anchor())
-	return Vector2(anchor.x, anchor.z) / Level.CELL_SIZE
 
 
 # --- Aspecto -----------------------------------------------------------------

@@ -584,7 +584,7 @@ func _lunge_plan() -> Dictionary:
 		var next := c + dir
 		if next == cell or not level.is_walkable(next):
 			return {}
-		if t >= react and (next - cell).length_squared() == 1 and _passable(next) and _can_dodge(c, dir):
+		if t >= react and (next - cell).length_squared() == 1 and _passable(next) and _has_side_exit(c, dir):
 			return {"cell": next, "warn": t + step * LUNGE_LANDING - LUNGE_TIME}
 		c = next
 		t += step
@@ -592,7 +592,7 @@ func _lunge_plan() -> Dictionary:
 
 
 ## En `c`, el cubo puede girar hacia algún lado que no sea el del jefe.
-func _can_dodge(c: Vector2i, dir: Vector2i) -> bool:
+func _has_side_exit(c: Vector2i, dir: Vector2i) -> bool:
 	var side := Vector2i(dir.y, dir.x)
 	for q: Vector2i in [c + side, c - side]:
 		if q != cell and level.is_walkable(q):
