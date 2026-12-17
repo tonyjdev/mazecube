@@ -1,8 +1,8 @@
 # Jefes — Cómo continuar
 
-Punto de partida para una sesión nueva. Actualizado el 2026-12-17. **Hay tres jefes
-hechos y aprobados por el usuario, cada uno con su nivel:** El Embestidor (34), El Yeti (60) y El Gusano de arena (75,
-[`jefe_gusano.md`](jefe_gusano.md)). El Guardián de cristal y los espejos sin
+Punto de partida para una sesión nueva. Actualizado el 2026-12-17. **Hay cuatro jefes,
+cada uno con su nivel:** El Embestidor (34), El Yeti (60) y El Gusano de arena (75, [`jefe_gusano.md`](jefe_gusano.md)), y La
+Hidra (100, [`jefe_hidra.md`](jefe_hidra.md)), todos aprobados. El Guardián de cristal y los espejos sin
 jefe ([`espejos.md`](espejos.md)) están aparcados.
 Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestidor.md`](jefe_embestidor.md) y
 [`jefe_yeti.md`](jefe_yeti.md).
@@ -18,11 +18,12 @@ Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestido
 
 ## 2. Lo siguiente
 
-La planta carnívora, un enemigo normal ([`planta_carnivora.md`](planta_carnivora.md)), y después, con la misma mecánica, el
-jefe de la zona IV, La Hidra ([`jefe_hidra.md`](jefe_hidra.md)). Otra idea, por si hiciera falta: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
+El jefe final. La planta carnívora ya está repartida por las zonas I y II ([`planta_carnivora.md`](planta_carnivora.md)).
+Ideas que no se han usado: **El Devorador** (se come el suelo; al usuario le gustó), **La Masa corrompida** (rebota como el cubo y
+se parte en trozos), **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
 tiene sombra) y al que se golpea por la espalda entrando por el portal emparejado.
 
-Para las que faltan: **Tu Sombra** (zona IV, 100), un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
+Otras: **Tu Sombra**, un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
 Núcleo** (zona V, 115), en tres fases: apagar escudos, empujarle bombas y huir.
 
 **No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos

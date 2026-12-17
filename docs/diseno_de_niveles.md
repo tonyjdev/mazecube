@@ -74,6 +74,7 @@ apartado 4.
 | `i j k m n` | Patrulleros | Necesitan **ruta** (ver 4). La ruta solo pasa por casillas libres, no toca `A`, `B` ni pinchos y tiene al menos 3 salidas (una lateral) |
 | `T` | Torreta | Deambula y dispara un láser corto si ve al cubo en su fila o columna a ≤ 4 casillas |
 | `P` | Plantador | Agrieta el suelo a su paso (pozo durante 6 s) |
+| `V` | Planta carnívora | No se mueve: es un **muro** que muerde con aviso a 3 casillas o menos. Solo muerde donde se puede esquivar con un giro: ponla en salas o cruces, junto al recorrido y sin cortar el paso |
 | `^` | Pinchos | Salen cada 3-8 s durante 1 s. Los enemigos no los pisan |
 | `L` | Cañón láser (es un muro) | **Exactamente una casilla libre al lado**: dispara hacia ella en línea recta |
 | `M` | Cañón de bombas (es un muro) | Alcance 10 casillas en cualquier dirección (configurable, ver 4). Necesita alguna casilla libre a su alcance |
@@ -108,8 +109,8 @@ de destruirlo.
 - Cada mecanismo que pongas debería ser **imprescindible** (si quitas el botón, la llave o el
   teletransporte, el nivel no se puede resolver) o un **atajo claro**.
 - Deja **fondos de saco** fuera del recorrido óptimo: ahí van el cubito dorado y los cofres.
-- Presentación de amenazas en la progresión actual: pinchos en el 19, torretas en el 22, láseres en
-  el 25, plantadores en el 28, bombas en el 38. No uses en un nivel temprano algo que el jugador
+- Presentación de amenazas en la progresión actual: pinchos en el 19, plantas carnívoras en el
+  21, torretas en el 22, láseres en el 25, plantadores en el 28, bombas en el 38. No uses en un nivel temprano algo que el jugador
   aún no conoce.
 - En los niveles 10, 20, 30… hace falta un muro `#` contra el que el cubo pueda chocar de frente al
   fondo de un callejón (ahí se pone la tienda).

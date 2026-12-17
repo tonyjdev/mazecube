@@ -14,6 +14,8 @@
 #                                               PLAN=1: se anticipa a la cola)
 #   run.sh worm_dodge [DAMAGE] [REACT]          Gusano: si el salto da sin girar y si se puede esquivar
 #   run.sh plants [REACT] [SECS] [SEED] [ERR]   plantas carnívoras (BLIND=1: sin esquivar; HUNT=1: a por las cabezas)
+#   run.sh level N [REACT] [SECS] [SEED]        plantas del nivel N, SECS segundos junto a cada una (BLIND=1);
+#                                               guarda progreso: copiar antes progress.cfg
 #   run.sh hydra [REACT] [SECS] [SEED] [ERR]    La Hidra (también con DAMAGE=4; BLIND=1: sin esquivar)
 # Con LEVEL=1 delante, fight, yeti, worm y hydra juegan en su nivel (34, 60, 75 y 100): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
@@ -30,7 +32,8 @@ worm) vars=(--env=PLAN="$PLAN" --env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" 
 worm_dodge) vars=(--env=MODE=dodge --env=DAMAGE="${2:-0}" --env=REACT="${3:-0.35}"); set -- worm ;;
 plants) vars=(--env=ARENA=plantas --env=BLIND="$BLIND" --env=HUNT="$HUNT" --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
 hydra) vars=(--env=ARENA=hidra --env=BLIND="$BLIND" --env=HUNT=1 --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
-*) sed -n '2,19p' "$0"; exit 1 ;;
+level) LEVEL="$2"; vars=(--env=ARENA=nivel --env=BLIND="$BLIND" --env=REACT="${3:-0.45}" --env=SECS="${4:-40}" --env=SEED="${5:-1}" --env=ERR=0 --env=DAMAGE=0); set -- biters ;;
+*) sed -n '2,21p' "$0"; exit 1 ;;
 esac
 timeout 600 flatpak run "${vars[@]}" --env=TR="$TR" --env=LEVEL="$LEVEL" org.godotengine.Godot --headless --fixed-fps 60 \
 	--path . "res://tools/boss_sim/$1.tscn" 2>&1 | grep -E 'RES|^TR|SCRIPT ERROR|Parse Error|   at: .*\.gd'

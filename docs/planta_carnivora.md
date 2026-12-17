@@ -1,7 +1,7 @@
 # La planta carnívora — Enemigo de las zonas I y II
 
-> **Estado** (2026-12-17): hecha en su sala de pruebas (`plantas`, **F7**). **Aprobada** («me gusta»). Falta
-> repartirla por los niveles. Pidió que no fuera un jefe, sino un enemigo más, fijo en una zona del mapa. El jefe de la
+> **Estado** (2026-12-17): hecha en su sala de pruebas (`plantas`, **F7**). **Aprobada** («me gusta») y
+> repartida por 12 niveles, también aprobados. Pidió que no fuera un jefe, sino un enemigo más, fijo en una zona del mapa. El jefe de la
 > zona IV usa la misma mecánica: [`jefe_hidra.md`](jefe_hidra.md).
 
 ## Reglas (`CarnivorousPlant`, símbolo `V`)
@@ -24,8 +24,29 @@ La puntería y la comprobación de la esquiva están en `Enemy`, compartidas con
 `tools/boss_sim/run.sh plants [REACT] [SECS] [SEED]`: un jugador automático da vueltas por la sala. `malos` debe ser 0. Con
 `BLIND=1` no esquiva (todos los mordiscos le dan) y con `HUNT=1` va a por las cabezas.
 
-## Lo siguiente
+`tools/boss_sim/run.sh level N [REACT] [SECS] [SEED]` prueba las plantas del nivel `N`, SECS segundos junto a cada una y sin los
+demás peligros. El 2026-12-17, con 0,45 s de reacción y 60 s por planta: todas muerden, `malos` 0 y una sola muerte por mordisco en los
+12 niveles (`justos` 2). Las muertes `?` son caídas al vacío del jugador automático.
 
-1. Presentarla en un nivel y repartirla por las zonas I y II: `tools/balance_threats.py` (coste, nivel en el que sale y máximo
-   por nivel) y `python3 tools/level_solver.py validate`. Ya la conoce el resolvedor: cuenta como un muro.
-2. Enciclopedia (es/en, con dibujo), consejo, especificación y guía de diseño de niveles.
+## En los niveles
+
+`tools/place_plants.py` las coloca: dos o tres por nivel, en lugar de otra amenaza, para que el peligro se quede parecido. No
+cambian los giros ni el cubito dorado. Va aparte de `balance_threats.py` porque repartirlo todo de nuevo cambiaría casi todos los
+niveles desde el 36. Si se ejecuta ese, hay que ejecutar después este.
+
+| Nivel | Plantas | En lugar de |
+|---|---|---|
+| 21 Los aposentos (se presenta) | 3 | 1 perseguidor |
+| 27 La ronda | 3 | los pinchos |
+| 30 El gran laberinto | 3 | los plantadores |
+| 37 El salto | 2 | 1 torreta |
+| 39 El cerezo | 2 | 1 perseguidor |
+| 41 Ruinas en el aire | 2 | 1 torreta |
+| 43 El valle perdido | 3 | 1 plantador |
+| 44 Matorrales | 3 | los láseres |
+| 45 El templo del bosque | 3 | los láseres |
+| 46 Hierba seca | 3 | 1 torreta |
+| 48 Desfiladero | 3 | las torretas |
+| 51 Granito | 3 | los plantadores |
+
+En la nieve (desde el 53) no hay.

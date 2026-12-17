@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador de los niveles 69-115 (menos el 75, de jefe) de Maze Cube (zonas III, IV y V).
+"""Generador de los niveles 69-115 (menos el 75 y el 100, de jefe) de Maze Cube (zonas III, IV y V).
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -212,6 +212,8 @@ SIZE_FIXES = {
 }
 for _n, _fix in SIZE_FIXES.items():
     SPECS[_n].update(_fix)
+# El 100 es de jefe, hecho a mano (sigue en _Z4 para no cambiar a los demás).
+del SPECS[100]
 
 
 # --- Utilidades ---------------------------------------------------------------
@@ -725,7 +727,7 @@ def main():
     max_valid = int(sys.argv[4]) if len(sys.argv) > 4 else 30
     only = [int(n) for n in sys.argv[5].split(",")] if len(sys.argv) > 5 else None
     jobs = [(n, attempts, max_valid) for n in range(first, last + 1)
-            if n in SPECS and (only is None or n in only)]  # El 75, de jefe, a mano.
+            if n in SPECS and (only is None or n in only)]  # Los de jefe, a mano.
     with multiprocessing.Pool() as pool:
         results = sorted(pool.imap_unordered(make_level, jobs))
     for _, summary, text in results:

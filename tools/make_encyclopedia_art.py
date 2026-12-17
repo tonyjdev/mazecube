@@ -755,6 +755,125 @@ def draw_worm(b):
     b.burst((s[0] + 44, s[1] - 16), 6, 22, 8, "yellow", 3.5)
 
 
+def plant_head(b, at, size, gape, angle):
+    """Cabeza de la planta de perfil: dos mandíbulas redondas con dientes."""
+    back = (at[0] - math.cos(math.radians(angle)) * size * 0.5, at[1] - math.sin(math.radians(angle)) * size * 0.5)
+    for side in (-1, 1):
+        turn = math.radians(angle + side * gape)
+        ux, uy = math.cos(turn), math.sin(turn)
+        vx, vy = -uy * side, ux * side
+
+        def p(a, c):
+            return (back[0] + (ux * a + vx * c) * size, back[1] + (uy * a + vy * c) * size)
+        pts = [p(0, 0.03), p(1.1, 0.03), p(0.98, 0.3), p(0.6, 0.5), p(0.2, 0.4)]
+        b.smear(b.poly_mask(pts), "pink", 0.4, 3)
+        b.hatch(b.poly_mask(pts), "pink", 8, angle + 40, 2, 0.5)
+        b.poly(pts, "pink", 4.5)
+        for k in range(3):
+            a = 0.45 + k * 0.25
+            b.line([p(a - 0.08, 0.03), p(a, -0.16), p(a + 0.08, 0.03)], "white", 3)
+
+
+def plant_bulb(b, at):
+    x, y = at
+    for dx, dy in ((-62, -4), (62, -4), (-40, 20), (40, 20)):
+        b.poly([(x, y), (x + dx * 0.6 - dy * 0.2, y + dy - 12), (x + dx, y + dy), (x + dx * 0.5, y + dy + 8)],
+               "green", 3.5)
+    pot = [(x - 22, y - 34), (x + 22, y - 34), (x + 36, y + 8), (x - 36, y + 8)]
+    b.smear(b.poly_mask(pot), "purple", 0.4, 3)
+    b.poly(pot, "purple", 4)
+
+
+def draw_plant(b):
+    iso = Iso(b, 345, 170, 66)
+    iso.tiles([(x, y) for x in range(-1, 4) for y in range(-1, 4)], "grey", 2.2, alpha=0.5)
+    # Brotes: hasta dónde llega.
+    for x in range(-1, 4):
+        for y in range(-1, 4):
+            if (x, y) != (0, 1) and (x - 0) ** 2 + (y - 1) ** 2 <= 10:
+                q = iso.p(x + 0.18, y + 0.18)
+                b.line([(q[0] - 5, q[1] + 3), (q[0], q[1] - 11), (q[0] + 5, q[1] + 3)], "pink", 2.6)
+    quad = [iso.p(2.06, 1.06), iso.p(2.94, 1.06), iso.p(2.94, 1.94), iso.p(2.06, 1.94)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+    # Ataca la casilla roja.
+    bulb = iso.p(0.5, 1.5)
+    plant_bulb(b, bulb)
+    b.line(b.curve((bulb[0], bulb[1] - 34), (bulb[0] - 60, bulb[1] - 90), (bulb[0] + 6, bulb[1] - 128)), "green", 10)
+    plant_head(b, (bulb[0] + 46, bulb[1] - 118), 104, 24, 35)
+    land = iso.p(2.5, 1.5)
+    b.dashed([(bulb[0] + 112, bulb[1] - 52), (land[0] - 2, land[1] - 22)], "white", 3.5, 12, 9, arrow=True)
+    # Clavada: el momento de chocar con ella.
+    plant_bulb(b, (90, 520))
+    b.line(b.curve((90, 486), (110, 400), (190, 450)), "green", 10)
+    plant_head(b, (208, 492), 92, 5, 68)
+    cube_front(b, (372, 530), 50)
+    b.arrow([(334, 506), (262, 506)], "yellow", 5)
+    b.burst((246, 502), 6, 24, 8, "yellow", 3.5)
+
+
+def hydra_head(b, at, size, color, gape, angle):
+    """Cabeza de La Hidra de perfil: dos mitades de cubo que se abren."""
+    # Las dos mitades giran por detrás, en la bisagra.
+    at = (at[0] - math.cos(math.radians(angle)) * size * 0.5, at[1] - math.sin(math.radians(angle)) * size * 0.5)
+    for side in (-1, 1):
+        turn = math.radians(angle + side * gape)
+        ux, uy = math.cos(turn), math.sin(turn)
+        vx, vy = -uy * side, ux * side
+        pts = [(at[0] + ux * a * size + vx * c * size, at[1] + uy * a * size + vy * c * size)
+               for a, c in ((0.0, 0.04), (1.1, 0.04), (1.1, 0.46), (0.0, 0.46))]
+        b.smear(b.poly_mask(pts), "grey", 0.4, 3)
+        b.hatch(b.poly_mask(pts), "grey", 7, angle + 45, 2, 0.6)
+        b.poly(pts, "white", 4.5)
+        b.line([pts[0], pts[1]], color, 6)
+        for k in range(3):
+            a = 0.6 + k * 0.2
+            base = [(at[0] + ux * q * size + vx * 0.04 * size, at[1] + uy * q * size + vy * 0.04 * size)
+                    for q in (a - 0.07, a + 0.07)]
+            tip = (at[0] + ux * a * size - vx * 0.14 * size, at[1] + uy * a * size - vy * 0.14 * size)
+            b.line([base[0], tip, base[1]], "white", 2.6)
+
+
+def hydra_arm(b, path, color, size=11):
+    for k, (x, y) in enumerate(path):
+        c = color if k % 3 == 1 else "white"
+        b.poly([(x - size, y - size), (x + size, y - size), (x + size, y + size), (x - size, y + size)], c, 3)
+
+
+def draw_hydra(b):
+    iso = Iso(b, 345, 190, 62)
+    iso.tiles([(x, y) for x in range(-2, 4) for y in range(-1, 4)], "grey", 2.2, alpha=0.5)
+    # El núcleo abierto, con sus bloques separados y los cables.
+    c = iso.p(0.5, 1.5, 0.75)
+    for end in ((-2, 1.5), (0.5, -1)):
+        b.line([iso.p(0.5, 1.5), iso.p(*end)], "cyan", 4)
+    glow = [(c[0] - 24, c[1] - 24), (c[0] + 24, c[1] - 24), (c[0] + 24, c[1] + 24), (c[0] - 24, c[1] + 24)]
+    b.smear(b.poly_mask(glow), "yellow", 0.6, 4)
+    b.poly(glow, "yellow", 5)
+    for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        x, y = c[0] + dx * 52, c[1] + dy * 46
+        block = [(x - 17, y - 17), (x + 17, y - 17), (x + 17, y + 17), (x - 17, y + 17)]
+        b.hatch(b.poly_mask(block), "purple", 6, 40, 2, 0.7)
+        b.poly(block, "purple", 4)
+    # Cabeza en reposo, arriba a la izquierda.
+    hydra_arm(b, b.curve((105, 190), (90, 150), (112, 110))[::6], "cyan")
+    hydra_head(b, (135, 84), 72, "cyan", 8, 20)
+    # Cabeza que ataca la casilla roja.
+    quad = [iso.p(2.06, 1.06), iso.p(2.94, 1.06), iso.p(2.94, 1.94), iso.p(2.06, 1.94)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+    land = iso.p(2.5, 1.5)
+    hydra_arm(b, b.curve((640, 190), (665, 110), (600, 70))[::5], "red")
+    hydra_head(b, (560, 92), 92, "red", 24, 125)
+    b.dashed([(530, 160), (land[0] + 8, land[1] - 16)], "white", 3.5, 12, 9, arrow=True)
+    # Cabeza clavada: el momento de chocar con ella.
+    hydra_arm(b, b.curve((60, 470), (90, 405), (170, 450))[::5], "yellow")
+    hydra_head(b, (190, 500), 84, "yellow", 5, 72)
+    cube_front(b, (345, 548), 52)
+    b.arrow([(306, 520), (240, 520)], "yellow", 5)
+    b.burst((226, 516), 6, 24, 8, "yellow", 3.5)
+
+
 def draw_turn(b):
     iso = Iso(b, 360, 150, 70)
     cells = [(0, y) for y in range(-1, 3)] + [(x, 2) for x in range(1, 4)] + [(-1, 2), (-2, 2)]
@@ -1310,8 +1429,8 @@ def draw_mortar(b):
 
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
-    "turret": draw_turret, "planter": draw_planter, "charger": draw_charger, "yeti": draw_yeti,
-    "worm": draw_worm,
+    "turret": draw_turret, "planter": draw_planter, "plant": draw_plant, "charger": draw_charger, "yeti": draw_yeti,
+    "worm": draw_worm, "hydra": draw_hydra,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,
