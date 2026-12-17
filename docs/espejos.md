@@ -36,7 +36,7 @@ volver a poner el primero (se enciende el receptor) y salir. Tres choques, 11 gi
 ## Si le gusta
 
 1. Niveles: presentarlos en «Cuevas de cristal», complicarlos en «El eco» y «Galerías brillantes», y acabar en el 75,
-   «El corazón de cristal», con un corazón apagado que se enciende llevándole la luz desde varios lados.
+   «El corazón de cristal», con un corazón apagado que se enciende llevándole la luz desde varios lados (el 75 es ahora del Gusano de arena: haría falta otro sitio).
 2. Llevar `E`, `X`, `S` y `Z` a `tools/level_solver.py` y a las herramientas que colocan tiendas, cofres y peligros.
 3. Mapa de la pausa (ahora los espejos, emisores y receptores salen como muros), enciclopedia (es/en), consejo y
    especificación.

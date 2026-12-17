@@ -42,6 +42,9 @@ const MESSAGES := {
 		"ENC_YETI_NAME": "El Yeti",
 		"ENC_YETI_DESC": "Un jefe blanco y peludo que corre por la repisa de hielo que rodea su plaza y te lanza bolas de nieve. La sombra roja marca dónde van a caer. Cada una deja un bloque de hielo: choca de frente con él y saldrá deslizándose. Si llega a la repisa justo donde está el Yeti, lo derribas. Aguanta seis golpes.",
 		"ENC_YETI_FACTS": "Apunta a donde estarás si no giras: gira una vez y fallará.\nTras cada tanda se queda jadeando, en línea con el último bloque: es tu momento.\nAl golpear un bloque rebotas: cuidado con el vacío que tienes detrás.\nCuanto más daño lleva, más repisas usa, y empieza a lanzar bolones que ocupan nueve casillas.",
+		"ENC_WORM_NAME": "El Gusano de arena",
+		"ENC_WORM_DESC": "Un jefe enorme que nada bajo el suelo: solo verás un bulto dando vueltas a tu alrededor. Cuando tiembla, va a saltar a la casilla que se pone roja. Si lo esquivas, se clava de cabeza y deja la cola fuera: choca de frente con ella para quitarle un anillo. Aguanta siete golpes.",
+		"ENC_WORM_FACTS": "Apunta a donde estarás si no giras: gira una vez y fallará.\nSolo hace daño al caer. El bulto y el resto del cuerpo no te harán nada.\nCon el daño salta varias veces seguidas y solo se clava en la última.\nDonde cae, el suelo se hunde un rato.\nCada vez esconde antes la cola: ve hacia la casilla roja desde que aparece.",
 
 		"ENC_TURN_NAME": "Girar",
 		"ENC_TURN_DESC": "El cubo avanza solo, volcando de casilla en casilla. Toca la mitad izquierda o derecha de la pantalla para que gire hacia ese lado al llegar a la siguiente casilla.",
@@ -145,6 +148,9 @@ const MESSAGES := {
 		"ENC_YETI_NAME": "The Yeti",
 		"ENC_YETI_DESC": "A white, furry boss that runs along the ice ledge around its arena and throws snowballs at you. The red shadow shows where they will land. Each one leaves an ice block: hit it head-on and it slides away. If it reaches the ledge right where the Yeti stands, you knock it down. It takes six hits.",
 		"ENC_YETI_FACTS": "It aims at where you will be if you do not turn: turn once and it misses.\nAfter each volley it stops to pant, in line with the last block: that is your chance.\nYou bounce back when you hit a block: mind the void behind you.\nThe more damage it takes, the more ledges it uses, and it starts throwing giant snowballs that cover nine tiles.",
+		"ENC_WORM_NAME": "The Sandworm",
+		"ENC_WORM_DESC": "A huge boss that swims under the floor: all you see is a mound circling around you. When it shakes, it is about to leap at the tile that turns red. Dodge it and it gets stuck head first with its tail sticking out: bump into the tail head-on to knock off a ring. It takes seven hits.",
+		"ENC_WORM_FACTS": "It aims at where you will be if you do not turn: turn once and it misses.\nIt only hurts when it lands. The mound and the rest of its body are harmless.\nAs it takes damage it leaps several times in a row and only gets stuck on the last one.\nThe floor caves in for a while where it lands.\nIt hides its tail sooner each time: head for the red tile as soon as it appears.",
 
 		"ENC_TURN_NAME": "Turn",
 		"ENC_TURN_DESC": "The cube moves on its own, rolling from tile to tile. Tap the left or right half of the screen to make it turn that way when it reaches the next tile.",

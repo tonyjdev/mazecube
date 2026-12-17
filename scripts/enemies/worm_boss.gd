@@ -25,6 +25,8 @@ extends Boss
 ## - Golpeado, la cola se queda floja DOWN_TIME segundos, con pajaritos, y se
 ##   entierra.
 ## - Un pisotón cerca del bulto le corta el aviso.
+## - Desde que despierta salen perseguidores (ver BossWaves). Si cae encima de
+##   uno, lo aplasta.
 ## - Al morir el cubo, se entierra, vuelve a su casilla y se duerme, con las
 ##   vidas que le quedaran.
 
@@ -62,6 +64,12 @@ const PHASES: Array[Dictionary] = [
 	{"damage": 5, "warn": 1.15, "stuck": 2.3, "rest": 0.9, "jumps": 3, "holes": 4},
 	{"damage": 6, "warn": 1.15, "stuck": 2.0, "rest": 0.8, "jumps": 3, "holes": 4},
 ]
+## Perseguidores por oleada según los golpes recibidos (ver BossWaves): al
+## final, con tres saltos seguidos, menos.
+const WAVE_SIZES: Array[int] = [1, 1, 2, 2, 3, 2, 2]
+## Descanso entre oleadas. Corto, porque cada golpe corta la oleada y se le
+## golpea cada pocos segundos: con el de los demás jefes casi no salían.
+const WAVE_REST := Vector2(1.5, 3.0)
 ## Pausa entre los saltos de una tanda y distancia mínima a la que los da.
 const CHAIN_GAP := 0.15
 const CHAIN_DISTANCE := 1.5
@@ -147,8 +155,17 @@ func phases() -> Array[Dictionary]:
 	return PHASES
 
 
+func wave_sizes() -> Array[int]:
+	return WAVE_SIZES
+
+
+func wave_rest() -> Vector2:
+	return WAVE_REST
+
+
+## También con la cola fuera: si no, apenas habría tiempo para oleadas.
 func is_fighting() -> bool:
-	return state != State.SLEEP and state != State.DOWN and not _go_home and _sees_cube()
+	return state != State.SLEEP and not _go_home and _sees_cube()
 
 
 ## Enterrado no ocupa ninguna casilla.
@@ -173,7 +190,7 @@ func take_hit() -> void:
 		return
 	_burst_ring()
 	if _lose_life():
-		Sfx.play("yeti_hurt", 0.05, 0.0, 0.8)
+		Sfx.play("worm_hurt", 0.05)
 		Sfx.play("birds", 0.0, -6.0)
 		_enter(State.DOWN, DOWN_TIME)
 
@@ -181,7 +198,7 @@ func take_hit() -> void:
 ## Pisotón del cubo en `center`, aunque el bulto no ocupe ninguna casilla.
 func stomped_near(center: Vector2i, radius: int) -> void:
 	if state == State.WARN and maxf(absf(_at.x - center.x), absf(_at.y - center.y)) <= radius + 0.5:
-		Sfx.play("yeti_hurt", 0.05, -6.0, 1.0)
+		Sfx.play("worm_hurt", 0.05, -5.0, 1.2)
 		_prowl()
 
 
@@ -209,14 +226,14 @@ func _process(delta: float) -> void:
 			if not _sees_cube():
 				_state_left = WAKE_TIME
 			elif _state_left <= 0.0:
-				Sfx.play("charger_roar", 0.0, 0.0, 0.75)
+				Sfx.play("worm_roar")
 				_prowl()
 		State.PROWL:
 			_swim(delta)
 		State.WARN:
 			if _state_left <= LEAP_TIME:
 				_leap_from = _at
-				Sfx.play("break", 0.05, -2.0, 0.7)
+				Sfx.play("worm_leap", 0.05)
 				_enter(State.LEAP, _state_left)
 		State.LEAP:
 			if _state_left <= 0.0:
@@ -289,20 +306,21 @@ func _swim(delta: float) -> void:
 	_target = aim["cell"]
 	_leap_from = _at
 	_arc = _arc_length()
-	Sfx.play("charger_growl", 0.05, 0.0, 0.7)
+	Sfx.play("worm_rumble", 0.05)
 	_enter(State.WARN, aim["time"])
 
 
 func _land() -> void:
 	_move_to(Vector2(_target))
-	Sfx.play("stomp", 0.05, 0.0, 0.8)
+	Sfx.play("worm_land", 0.05)
 	level.boss_crashed.emit(_target)
+	waves.crush(Vector2(_target), HIT_DISTANCE)
 	_enter(State.DIVE, DIVE_TIME)
 
 
 ## Se ha ido de donde cayó: el suelo se agrieta, si cabe otro hoyo.
 func _crack_landing() -> void:
-	if _go_home or level.holes_of(self) >= phase()["holes"]:
+	if _go_home or waves.is_front(_target) or level.holes_of(self) >= phase()["holes"]:
 		return
 	for hole: Vector2i in level.hole_cells():
 		if maxi(absi(hole.x - _target.x), absi(hole.y - _target.y)) < HOLE_SPACING:

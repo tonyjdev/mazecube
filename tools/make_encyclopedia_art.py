@@ -690,6 +690,71 @@ def draw_yeti(b):
     b.burst(iso.p(1.5, 2.3, 0.45), 8, 28, 8, "yellow", 3.5)
 
 
+def draw_worm(b):
+    iso = Iso(b, 300, 215, 66)
+    cells = [(x, y) for x in range(-2, 6) for y in range(-1, 3)]
+    iso.tiles(cells, "grey", 2.2, alpha=0.5)
+    # La casilla a la que salta.
+    land = iso.p(3.5, 1.5)
+    quad = [iso.p(3.06, 1.06), iso.p(3.94, 1.06), iso.p(3.94, 1.94), iso.p(3.06, 1.94)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+    # El Gusano en pleno salto: anillos a lo largo del arco, de la cola a la
+    # cabeza, y el montón de arena del que ha salido.
+    start = iso.p(-0.5, 0.8)
+    for k in range(9):
+        t = math.radians(k * 40)
+        b.circle((start[0] + math.cos(t) * 46, start[1] + math.sin(t) * 22), 15, 10, "yellow", 3)
+    end = (start[0] + 240, start[1] - 30)
+    path = []
+    for k in range(201):
+        t = k / 200
+        path.append((start[0] + (end[0] - start[0]) * t, start[1] - 14 + (end[1] - start[1]) * t - 4 * 150 * t * (1 - t)))
+    # Anillos a la misma distancia unos de otros.
+    marks = [0.0]
+    for k in range(1, len(path)):
+        marks.append(marks[-1] + math.dist(path[k - 1], path[k]))
+    n = 9
+    for k in range(n):
+        want = marks[-1] * (0.02 + 0.84 * k / (n - 1))
+        at = path[next(i for i, m in enumerate(marks) if m >= want)]
+        r = 18 + 20 * min(k / 4.0, 1.0)
+        color = "red" if k % 2 == 0 else "orange"
+        b.smear(b.circle_mask(at, r), color, 0.3, 3)
+        b.circle(at, r, color=color, width=4)
+    head = path[-1]
+    b.smear(b.circle_mask(head, 52), "red", 0.35, 4)
+    b.circle(head, 52, color="red", width=5.5)
+    mouth = (head[0] + 16, head[1] + 14)
+    b.hatch(b.circle_mask(mouth, 33), "red", 5, 35, 2.6, 0.9)
+    b.circle(mouth, 33, color="orange", width=5)
+    for k in range(8):
+        t = math.radians(k * 45 + 20)
+        out = (mouth[0] + math.cos(t) * 31, mouth[1] + math.sin(t) * 31)
+        tip = (mouth[0] + math.cos(t) * 16, mouth[1] + math.sin(t) * 16)
+        side = (-math.sin(t) * 6, math.cos(t) * 6)
+        b.line([(out[0] + side[0], out[1] + side[1]), tip, (out[0] - side[0], out[1] - side[1])], "white", 3)
+    eyes(b, (head[0] + 2, head[1] - 40), 17, 11, (0.4, 0.8), True)
+    b.dashed(b.curve((head[0] + 50, head[1] + 36), (land[0] - 4, land[1] - 70), (land[0], land[1] - 14)), "white", 3.5,
+             12, 9, arrow=True)
+    # El cubo se aparta.
+    cube_front(b, iso.p(5.6, 1.6, 0), 54)
+    b.arrow([iso.p(4.0, 1.5, 0.1), iso.p(4.9, 1.5, 0.1)], "yellow", 5)
+    # Clavado, con la cola fuera: el momento de golpearla.
+    s = (170, 520)
+    for k in range(9):
+        t = math.radians(k * 40)
+        b.circle((s[0] + math.cos(t) * 40, s[1] + 12 + math.sin(t) * 16), 13, 8, "yellow", 3)
+    for k, (dx, dy, r) in enumerate(((0, -8, 34), (4, -46, 28), (14, -78, 21))):
+        color = "orange" if k % 2 == 0 else "red"
+        b.smear(b.circle_mask((s[0] + dx, s[1] + dy), r), color, 0.3, 3)
+        b.circle((s[0] + dx, s[1] + dy), r, color=color, width=4)
+    b.line([(s[0] + 10, s[1] - 98), (s[0] + 32, s[1] - 130), (s[0] + 28, s[1] - 92)], "purple", 4)
+    cube_front(b, (s[0] + 150, s[1] + 14), 50)
+    b.arrow([(s[0] + 112, s[1] - 14), (s[0] + 56, s[1] - 14)], "yellow", 5)
+    b.burst((s[0] + 44, s[1] - 16), 6, 22, 8, "yellow", 3.5)
+
+
 def draw_turn(b):
     iso = Iso(b, 360, 150, 70)
     cells = [(0, y) for y in range(-1, 3)] + [(x, 2) for x in range(1, 4)] + [(-1, 2), (-2, 2)]
@@ -1246,6 +1311,7 @@ def draw_mortar(b):
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
     "turret": draw_turret, "planter": draw_planter, "charger": draw_charger, "yeti": draw_yeti,
+    "worm": draw_worm,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,

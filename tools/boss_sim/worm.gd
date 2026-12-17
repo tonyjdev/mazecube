@@ -7,9 +7,13 @@ extends Node
 ## Sin MODE: un jugador automático que solo gira. REACT (segundos que tarda en
 ##   ver cada aviso y cada cola), SECS, SEED, ERR (probabilidad de no atender
 ##   en cada casilla), PLAN=1 (va a por la cola desde el aviso, sin esperar a
-##   verla; si no, hasta que está fuera solo esquiva), DAMAGE (golpes ya dados) y SHOTS=1 (capturas en
+##   verla; si no, hasta que está fuera solo esquiva), DAMAGE (golpes ya dados), LEVEL=1 (en el nivel 75 en
+##   lugar de la arena: guarda progreso, hay que hacer antes una copia de
+##   progress.cfg) y SHOTS=1 (capturas en
 ##   .godot/shots; necesita ventana).
-## victorias = [segundos, muertes, giros]; malos debe ser 0.
+## victorias = [segundos, muertes, giros]; salen = perseguidores que han salido
+## según los golpes recibidos; con_perseguidores = parte del combate con alguno
+## persiguiendo; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
 var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE"))
@@ -18,18 +22,20 @@ var ahead_plan := OS.get_environment("PLAN") != ""
 var shots := OS.get_environment("SHOTS") != ""
 var g; var boss; var t := 0.0; var t0 := 0.0; var last := -1; var since := 0.0; var deaths := 0; var won := false; var fell := false
 var warn_at := 0.0; var land_at := 0.0; var decided := []; var skip := false; var next_plan := 0.0; var seen := {}; var calm := 0.0
-var st := {"saltos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "metas": 0, "malos": 0, "max_espera": 0.0, "max_hoyos": 0, "tandas": 0, "colas_falladas": 0}
+var st := {"saltos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "metas": 0, "malos": 0, "max_espera": 0.0, "max_hoyos": 0, "tandas": 0, "colas_falladas": 0, "salen": {}}
+var known := {}; var chased := 0.0; var fight_time := 0.0
 var cases := []; var ci := 0; var ti := 0; var ct := 0.0; var died := false; var asked := -1; var base := 0
 var res := {"casos": 0, "sin_girar_no_da": [], "sin_salida": []}; var saved := 0
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
+	GameState.current_level = 74
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
-	g._load_boss_arena("gusano")
+	if OS.get_environment("LEVEL") == "": g._load_boss_arena("gusano")
 	g.cube.fell.connect(func(_c): fell = true)
 	g.cube.died.connect(func(_c):
 		died = true; deaths += 1
-		var k = "HOYO" if fell else ("SALTO" if boss and boss.state == WormBoss.State.DIVE else "OTRA")
+		var k = "HOYO" if fell else ("SALTO" if boss and boss.state == WormBoss.State.DIVE else "PERSEGUIDOR")
 		st.muertes[k] = st.muertes.get(k, 0) + 1; fell = false)
 	g.level.boss_hit.connect(func(l):
 		st.golpes += 1; st.t_golpe.append(snappedf(t - since, 0.1))
@@ -39,6 +45,7 @@ func _ready():
 		st.metas += 1
 		await get_tree().create_timer(4).timeout
 		won = false; t0 = t; deaths = 0; last = -1; g._restart())
+	g.cube.appeared.connect(func(): shot("INICIO", 0.6))
 	if dodge:
 		for x in range(4, 17):
 			for y in range(1, 10):
@@ -88,10 +95,20 @@ func _process(d):
 			if not boss.in_territory(h): malo("hoyo en %s" % h)
 			for h2 in holes:
 				if h != h2 and maxi(absi(h.x - h2.x), absi(h.y - h2.y)) < 2: malo("hoyos juntos %s %s" % [h, h2])
+		var m = boss.waves.minions.size(); st.max_perseguidores = maxi(st.get("max_perseguidores", 0), m)
+		if m > 0: shot("PERSEGUIDOR", 1.0)
+		for k in boss.waves.minions:
+			if not known.has(k.get_instance_id()):
+				known[k.get_instance_id()] = true
+				var dmg = boss.damage(); st.salen[dmg] = st.salen.get(dmg, 0) + 1
+		if boss.state != WormBoss.State.SLEEP:
+			fight_time += d
+			if boss.waves.minions.any(func(k): return k.lethal): chased += d
+			st.con_perseguidores = "%d %%" % (100.0 * chased / fight_time)
 		calm = calm + d if boss._sees_cube() and boss.state == WormBoss.State.PROWL else 0.0
 		st.max_espera = maxf(st.max_espera, snappedf(calm, 0.1))
 	elif won: shot("VICTORIA", 0.2)
-	if c.is_alive() and not c.is_finished and not c.is_appearing() and not c._waiting: act(c)
+	if c.is_alive() and not c.is_finished and not c.is_appearing() and not c._waiting and not c.is_teleporting(): act(c)
 	if t >= float(OS.get_environment("SECS")) or (shots and st.metas > 0):
 		print("RES react=%.2f %s" % [react, st]); get_tree().quit()
 
@@ -121,6 +138,10 @@ func step(p, h, a, time):
 	var q = p + h if lv.is_walkable(p + h) and p + h != tail else p
 	if boss and boss.state in [WormBoss.State.WARN, WormBoss.State.LEAP] and t - warn_at >= react and q == boss._target \
 			and time <= land_at + 0.5 and time + 0.7 >= land_at: return []
+	if boss:
+		for m in boss.waves.minions:
+			if m.lethal and m.board_position().distance_to(Vector2(q)) < 1.7 - minf((time - t) * 0.3, 0.8): return []
+	if lv.is_teleport(q) and q != p: q = lv.teleport_partner(q)
 	return [q, h, hit]
 
 func act(c):
@@ -146,7 +167,7 @@ func plan(c):
 			if boss == null and r[0] == g.level.goal_cell: return first
 			if boss and not boss.area.has_point(c.cell) and boss.in_territory(r[0]): return first
 			if n[2] == 5 and boss:
-				var v = 50 - Vector2(r[0]).distance_to(Vector2(10, 5))
+				var v = 50 - Vector2(r[0]).distance_to(Vector2(boss.area.get_center()))
 				if v > best_v: best_v = v; best = first
 			var ns = [r[0], r[1]]; var key = ns + [n[2] + 1] if ahead_plan else ns
 			if not vis.has(key): vis[key] = true; q.append([ns, first, n[2] + 1])
@@ -165,7 +186,7 @@ func start_try():
 	boss.lives = boss.max_lives() - hurt; boss._go_home = false; boss._prowl(); boss._rest_left = 0.0
 	# El bulto, lejos: solo cuenta el salto.
 	boss._move_to(Vector2(16 if c.cell.x < 10 else 4, 9 if c.cell.y < 5 else 1))
-	boss._searching = 99.0; boss._jumps_left = 1
+	boss._searching = 99.0; boss._jumps_left = 1; boss.waves.set_process(false)
 	ct = 0.0; died = false; asked = -1; base = 0
 
 func run_dodge(d):

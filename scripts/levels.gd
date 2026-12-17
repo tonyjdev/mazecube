@@ -50,10 +50,11 @@ extends RefCounted
 ## colgantes, con todos los mecanismos y enemigos. Traen "theme_regions" para
 ## el suelo de las islas amuralladas y de los puentes.
 ## Jefes: nivel 34, «El ruedo», con El Embestidor (ver ChargerBoss y
-## docs/jefe_embestidor.md), y nivel 60, «El techo del mundo», con El Yeti
-## (ver YetiBoss y docs/jefe_yeti.md). Están hechos a mano: un tramo de
-## entrada con la tienda y la sala del combate, con su propia casilla de
-## inicio. 'I' = columna (la rompe El Embestidor) y 'J' = su sitio. "boss"
+## docs/jefe_embestidor.md), nivel 60, «El techo del mundo», con El Yeti (ver
+## YetiBoss y docs/jefe_yeti.md), y nivel 75, «El mar de arena», con El Gusano
+## de arena (ver WormBoss y docs/jefe_gusano.md). Están hechos a mano: un
+## tramo de entrada con la tienda y la sala del combate, con su propia
+## casilla de inicio. 'I' = columna (la rompe El Embestidor) y 'J' = su sitio. "boss"
 ## dice cuál es y cómo es su sala (ver Level.boss_settings). El resolvedor da por abiertos los barrotes
 ## que abre su derrota y no simula el combate, así que "star_turns" se pone a
 ## mano.
@@ -85,7 +86,7 @@ extends RefCounted
 ## gruesos del interior: el 67 con tres cañones; el 68 con seis (uno con el
 ## alcance recortado), una llave escondida en un recoveco del centro, la
 ## puerta junto a la meta y un perseguidor.
-## Niveles 69-115 (final de la zona III y zonas IV y V): los crea
+## Niveles 69-115, menos el 75 (final de la zona III y zonas IV y V): los crea
 ## tools/build_zones.py a partir de los generadores anteriores (laberintos,
 ## salas e islas) y les añade portales (que cortan el camino o hacen de
 ## atajo), pinchos, cañones láser y cañones de bombas ("mortars" dice hacia
@@ -3798,56 +3799,35 @@ const LIST: Array[Dictionary] = [
 		"mortars": {Vector2i(41, 4): {"facing": Vector2i(-1, 0)}, Vector2i(27, 8): {"facing": Vector2i(-1, 0)}, Vector2i(46, 16): {"facing": Vector2i(-1, 0)}, Vector2i(45, 35): {"facing": Vector2i(0, -1)}},
 	},
 	{
-		"name": "El corazón de cristal",
-		"turns": 43,
+		"name": "El mar de arena",
+		"turns": 5,
 		"start_heading": Vector2i(1, 0),
 		"layout": [
-			"#####################################################",
-			"##.A...Y.^..######################........###########",
-			"##.....####.############.....#####......#.........u##",
-			"##....^####.#......#####.....#..........#####......##",
-			"##.....####.#...^..#####...#.#.###..#...#####.6#.#.##",
-			"##.#...####.^.k.#..#####...#...###..#...#####......##",
-			"##..y..######.....^#####.....#####......#######.#####",
-			"##############.#########.###########.##########.#####",
-			"##############..########...#########..#########.#####",
-			"###############^##########.##########.#########....##",
-			"###############.##########.##########.############.##",
-			"###^..^.p#.....i.^.#######.######...................#",
-			"###..m#.##.#....#..#####......###.#.#...#####..#....#",
-			"###...#...^#.......#####..#...###.#7....#####.......#",
-			"###.....####.x..#^.#####......###.#.....#####.......#",
-			"###.....####......z#####..........#################.#",
-			"###.....####..^....########.#######################.#",
-			"######C###################..###############M#######.#",
-			"#.^....###################.########################.#",
-			"#.########################O########################.#",
-			"#.########################.########################.#",
-			"#......##........#########.#########.....####.......#",
-			"#j..^..^..##..6#.####........#######...#.####.......#",
-			"#..#.z.#####...#.####.##.....#######.....####.......#",
-			"#o^..#.#####....^...#.##.#...#######.....####.....#.#",
-			"#......#################.....#######.....####......7#",
-			"########################.....#######................#",
-			"#######################################.#######.#####",
-			"#######M###############################.#####...#####",
-			"#######################################..####.#######",
-			"########################################.####.#######",
-			"#....B..####......################.......####.......#",
-			"#.......####...#..#######.....M#.........#.......#..#",
-			"#.#.#...####......#######.....##.#.......#.##.....#.#",
-			"#.......s.....#......U......#.##.#.....#.#.##.......#",
-			"#.......####......#######...#.##.#.......#.##########",
-			"#.......#################........#.........##########",
-			"#####################################################",
+			"##############################",
+			"#A......#####.............C..#",
+			"#.##.##.#####.............##.#",
+			"#.##.##.#####.............##.#",
+			"#......6#####.............##.#",
+			"#############......J......##B#",
+			"#6.........##.............####",
+			"#.#####.#####.............####",
+			"#.#####.#####.............####",
+			"#.........................####",
+			"##############################",
 		],
-		"collectible": Vector2i(27, 15),
-		"star_turns": 62,
-		"chests": [Vector2i(19, 24), Vector2i(21, 24), Vector2i(3, 12)],
-		"checkpoints": [Vector2i(6, 16), Vector2i(46, 26)],
-		"buttons": {"p": "c"},
-		"patrols": {"i": "L5", "j": "U3", "k": "D3", "m": "D3"},
-		"mortars": {Vector2i(43, 17): {"facing": Vector2i(1, 0)}, Vector2i(7, 28): {"facing": Vector2i(0, 1)}, Vector2i(30, 32): {"facing": Vector2i(0, 1)}},
+		"collectible": Vector2i(10, 6),
+		"star_turns": 150,
+		"shop": Vector2i(4, 0),
+		"shop_front": Vector2i(4, 1),
+		"chests": [Vector2i(7, 8)],
+		"checkpoints": [Vector2i(11, 9)],
+		"theme": {"floor": "sand", "wall": "sandstone"},
+		"theme_regions": [
+			{"rect": Rect2i(0, 0, 12, 6), "floor": "stone", "wall": "crystal"},
+		],
+		"boss": {"name": "El Gusano de arena", "type": "worm", "area": Rect2i(13, 1, 13, 9), "opens": "c",
+			"burrows": [Vector2i(17, 0), Vector2i(26, 5), Vector2i(21, 10), Vector2i(12, 5)],
+			"view": Rect2i(10, 0, 20, 11)},
 	},
 	{
 		"name": "La frontera",

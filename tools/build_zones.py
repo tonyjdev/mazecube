@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador de los niveles 69-115 de Maze Cube (zonas III, IV y V).
+"""Generador de los niveles 69-115 (menos el 75, de jefe) de Maze Cube (zonas III, IV y V).
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -89,9 +89,6 @@ SPECS = {
     74: dict(name="Galerías brillantes", kind="rooms", rooms=(5, 4), slot=(7, 6), gap=4, extra=2,
              items=["door", "bars", "door", "break"], patrols=2, chasers=1, blockers=0, speed=1,
              split=0, short=1, spikes=6, lasers=8, mortars=3, turns=46),
-    75: dict(name="El corazón de cristal", kind="rooms", rooms=(5, 4), slot=(7, 6), gap=4, extra=3,
-             items=["door", "bars", "door", "door"], patrols=1, chasers=2, blockers=1, speed=1,
-             split=1, short=1, spikes=8, lasers=8, mortars=3, turns=48),
 }
 
 # Zona IV, «Los territorios corrompidos»: archipiélagos que se deshacen sobre
@@ -727,7 +724,8 @@ def main():
     attempts = int(sys.argv[3]) if len(sys.argv) > 3 else 1200
     max_valid = int(sys.argv[4]) if len(sys.argv) > 4 else 30
     only = [int(n) for n in sys.argv[5].split(",")] if len(sys.argv) > 5 else None
-    jobs = [(n, attempts, max_valid) for n in range(first, last + 1) if only is None or n in only]
+    jobs = [(n, attempts, max_valid) for n in range(first, last + 1)
+            if n in SPECS and (only is None or n in only)]  # El 75, de jefe, a mano.
     with multiprocessing.Pool() as pool:
         results = sorted(pool.imap_unordered(make_level, jobs))
     for _, summary, text in results:

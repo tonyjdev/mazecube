@@ -1,8 +1,9 @@
 # Jefes — Cómo continuar
 
-Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Hay dos jefes
-hechos y aprobados por el usuario, cada uno con su nivel:** El Embestidor (34) y El Yeti (60). **El siguiente, El
-Guardián de cristal (75), está aparcado, igual que los espejos sin jefe ([`espejos.md`](espejos.md)); en su lugar se está haciendo El Gusano de arena: ver [`jefe_gusano.md`](jefe_gusano.md).**
+Punto de partida para una sesión nueva. Actualizado el 2026-12-17. **Hay tres jefes
+hechos y aprobados por el usuario, cada uno con su nivel:** El Embestidor (34), El Yeti (60) y El Gusano de arena (75,
+[`jefe_gusano.md`](jefe_gusano.md)). El Guardián de cristal y los espejos sin
+jefe ([`espejos.md`](espejos.md)) están aparcados.
 Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestidor.md`](jefe_embestidor.md) y
 [`jefe_yeti.md`](jefe_yeti.md).
 
@@ -17,11 +18,10 @@ Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestido
 
 ## 2. Lo siguiente
 
-El Gusano de arena, jefe de la zona III (nivel 75): [`jefe_gusano.md`](jefe_gusano.md). Su estado, al principio, dice qué
-falta. Otra idea para la zona, por si no cuaja: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
+El jefe de la zona IV (nivel 100), por elegir con el usuario. Otra idea, por si hiciera falta: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
 tiene sombra) y al que se golpea por la espalda entrando por el portal emparejado.
 
-Para las otras: **Tu Sombra** (zona IV, 100), un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
+Para las que faltan: **Tu Sombra** (zona IV, 100), un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
 Núcleo** (zona V, 115), en tres fases: apagar escudos, empujarle bombas y huir.
 
 **No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos

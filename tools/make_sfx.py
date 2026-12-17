@@ -421,6 +421,28 @@ def main():
     save("charger_growl", mix(tone(85, 0.42, "rich", attack=0.04, sweep_to=190, vibrato=0.1),
                               tone(128, 0.42, "square", attack=0.06, sweep_to=285, vibrato=0.1, volume=0.2),
                               noise(0.42, decay=0.3, lowpass=0.18, attack=0.05, volume=0.9)), peak=0.65)
+    # El Gusano de arena despierta: ronquido muy grave que crece y se apaga.
+    save("worm_roar", mix(tone(52, 1.1, "rich", attack=0.25, decay=0.6, sweep_to=88, vibrato=0.06),
+                          offset(tone(104, 0.7, "triangle", attack=0.15, decay=0.35, sweep_to=62, vibrato=0.1,
+                                      volume=0.6), 0.25),
+                          noise(1.1, decay=0.6, lowpass=0.08, attack=0.25, volume=2.0)), peak=0.75)
+    # Aviso del salto: la tierra retumba, cada vez más fuerte.
+    rumble = [noise(0.8, lowpass=0.06, attack=0.6, volume=2.4), tone(46, 0.8, "rich", attack=0.5, sweep_to=74, volume=0.7)]
+    for k in range(7):
+        rumble.append(offset(tone(68, 0.12, decay=0.035, sweep_to=44, volume=0.4 + k * 0.1), k * 0.105))
+    save("worm_rumble", mix(*rumble), peak=0.65)
+    # Sale disparado: reventón de arena y soplido que pasa por encima.
+    save("worm_leap", mix(noise(0.2, decay=0.06, lowpass=0.35, volume=1.0), tone(120, 0.18, decay=0.05, sweep_to=55),
+                          offset(noise(0.5, decay=0.2, lowpass=0.18, attack=0.12, volume=1.4), 0.05),
+                          tone(90, 0.5, "rich", attack=0.05, decay=0.25, sweep_to=150, volume=0.35)), peak=0.65)
+    # Cae de cabeza: porrazo hondo y arena que se asienta.
+    save("worm_land", mix(tone(82, 0.4, decay=0.12, sweep_to=34, volume=1.2),
+                          noise(0.18, decay=0.05, lowpass=0.22, volume=1.0),
+                          offset(noise(0.55, decay=0.2, lowpass=0.3, attack=0.05, volume=0.45), 0.06)), peak=0.8)
+    # Golpe en la cola: chasquido blando y quejido grave que cae.
+    save("worm_hurt", mix(tone(130, 0.14, decay=0.04, sweep_to=60), noise(0.1, decay=0.025, lowpass=0.3, volume=0.8),
+                          offset(tone(210, 0.6, "rich", attack=0.03, decay=0.28, sweep_to=70, vibrato=0.1,
+                                      volume=0.9), 0.04)), peak=0.75)
     print("Sonidos generados en", OUT)
 
 

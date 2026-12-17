@@ -186,7 +186,7 @@ también se pueden usar a favor.
 Ya existe y vale tal cual: vidas, fases y pajaritos (`Boss`), oleadas, marcador, cámara de la sala (`"view"`),
 barrotes, monedas de la primera vez y arenas de pruebas.
 
-**El nivel 75, «El corazón de cristal»:** sustituye al generado y conserva el nombre. Tramo de entrada con la tienda, a
+**El nivel 75, «El corazón de cristal»** (desde el 2026-12-17 es «El mar de arena», con El Gusano de arena)**:** sustituye al generado y conserva el nombre. Tramo de entrada con la tienda, a
 la que se llega **de frente**, y un cofre; casilla de inicio extra a la puerta de la sala. Como en «El ruedo», poner el
 cofre en una casilla distinta de las del nivel actual (`19,24`, `21,24` y `3,12`): si no, a quien ya las abriera no le
 saldría. Límite de giros a mano, con lo que gaste el jugador automático.

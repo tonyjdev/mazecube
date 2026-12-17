@@ -89,6 +89,11 @@ func wave_sizes() -> Array[int]:
 	return [0]
 
 
+## Descanso entre oleadas: segundos como mínimo y como máximo.
+func wave_rest() -> Vector2:
+	return Vector2(5.0, 8.0)
+
+
 ## Está despierto y en pleno combate, con el cubo en su zona: pueden salir
 ## perseguidores.
 func is_fighting() -> bool:

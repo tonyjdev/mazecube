@@ -7,16 +7,14 @@ extends Node3D
 ##   la vez.
 ## - Van por oleadas, no sin parar: sale un número al azar entre la mitad del
 ##   máximo y el máximo, cada uno de una madriguera y con STAGGER segundos
-##   entre ellos. Hasta que no se han ido todos no empieza el descanso (entre
-##   REST_MIN y REST_MAX segundos) previo a la siguiente.
+##   entre ellos. Hasta que no se han ido todos no empieza el descanso (de
+##   Boss.wave_rest() segundos) previo a la siguiente.
 ## - Aviso: durante WARN_TIME segundos la boca de la madriguera se enciende y
 ##   asoman unos ojos. No sale nadie con el cubo a CUBE_CLEARANCE pasos o menos
 ##   (sigue avisando), ni mientras el jefe está aturdido o retirándose.
 ## - Un golpe al jefe o la muerte del cubo cortan la oleada: los que quedan
 ##   huyen. Al derrotarlo, revientan.
 
-const REST_MIN := 5.0
-const REST_MAX := 8.0
 const STAGGER := 1.0
 const WARN_TIME := 1.2
 const CUBE_CLEARANCE := 3
@@ -96,7 +94,8 @@ func crush(at: Vector2, distance: float) -> void:
 
 
 func _rest() -> void:
-	_rest_left = randf_range(REST_MIN, REST_MAX)
+	var span := boss.wave_rest()
+	_rest_left = randf_range(span.x, span.y)
 
 
 func _process(delta: float) -> void:

@@ -13,7 +13,7 @@
 #   run.sh worm [REACT] [SECS] [SEED] [ERR]     combate con el Gusano, solo girando (también con DAMAGE=4;
 #                                               PLAN=1: se anticipa a la cola)
 #   run.sh worm_dodge [DAMAGE] [REACT]          Gusano: si el salto da sin girar y si se puede esquivar
-# Con LEVEL=1 delante, fight y yeti juegan en su nivel (34 y 60): guarda progreso.
+# Con LEVEL=1 delante, fight, yeti y worm juegan en su nivel (34, 60 y 75): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
 case "$1" in
 fight) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=BAIT="${5-1}" --env=DAMAGE="${DAMAGE:-0}") ;;
