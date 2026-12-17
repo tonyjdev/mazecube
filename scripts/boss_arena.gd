@@ -13,7 +13,8 @@ extends RefCounted
 
 const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
-const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos"}
+const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
+	KEY_F8: "gusano"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -85,6 +86,28 @@ const ARENAS := {
 		"collectible": Vector2i(2, 1),
 		"checkpoints": [Vector2i(2, 9)],
 		"theme": {"floor": "stone", "wall": "crystal"},
+		"whole_board": true,
+	},
+	"gusano": {
+		"star_turns": 100,
+		"start_heading": Vector2i(0, 1),
+		"layout": [
+			"#####################",
+			"##...............C..#",
+			"####.............##.#",
+			"####.............##.#",
+			"####.............##.#",
+			"#A##......J......##B#",
+			"#.##.............####",
+			"#.##.............####",
+			"#.##.............####",
+			"#................####",
+			"#####################",
+		],
+		"boss": {"name": "El Gusano de arena", "type": "worm", "area": Rect2i(4, 1, 13, 9), "opens": "c"},
+		"collectible": Vector2i(2, 1),
+		"checkpoints": [Vector2i(2, 9)],
+		"theme": {"floor": "sand", "wall": "sandstone"},
 		"whole_board": true,
 	},
 	# Sala de los espejos y los rayos fijos (ver LightBeam). Al cambiarla,

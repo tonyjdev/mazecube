@@ -2,7 +2,7 @@
 
 Punto de partida para una sesión nueva. Actualizado el 2026-12-16. **Hay dos jefes
 hechos y aprobados por el usuario, cada uno con su nivel:** El Embestidor (34) y El Yeti (60). **El siguiente, El
-Guardián de cristal (75), está diseñado y sin programar: empezar por [`jefe_guardian.md`](jefe_guardian.md).**
+Guardián de cristal (75), está aparcado, igual que los espejos sin jefe ([`espejos.md`](espejos.md)); en su lugar se está haciendo El Gusano de arena: ver [`jefe_gusano.md`](jefe_gusano.md).**
 Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestidor.md`](jefe_embestidor.md) y
 [`jefe_yeti.md`](jefe_yeti.md).
 
@@ -17,8 +17,12 @@ Los diseños, que sirven de modelo para el siguiente, están en [`jefe_embestido
 
 ## 2. Lo siguiente
 
-El Guardián de cristal, jefe de la zona III: [`jefe_guardian.md`](jefe_guardian.md). Su apartado 0 dice cómo empezar y
-el 11, qué hay que acordar antes con el usuario.
+El Gusano de arena, jefe de la zona III (nivel 75): [`jefe_gusano.md`](jefe_gusano.md). Su estado, al principio, dice qué
+falta. Otra idea para la zona, por si no cuaja: **El Ilusionista**, que salta entre portales y saca copias (solo el verdadero
+tiene sombra) y al que se golpea por la espalda entrando por el portal emparejado.
+
+Para las otras: **Tu Sombra** (zona IV, 100), un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
+Núcleo** (zona V, 115), en tres fases: apagar escudos, empujarle bombas y huir.
 
 **No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos
 dando vueltas (`Boss._build_birds`) y los perseguidores que huyen se ponen pálidos.
@@ -47,7 +51,8 @@ dando vueltas (`Boss._build_birds`) y los perseguidores que huyen se ponen páli
 - `Level.boss` es el jefe del nivel y `"type"`, en el campo `"boss"`, dice cuál (por defecto, el Embestidor).
 - `BossWaves` sirve para cualquiera: cada jefe da sus cantidades en `wave_sizes()`.
 - `BossArena.ARENAS` y `BossArena.KEYS`: una arena y una tecla por jefe.
-- En `tools/boss_sim`, `fight` y `lanes` son del Embestidor; `yeti` y `yeti_passive`, del Yeti.
+- En `tools/boss_sim`, `fight` y `lanes` son del Embestidor; `yeti` y `yeti_passive`, del Yeti; `guardian` y `guardian_dodge`, del
+  Guardián.
 
 ## 5. El Embestidor: dónde quedó
 
@@ -139,7 +144,7 @@ $ADB kill-server; $ADB start-server; sleep 6; $ADB devices   # exportar corta la
 $ADB -d install -r build/android/mazecube-debug.apk
 ```
 
-Para abrir una arena en el móvil hay que crear `files/boss_arena.txt` (`yeti` o `embestidor`). Mientras exista,
+Para abrir una arena en el móvil hay que crear `files/boss_arena.txt` (`yeti`, `embestidor`, `guardian`, `espejos` o `gusano`). Mientras exista,
 cualquier nivel abre esa arena y no se pueden jugar los normales. Desde el 2026-12-16 no está.
 
 ```bash

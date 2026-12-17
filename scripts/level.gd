@@ -306,7 +306,7 @@ const REVEAL_FADE_TIME := 0.45
 @export var spawner_settings := {}
 @export var block_regions: Array = []
 ## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto,
-## "yeti" o "guardian"); "area", la zona de la que no sale; "opens", los grupos de barrotes
+## "yeti", "guardian" o "worm"); "area", la zona de la que no sale; "opens", los grupos de barrotes
 ## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
 ## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
 ## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
@@ -1677,6 +1677,8 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 		var offset := cell - center
 		if maxi(absi(offset.x), absi(offset.y)) <= radius:
 			flip_light_mirror(cell)
+	if boss is WormBoss:
+		boss.stomped_near(center, radius)
 	var broke := false
 	var cracked := false
 	for cell: Vector2i in _breakables.keys():
@@ -2669,6 +2671,8 @@ func _add_boss(cell: Vector2i) -> void:
 		boss = yeti
 	elif type == "guardian":
 		boss = GuardianBoss.new()
+	elif type == "worm":
+		boss = WormBoss.new()
 	else:
 		boss = ChargerBoss.new()
 	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))

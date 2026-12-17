@@ -7,7 +7,7 @@ extends Boss
 ##   el cubo entre en su zona (`area`). Nunca baja a ella: tocarlo no mata.
 ## - Corre hasta ponerse en línea con la casilla a la que va a tirar y lanza
 ##   `balls` bolas por tanda. Apunta a donde estará el cubo si no gira,
-##   contando los rebotes (_aim); desde que sale la sombra, el blanco ya no
+##   contando los rebotes (_landing_spot); desde que sale la sombra, el blanco ya no
 ##   cambia. Nunca tira junto a las entradas de la zona (Boss.in_territory).
 ## - Cada bola deja un bloque de hielo (ver IceBlock), salvo si hay vacío a
 ##   menos de EDGE_CELLS casillas: el cubo, al rebotar, caería sin remedio.
@@ -38,8 +38,6 @@ const THROW_GAP := 0.35
 ## Segundos que espera como mucho a estar alineado para tirar.
 const PATIENCE := 1.2
 const LAST_PATIENCE := 4.0
-## Pasos de más que mira por delante del cubo si el primer blanco no vale.
-const AIM_STEPS := 4
 ## Fases, cada una desde `damage` golpes recibidos:
 ## - balls: bolas por tanda.
 ## - warn: segundos desde que sale la sombra hasta el impacto.
@@ -294,7 +292,7 @@ func _seek(delta: float) -> void:
 	_searching += delta
 	var now := phase()
 	var big: bool = now["big_ball"] and _balls_left == now["balls"]
-	var aim := _aim(BIG_WARN if big else now["warn"])
+	var aim := _landing_spot(BIG_WARN if big else now["warn"])
 	if aim.is_empty():
 		return
 	var target: Vector2i = aim["cell"]
@@ -333,39 +331,6 @@ func _side() -> Vector2i:
 func _spot_for(target: Vector2i) -> Vector2:
 	var from: Vector2i = ledges[_ledge][0]
 	return Vector2(target * _side() + from * _inward.abs()).clamp(Vector2(from), Vector2(ledges[_ledge][1]))
-
-
-## Dónde estará el cubo dentro de `time` segundos si no gira: { "cell",
-## "time" }. Si esa casilla no vale, la siguiente de su recorrido que valga,
-## con el tiempo que tardará en llegar. Vacío si no hay ninguna cerca.
-func _aim(time: float) -> Dictionary:
-	var step := cube.step_time()
-	var c := cube.roll_target()
-	var dir := cube.heading
-	# Momento en el que el cubo decide su siguiente paso desde `c`.
-	var t := cube.time_to_next_step()
-	var extra := 0
-	while extra <= AIM_STEPS:
-		# Está en `c` (más de medio cuerpo) hasta medio paso después.
-		if t + step * 0.5 > time:
-			if _can_target(c):
-				return {"cell": c, "time": time if extra == 0 else maxf(t, time)}
-			extra += 1
-		var ahead := c + dir
-		if not level.is_walkable(ahead) and not level.is_void(ahead):
-			dir = -dir
-			ahead = c + dir
-		if level.is_void(ahead):
-			# Va a caerse: o gira aquí o no hace falta darle.
-			return {"cell": c, "time": maxf(t, time)} if _can_target(c) else {}
-		if level.is_walkable(ahead):
-			c = ahead
-		t += step
-	return {}
-
-
-func _can_target(target: Vector2i) -> bool:
-	return in_territory(target) and level.is_terrain_walkable(target) and not level.has_hole(target)
 
 
 ## La bola que caiga en `target` deja un bloque: no hay vacío a EDGE_CELLS
