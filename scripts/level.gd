@@ -2690,6 +2690,10 @@ func _add_boss(cell: Vector2i) -> void:
 		boss = GuardianBoss.new()
 	elif type == "worm":
 		boss = WormBoss.new()
+	elif type == "hydra":
+		var hydra := HydraBoss.new()
+		hydra.hatches = boss_settings["hatches"]
+		boss = hydra
 	else:
 		boss = ChargerBoss.new()
 	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))

@@ -1,5 +1,5 @@
 class_name CarnivorousPlant
-extends Enemy
+extends Biter
 ## Planta carnívora: no se mueve de su casilla y muerde a quien pase cerca.
 ##
 ## - El bulbo es sólido, como un muro, y no hace daño. Unos brotes rosas en el
@@ -19,15 +19,9 @@ extends Enemy
 
 const REACH := 3.2
 const WARN_TIME := 1.4
-const STRIKE_TIME := 0.28
-const BITE_TIME := 0.4
 const STUCK_TIME := 2.6
-const RETRACT_TIME := 0.6
 ## Descanso entre mordiscos (al azar entre estos dos valores).
 const REST := Vector2(1.2, 2.2)
-## Distancia (en casillas) a la que mata al morder: en la de al lado se está a
-## salvo.
-const HIT_DISTANCE := 0.8
 ## Está atenta (boca abierta, mirando al cubo) a esta distancia o menos.
 const ALERT_DISTANCE := 5.0
 const SOUND_RADIUS := 9.0
@@ -42,49 +36,25 @@ const SPOT_COLOR := Color(1.0, 0.80, 0.88)
 const MOUTH_COLOR := Color(0.98, 0.42, 0.55)
 const TOOTH_COLOR := Color(1.0, 0.97, 0.86)
 const POT_COLOR := Color(0.45, 0.22, 0.40)
-const MARK_COLOR := Color(1.0, 0.12, 0.05)
-const MARK_HEIGHT := 0.025
 const DEBRIS_PIECES := 16
-
-enum State { REST, WARN, BITE, STUCK, RETRACT }
 
 static var _jaw_mesh: ArrayMesh
 static var _leaf_mesh: ArrayMesh
 
-var state := State.REST
-
-var _state_left := 0.0
-var _target := Vector2i.ZERO
 ## Casillas a las que llega.
 var _reach := {}
-var _time := 0.0
-## Cuánto abre la boca (radianes cada mandíbula).
-var _open := 0.0
-## Cabeza: dónde está y hacia dónde mira, respecto al suelo de su casilla.
-var _head_at := Vector3(0, 1.0, 0)
-var _head_dir := Vector3.FORWARD
-## De dónde sale la cabeza al lanzarse o al recogerse.
-var _from_at := Vector3.ZERO
-var _from_dir := Vector3.FORWARD
-var _head: Node3D
-var _jaws: Array[Node3D] = []
-var _stem: Array[MeshInstance3D] = []
-var _mark: MeshInstance3D
-var _mark_mat: StandardMaterial3D
 var _jaw_mat: StandardMaterial3D
 
 
 func _init() -> void:
-	lethal = false
-	solid = true
-	float_height = 0.0
-	_time = randf() * 10.0
-	_rest()
+	super()
+	stuck_time = STUCK_TIME
+	_neck = HEAD_SIZE * 0.8
+	_state_left = _rest_time()
 
 
 func setup(target_level: Level, start: Vector2i) -> void:
 	super(target_level, start)
-	_target = start
 	var floor_near := func(c: Vector2i) -> bool:
 		return level.has_floor(c) and Vector2(c).distance_to(Vector2(start)) <= REACH
 	_reach = _distances(start, floor_near)
@@ -92,55 +62,22 @@ func setup(target_level: Level, start: Vector2i) -> void:
 	_add_sprouts()
 
 
-func _process(delta: float) -> void:
-	if level != null and not is_appearing() and not level.are_enemies_frozen():
-		_update_attack(delta)
-	super(delta)
+func _rest_time() -> float:
+	return randf_range(REST.x, REST.y)
 
 
-func _update_attack(delta: float) -> void:
-	_state_left -= delta
-	match state:
-		State.REST:
-			if _state_left <= 0.0:
-				_try_bite()
-		State.WARN:
-			if _state_left <= 0.0:
-				_play("plant_bite")
-				_enter(State.BITE, BITE_TIME)
-		State.BITE:
-			if _state_left <= 0.0:
-				_enter(State.STUCK, STUCK_TIME)
-		State.STUCK:
-			if _state_left <= 0.0:
-				_enter(State.RETRACT, RETRACT_TIME)
-		State.RETRACT:
-			if _state_left <= 0.0:
-				_rest()
-
-
-func _rest() -> void:
-	state = State.REST
-	_state_left = randf_range(REST.x, REST.y)
-
-
-func _enter(next: State, duration: float) -> void:
-	state = next
-	_state_left = duration
-	_from_at = _head_at
-	_from_dir = _head_dir
-	level.solid_cells_changed()
-
-
-func _try_bite() -> void:
+func _on_rested() -> void:
 	if cube == null or not cube.is_vulnerable() or cube.is_appearing():
 		return
 	var aim := _landing_spot(WARN_TIME)
 	if aim.is_empty() or not _can_dodge(aim["cell"], aim["time"]):
 		return
-	_target = aim["cell"]
 	_play("plant_warn")
-	_enter(State.WARN, aim["time"])
+	strike(aim["cell"], aim["time"])
+
+
+func _on_bite() -> void:
+	_play("plant_bite")
 
 
 ## No muerde donde no se puede girar (teletransportes) ni en las casillas de
@@ -149,44 +86,8 @@ func _can_land(target: Vector2i) -> bool:
 	return _reach.has(target) and super(target) and not level.enemy_at(target)
 
 
-func pending_strike() -> Vector3:
-	return Vector3(_target.x, _target.y, _state_left) if state == State.WARN else Vector3.INF
-
-
-func on_cube_died() -> void:
-	if state == State.WARN:
-		_enter(State.RETRACT, RETRACT_TIME)
-
-
-func touches_cube(cube_pos: Vector2) -> bool:
-	return state == State.BITE and Vector2(_target).distance_to(cube_pos) < HIT_DISTANCE
-
-
-func is_stunned() -> bool:
-	return state == State.STUCK
-
-
-## Solo en la cabeza: el bulbo es como un muro.
-func is_stunned_at(target: Vector2i) -> bool:
-	return is_stunned() and target == _target
-
-
 func take_hit() -> void:
 	level.destroy_enemies_at(_target)
-
-
-## El bulbo y, mordiendo o clavada, la cabeza.
-func occupies(target: Vector2i) -> bool:
-	return target == cell or target == target_cell()
-
-
-func target_cell() -> Vector2i:
-	return _target if state == State.BITE or state == State.STUCK else cell
-
-
-## Donde salen sus monedas: la cabeza si está clavada.
-func board_position() -> Vector2:
-	return Vector2(target_cell())
 
 
 func _play(sound: String) -> void:
@@ -273,15 +174,7 @@ func _build_visual() -> Node3D:
 		var spot := _add_mesh(upper, box, spot_mat, at)
 		spot.scale = Vector3(0.12, 0.05, 0.12)
 		spot.rotation = Vector3(0.5 * signf(at.z + 0.1), PI * 0.25, -at.x * 2.2)
-	_mark_mat = StandardMaterial3D.new()
-	_mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mark_mat.albedo_color = Color(MARK_COLOR, 0.0)
-	var tile := PlaneMesh.new()
-	tile.size = Vector2.ONE * 0.92
-	_mark = _add_mesh(root, tile, _mark_mat, Vector3.ZERO)
-	_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mark.visible = false
+	_build_mark(root)
 	return root
 
 
@@ -313,92 +206,16 @@ func _add_sprouts() -> void:
 	add_child(node)
 
 
-func _add_mesh(parent: Node3D, mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.set_surface_override_material(0, material)
-	part.position = at
-	parent.add_child(part)
-	return part
-
-
-func _animate(delta: float) -> void:
-	_time += delta
-	var to_target := Vector3(_target.x - cell.x, 0, _target.y - cell.y) * Level.CELL_SIZE
-	var flat := to_target.normalized()
-	var bite_at := to_target + Vector3.UP * 0.24 - flat * 0.1
-	var bite_dir := (Vector3.DOWN + flat * 0.35).normalized()
+func _rest_pose() -> Dictionary:
+	var look := Vector3(sin(_time * 0.5), -0.1, cos(_time * 0.5))
 	var open := 0.12
-	match state:
-		State.WARN:
-			if _state_left > STRIKE_TIME:
-				# Se echa hacia atrás, temblando, con la boca cada vez más abierta.
-				var shake := Vector3(sin(_time * 50.0), 0, cos(_time * 43.0)) * 0.015
-				_glide(Vector3.UP * 1.35 - flat * 0.35 + shake, (flat + Vector3.DOWN * 0.35).normalized(), 7.0, delta)
-				_from_at = _head_at
-				_from_dir = _head_dir
-				open = 0.85
-			else:
-				var k := clampf(1.0 - _state_left / STRIKE_TIME, 0.0, 1.0)
-				_head_at = _from_at.lerp(bite_at, k * k) + Vector3.UP * 0.5 * sin(PI * k)
-				_head_dir = _from_dir.lerp(bite_dir, k).normalized()
-				open = 0.95
-		State.BITE:
-			_head_at = bite_at
-			_head_dir = bite_dir
-		State.STUCK:
-			# Tira para soltarse.
-			var pull := absf(sin(_time * 8.0)) * 0.05
-			_head_at = bite_at + Vector3.UP * pull - flat * pull
-			_head_dir = (bite_dir + flat.cross(Vector3.UP) * sin(_time * 11.0) * 0.12).normalized()
-		_:
-			var look := Vector3(sin(_time * 0.5), -0.1, cos(_time * 0.5))
-			if cube and cube.is_alive():
-				var to_cube := cube_position() - Vector2(cell)
-				if to_cube.length() <= ALERT_DISTANCE and to_cube.length() > 0.1:
-					look = Vector3(to_cube.x, -0.25 * to_cube.length(), to_cube.y).normalized()
-					open = 0.3 + 0.08 * sin(_time * 4.0)
-			var sway := Vector3(sin(_time * 1.7), 0.35 * sin(_time * 2.3), cos(_time * 1.3)) * 0.08
-			_glide(Vector3(look.x * 0.2, 1.05, look.z * 0.2) + sway, look, 5.0, delta)
-	_open = lerpf(_open, open, minf(1.0, delta * (30.0 if state == State.BITE else 9.0)))
-	_head.position = _head_at
-	var up := Vector3.UP if absf(_head_dir.y) < 0.97 else Vector3.FORWARD
-	_head.basis = Basis.looking_at(_head_dir, up)
-	_jaws[0].rotation.x = _open
-	_jaws[1].rotation.x = -_open
-	_place_stem()
-	_mark.visible = state == State.WARN
-	if _mark.visible:
-		var t := clampf(1.0 - _state_left / WARN_TIME, 0.0, 1.0)
-		_mark.position = to_target + Vector3.UP * MARK_HEIGHT
-		_mark.scale = Vector3.ONE * lerpf(0.55, 1.0, t)
-		_mark_mat.albedo_color.a = lerpf(0.45, 0.85, t)
-
-
-func _glide(at: Vector3, dir: Vector3, speed: float, delta: float) -> void:
-	var k := minf(1.0, delta * speed)
-	_head_at = _head_at.lerp(at, k)
-	var mixed := _head_dir.lerp(dir, k)
-	if mixed.length() > 0.05:
-		_head_dir = mixed.normalized()
-
-
-## Cubos del tallo, en una curva del bulbo a la nuca.
-func _place_stem() -> void:
-	var base := Vector3(0, 0.32, 0)
-	var neck := _head_at - _head_dir * HEAD_SIZE * 0.8
-	var mid := (base + neck) * 0.5 + Vector3.UP * (0.25 + 0.35 * Vector2(neck.x, neck.z).length())
-	var last := base
-	for i in _stem.size():
-		var t := (i + 0.5) / _stem.size()
-		var at := base.lerp(mid, t).lerp(mid.lerp(neck, t), t)
-		_stem[i].position = at
-		var dir := at - last
-		if dir.length() > 0.01 and absf(dir.normalized().y) < 0.98:
-			_stem[i].basis = Basis.looking_at(dir, Vector3.UP)
-		else:
-			_stem[i].basis = Basis.IDENTITY
-		last = at
+	if cube and cube.is_alive():
+		var to_cube := cube_position() - Vector2(cell)
+		if to_cube.length() <= ALERT_DISTANCE and to_cube.length() > 0.1:
+			look = Vector3(to_cube.x, -0.25 * to_cube.length(), to_cube.y).normalized()
+			open = 0.3 + 0.08 * sin(_time * 4.0)
+	var sway := Vector3(sin(_time * 1.7), 0.35 * sin(_time * 2.3), cos(_time * 1.3)) * 0.08
+	return {"at": Vector3(look.x * 0.2, 1.05, look.z * 0.2) + sway, "dir": look, "open": open}
 
 
 func _add_debris(debris: EnemyDebris, _center: Vector3) -> void:

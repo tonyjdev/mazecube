@@ -14,7 +14,7 @@ extends RefCounted
 const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
-	KEY_F8: "gusano", KEY_F7: "plantas"}
+	KEY_F8: "gusano", KEY_F7: "plantas", KEY_F6: "hidra"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -109,6 +109,31 @@ const ARENAS := {
 		"collectible": Vector2i(2, 1),
 		"checkpoints": [Vector2i(2, 9)],
 		"theme": {"floor": "sand", "wall": "sandstone"},
+		"whole_board": true,
+	},
+	"hidra": {
+		"star_turns": 100,
+		"start_heading": Vector2i(0, 1),
+		"layout": [
+			"#####################",
+			"##...............C..#",
+			"####.............##.#",
+			"####.............##.#",
+			"####.............##.#",
+			"#A##......J......##B#",
+			"#.##.............####",
+			"#.##.............####",
+			"#.##.............####",
+			"#................####",
+			"#####################",
+		],
+		"boss": {"name": "La Hidra", "type": "hydra", "area": Rect2i(4, 1, 13, 9), "opens": "c",
+			"hatches": [Vector2i(10, 0), Vector2i(6, 10), Vector2i(14, 10), Vector2i(3, 3), Vector2i(17, 6),
+				Vector2i(5, 0), Vector2i(15, 0)],
+			"burrows": [Vector2i(8, 0), Vector2i(17, 3), Vector2i(10, 10), Vector2i(3, 6)]},
+		"collectible": Vector2i(2, 1),
+		"checkpoints": [Vector2i(2, 9)],
+		"theme": {"floor": "corrupted", "wall": "obsidian"},
 		"whole_board": true,
 	},
 	# Sala de las plantas carnívoras (ver CarnivorousPlant): una sola, dos que

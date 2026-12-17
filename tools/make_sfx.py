@@ -453,6 +453,27 @@ def main():
     save("plant_bite", mix(tone(190, 0.1, "triangle", decay=0.025, sweep_to=90), noise(0.05, decay=0.012, lowpass=0.5),
                            offset(tone(85, 0.2, decay=0.06, sweep_to=45), 0.02),
                            offset(noise(0.12, decay=0.04, lowpass=0.2, volume=0.6), 0.02)), peak=0.65)
+    # La Hidra despierta: zumbido de máquina que arranca, en dos escalones.
+    save("hydra_wake", mix(tone(48, 1.2, "square", attack=0.3, decay=0.7, sweep_to=96, volume=0.6),
+                           tone(72, 1.2, "triangle", attack=0.3, decay=0.7, sweep_to=144, volume=0.7),
+                           offset(tone(192, 0.5, "triangle", attack=0.02, decay=0.2, volume=0.5), 0.55),
+                           offset(tone(144, 0.5, "triangle", attack=0.02, decay=0.2, volume=0.5), 0.35)), peak=0.65)
+    # La luz corre por el cable: notas graves que suben por escalones.
+    run = [offset(tone(f, 0.1, "square", attack=0.004, decay=0.035, volume=0.5), k * 0.085)
+           for k, f in enumerate((110, 131, 165, 196, 220))]
+    run.append(tone(55, 0.5, "triangle", attack=0.05, decay=0.25, volume=0.8))
+    save("hydra_warn", mix(*run), peak=0.5)
+    # Muerde: choque metálico sordo contra el suelo.
+    save("hydra_bite", mix(tone(130, 0.22, "square", decay=0.05, sweep_to=52, volume=0.7),
+                           tone(311, 0.2, "triangle", decay=0.045, volume=0.4), tone(440, 0.15, "triangle", decay=0.03, volume=0.25),
+                           noise(0.09, decay=0.02, lowpass=0.4, volume=0.9)), peak=0.7)
+    # Revienta una cabeza: golpe hondo y la máquina que se apaga.
+    save("hydra_hurt", mix(tone(90, 0.3, decay=0.08, sweep_to=40), noise(0.2, decay=0.05, lowpass=0.35, volume=0.9),
+                           offset(tone(220, 0.6, "square", attack=0.01, decay=0.25, sweep_to=55, vibrato=0.05, volume=0.45), 0.05)),
+         peak=0.75)
+    # El núcleo se abre: acorde grave que asoma.
+    save("hydra_open", mix(*[offset(tone(f, 0.6, "triangle", attack=0.04, decay=0.25, volume=0.6), k * 0.06)
+                             for k, f in enumerate((110, 165, 220, 330))]), peak=0.5)
     print("Sonidos generados en", OUT)
 
 

@@ -13,8 +13,9 @@
 #   run.sh worm [REACT] [SECS] [SEED] [ERR]     combate con el Gusano, solo girando (también con DAMAGE=4;
 #                                               PLAN=1: se anticipa a la cola)
 #   run.sh worm_dodge [DAMAGE] [REACT]          Gusano: si el salto da sin girar y si se puede esquivar
-#   run.sh plants [REACT] [SECS] [SEED]        plantas carnívoras (BLIND=1: sin esquivar; HUNT=1: a por las cabezas)
-# Con LEVEL=1 delante, fight, yeti y worm juegan en su nivel (34, 60 y 75): guarda progreso.
+#   run.sh plants [REACT] [SECS] [SEED] [ERR]   plantas carnívoras (BLIND=1: sin esquivar; HUNT=1: a por las cabezas)
+#   run.sh hydra [REACT] [SECS] [SEED] [ERR]    La Hidra (también con DAMAGE=4; BLIND=1: sin esquivar)
+# Con LEVEL=1 delante, fight, yeti, worm y hydra juegan en su nivel (34, 60, 75 y 100): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
 case "$1" in
 fight) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=BAIT="${5-1}" --env=DAMAGE="${DAMAGE:-0}") ;;
@@ -27,8 +28,9 @@ guardian_dodge) vars=(--env=MODE=dodge --env=DAMAGE="${2:-0}" --env=REACT="${3:-
 mirrors) vars=(--env=SECS="${2:-60}" --env=SEED="${3:-1}" --env=MOVES="$4") ;;
 worm) vars=(--env=PLAN="$PLAN" --env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=ERR="${5:-0.1}" --env=DAMAGE="${DAMAGE:-0}") ;;
 worm_dodge) vars=(--env=MODE=dodge --env=DAMAGE="${2:-0}" --env=REACT="${3:-0.35}"); set -- worm ;;
-plants) vars=(--env=BLIND="$BLIND" --env=HUNT="$HUNT" --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}") ;;
-*) sed -n '2,18p' "$0"; exit 1 ;;
+plants) vars=(--env=ARENA=plantas --env=BLIND="$BLIND" --env=HUNT="$HUNT" --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
+hydra) vars=(--env=ARENA=hidra --env=BLIND="$BLIND" --env=HUNT=1 --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
+*) sed -n '2,19p' "$0"; exit 1 ;;
 esac
 timeout 600 flatpak run "${vars[@]}" --env=TR="$TR" --env=LEVEL="$LEVEL" org.godotengine.Godot --headless --fixed-fps 60 \
 	--path . "res://tools/boss_sim/$1.tscn" 2>&1 | grep -E 'RES|^TR|SCRIPT ERROR|Parse Error|   at: .*\.gd'
