@@ -20,7 +20,7 @@
 #   run.sh origin [REACT] [SECS] [SEED] [ERR]   El Origen (también con DAMAGE=3; STOMP=0: solo gira)
 #   run.sh first [REACT] [SECS] [SEED] [ERR]    El Primer Cubo, solo girando
 #   run.sh interior [REACT] [SECS] [SEED] [ERR] Interior de El Origen, solo girando (HURT=1: el jefe cae solo)
-# Con LEVEL=1 delante, fight, yeti, worm y hydra juegan en su nivel (34, 60, 75 y 100): guarda progreso.
+# Con LEVEL=1 delante, fight, yeti, worm, hydra y origin juegan en su nivel (34, 60, 75, 100 y 115, entero): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
 case "$1" in
 fight) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-1200}" --env=SEED="${4:-5}" --env=BAIT="${5-1}" --env=DAMAGE="${DAMAGE:-0}") ;;

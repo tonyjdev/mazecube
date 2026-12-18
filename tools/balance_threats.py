@@ -55,7 +55,7 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
                           read_levels, route_cells, solve, with_chests)
 
 DEBUG = False
-FIXED = set(range(1, 17)) | {34, 75, 100} | set(range(60, 69))
+FIXED = set(range(1, 17)) | {34, 75, 100, 115} | set(range(60, 69))
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
          "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador de los niveles 69-115 (menos el 75 y el 100, de jefe) de Maze Cube (zonas III, IV y V).
+"""Generador de los niveles 69-114 (menos el 75 y el 100, de jefe) de Maze Cube (zonas III, IV y V).
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -212,8 +212,8 @@ SIZE_FIXES = {
 }
 for _n, _fix in SIZE_FIXES.items():
     SPECS[_n].update(_fix)
-# El 100 es de jefe, hecho a mano (sigue en _Z4 para no cambiar a los demás).
-del SPECS[100]
+# El 100 y el 115 son de jefe, hechos a mano (siguen en _Z4 y _Z5 para no cambiar a los demás).
+del SPECS[100], SPECS[115]
 
 
 # --- Utilidades ---------------------------------------------------------------

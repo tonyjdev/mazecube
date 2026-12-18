@@ -6,20 +6,22 @@ extends Node
 ## (torres ya rotas) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## malos = rayos fuera de sitio o enemigos en un muro; justos = rayos que un
 ## fotograma después del aviso ya no se podían esquivar. malos debe ser 0.
-## victorias = [segundos, muertes, giros].
+## victorias = [segundos, muertes, giros]. Con LEVEL=1 juega el nivel 115: al
+## entrar en El Origen sigue interior.gd con la misma partida.
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE")); var use_stomp := OS.get_environment("STOMP") != "0"
 var shots := OS.get_environment("SHOTS") != ""
 var g; var t := 0.0; var t0 := 0.0; var deaths := 0; var seen := {}; var known := {}; var last := -1
 var next_plan := 0.0; var decided := []; var skip := false; var pre := false
 var st := {"rayos": 0, "enemigos": {}, "max_a_la_vez": 0, "muertes": {}, "destruidos": 0, "pisotones": 0, "t_torre": [], "malos": 0, "justos": 0, "entradas": 0, "acoples": [], "victorias": []}
-var last_tower := 0.0
+var last_tower := 0.0; var whole := OS.get_environment("LEVEL") != ""
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
 	GameState.current_level = 114
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
-	g._load_boss_arena("origen")
+	if not whole: g._load_boss_arena("origen")
+	g.cube.fell.connect(func(_c): deaths += 1; st.muertes["CAIDA"] = st.muertes.get("CAIDA", 0) + 1)
 	g.cube.strength_recharge_time = 2.0
 	g.cube.died.connect(func(_c):
 		deaths += 1
@@ -29,14 +31,21 @@ func _ready():
 			for m in near_minions:
 				if m[1] < best: best = m[1]; why = m[0]
 		st.muertes[why] = st.muertes.get(why, 0) + 1)
+	g.cube.appeared.connect(func(): shot("INICIO", 0.3); shot("CAMINO", 2.5); shot("CAMINO2", 6.0); shot("CAMINO3", 10.0))
 	g.level.enemy_destroyed.connect(func(_e): st.destruidos += 1)
 	g.level.boss_hit.connect(func(l):
 		if pre: return
 		st.t_torre.append(int(t - last_tower)); last_tower = t; shot("GOLPE%d" % l, 0.9)
 		if l == 0:
-			st.victorias.append([int(t - t0), deaths, g._run_turns]); shot("CAE", 0.7); shot("CAIDO", 3.0))
+			st.victorias.append([int(t - t0), deaths, g._run_turns]); shot("CAE", 1.2); shot("CAE2", 2.2); shot("CAIDO", 3.2); shot("VUELVE", 5.0))
 	g.cube.reached_goal.connect(func():
 		st.entradas += 1
+		if whole:
+			print("RES exterior: %d s, %d muertes, %d giros, cubito %s, %s" % [t, g._run_deaths, g._run_turns, g._run_collected, st])
+			set_process(false)
+			while not g._inside: await get_tree().process_frame
+			var next = load("res://tools/boss_sim/interior.gd").new(); next.g = g; add_child(next)
+			return
 		await get_tree().create_timer(4).timeout
 		t0 = t; last_tower = t; deaths = 0; pre = false; g._restart())
 
@@ -104,6 +113,7 @@ func step(p, h, a, time, strikes, foes):
 	if a != 0:
 		h = RollingCube.turned(h, a)
 		if not lv.is_walkable(p + h) and not lv.stunned_enemy_at(p + h): return []
+	if lv.is_void(p + h): return []
 	var hit = false
 	if not lv.is_walkable(p + h): hit = lv.stunned_enemy_at(p + h) is OriginTower; h = -h
 	var q = p + h if lv.is_walkable(p + h) else p

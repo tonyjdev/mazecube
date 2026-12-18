@@ -113,6 +113,8 @@ extends Node3D
 const HINT_IDLE_ALPHA := 0.45
 ## Pausa entre llegar a la meta y mostrar el menú de nivel completado.
 const COMPLETE_MENU_DELAY := 0.5
+## Lo que se ve la puerta antes de entrar en la segunda parte del nivel.
+const ENTER_DELAY := 0.5
 ## Pantalla de nivel completado: espera antes de la primera estrella y entre
 ## una y otra, y tono de la campanada de cada estrella conseguida.
 const STAR_FIRST_DELAY := 0.35
@@ -155,6 +157,8 @@ const IMMUNITY_HUM_FADE := 0.25
 var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
 var _in_boss_arena := false
+## En la segunda parte del nivel (ver _enter_inside).
+var _inside := false
 var _scene_background: Variant = null
 ## Luz normal del sol (-1 = sin apuntar todavía).
 var _sun_energy := -1.0
@@ -852,6 +856,19 @@ func _restart_with_fade() -> void:
 
 
 func _restart() -> void:
+	if _inside:
+		# Sigue dentro o, si ya se había completado, empieza por el principio.
+		_load_level(current_level)
+		return
+	_run_turns = 0
+	_run_deaths = 0
+	_run_collected = false
+	_run_coins = 0
+	_start_board()
+
+
+## Construye el tablero ya configurado y empieza a jugar en él.
+func _start_board() -> void:
 	# Reconstruir el tablero devuelve a su sitio llaves, puertas y muros (los
 	# cofres ya abiertos no vuelven).
 	level.opened_chests = GameState.opened_chests(current_level)
@@ -869,10 +886,6 @@ func _restart() -> void:
 	pause_button.visible = true
 	_stop_speed_ramp()
 	Music.set_muffled(false)
-	_run_turns = 0
-	_run_deaths = 0
-	_run_collected = false
-	_run_coins = 0
 	_apply_abilities()
 	_update_stats()
 	_update_coins()
@@ -923,12 +936,13 @@ func _appear_after_camera() -> void:
 ## es el nivel al que se vuelve.
 func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 	_in_boss_arena = true
+	_inside = false
 	_boss_arena = BossArena.ARENAS[arena]
 	level.configure(_boss_arena)
 	_set_background(_boss_arena)
 	_star_turns = _boss_arena["star_turns"]
 	_restart()
-	camera.frame_level(0.0, _boss_arena["whole_board"])
+	camera.frame_level(0.0, _boss_arena.get("whole_board", false))
 
 
 ## Color de lo que se ve fuera del tablero: el de "background" del nivel o, si
@@ -971,11 +985,13 @@ func _drop_boss_coins() -> void:
 		return
 	GameState.open_chest(current_level, home)
 	var at := level.boss.reward_position()
-	level.spawn_coins(Vector3(at.x, 0.5, at.y) * Level.CELL_SIZE, Abilities.BOSS_COINS)
+	# Si hay que huir, las monedas van solas hacia el cubo.
+	level.spawn_coins(Vector3(at.x, 0.5, at.y) * Level.CELL_SIZE, Abilities.BOSS_COINS, level.interior != null)
 
 
 func _load_level(index: int) -> void:
 	_in_boss_arena = false
+	_inside = false
 	current_level = clampi(index, 0, Levels.count() - 1)
 	GameState.current_level = current_level
 	var data := Levels.get_level(current_level)
@@ -983,8 +999,48 @@ func _load_level(index: int) -> void:
 	_set_background(data)
 	_star_turns = Levels.star_turns(current_level)
 	Music.play(Music.track_for_level(current_level))
+	var run := GameState.inside_run(current_level) if data.has("inside") else {}
+	if not run.is_empty():
+		_start_inside(data["inside"], run)
+		return
 	_restart()
 	camera.frame_level(data.get("camera_distance", 0.0))
+
+
+## El nivel tiene una segunda parte ("inside"): al llegar a la meta de la
+## primera se funde a negro y se sigue en otro tablero, en la misma partida
+## (giros, muertes, cubito y monedas). Queda guardada: al reiniciar o volver a
+## entrar se sigue desde dentro, hasta completar el nivel.
+func _enter_inside(data: Dictionary) -> void:
+	_restarting = true
+	var run := {"turns": _run_turns, "deaths": _run_deaths, "collected": _run_collected, "coins": _run_coins}
+	GameState.save_inside_run(current_level, run)
+	pause_button.visible = false
+	Sfx.play("teleport")
+	await get_tree().create_timer(ENTER_DELAY).timeout
+	_stop_speed_ramp()
+	get_tree().paused = true
+	await GameState.fade_to_black()
+	get_tree().paused = false
+	_restarting = false
+	_start_inside(data, run)
+
+
+func _start_inside(data: Dictionary, run: Dictionary) -> void:
+	_inside = true
+	_run_turns = int(run.get("turns", 0))
+	_run_deaths = int(run.get("deaths", 0))
+	_run_collected = bool(run.get("collected", false))
+	_run_coins = int(run.get("coins", 0))
+	level.configure(data)
+	_set_background(data)
+	_start_board()
+	camera.frame_level()
+
+
+## El nivel tiene cubito dorado, aunque esté en la primera parte.
+func _has_collectible() -> bool:
+	return level.has_collectible() or (_inside and Levels.get_level(current_level).has("collectible"))
 
 
 ## Número del nivel o, si tiene jefe, el nombre del jefe y sus vidas.
@@ -1011,10 +1067,14 @@ func _next_level() -> void:
 
 
 func _on_reached_goal() -> void:
+	var data := Levels.get_level(current_level)
+	if not _in_boss_arena and not _inside and data.has("inside"):
+		_enter_inside(data["inside"])
+		return
 	Sfx.play("goal")
 	Music.set_muffled(true)
 	var stars := [_run_deaths == 0, _run_turns <= _star_turns,
-		_run_collected or not level.has_collectible()]
+		_run_collected or not _has_collectible()]
 	# La arena de pruebas del jefe no cuenta para el progreso.
 	var record := false
 	var reward := Abilities.reward_for_run(_run_turns, _star_turns)
@@ -1101,7 +1161,7 @@ func _update_stats() -> void:
 		TURNS_OVER_COLOR if _run_turns > _star_turns else Color(0.965, 0.937, 0.886))
 	life_icon.modulate = Color.WHITE if _run_deaths == 0 else STAT_OFF
 	gold_icon.modulate = Color.WHITE if _run_collected else STAT_OFF
-	gold_icon.visible = level.has_collectible()
+	gold_icon.visible = _has_collectible()
 
 
 ## Pequeño salto de un icono o texto del marcador.

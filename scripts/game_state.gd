@@ -96,6 +96,9 @@ var _completed: Array[int] = []
 var _stars := {}
 ## Truco para pruebas: todos los niveles desbloqueados (ver unlock_all_levels).
 var _all_unlocked := false
+## nivel -> partida guardada al entrar en su segunda parte (ver
+## Game._enter_inside). Se borra al completarlo.
+var _inside_runs := {}
 ## Monedas que se tienen.
 var _coins := 0
 ## Índice del nivel -> mejor recompensa cobrada por completarlo.
@@ -198,9 +201,20 @@ func record_result(index: int, stars: Array) -> bool:
 	if count > 0 and not _completed.has(index):
 		_completed.append(index)
 		_completed.sort()
-	if record or count > 0:
+	if _inside_runs.erase(index) or record or count > 0:
 		_save_progress()
 	return record
+
+
+## Partida guardada en la segunda parte del nivel: giros, muertes, cubito y
+## monedas al entrar (vacía si no hay).
+func inside_run(index: int) -> Dictionary:
+	return _inside_runs.get(index, {})
+
+
+func save_inside_run(index: int, run: Dictionary) -> void:
+	_inside_runs[index] = run
+	_save_progress()
 
 
 # --- Monedas y habilidades -------------------------------------------------
@@ -353,6 +367,11 @@ func _load_progress() -> void:
 			var value: Variant = saved_stars[key]
 			if value is Array and value.size() == 3:
 				_stars[int(key)] = [bool(value[0]), bool(value[1]), bool(value[2])]
+	var saved_runs: Variant = cfg.get_value("progress", "inside", {})
+	if saved_runs is Dictionary:
+		for key: Variant in saved_runs:
+			if saved_runs[key] is Dictionary:
+				_inside_runs[int(key)] = saved_runs[key]
 	_coins = maxi(int(cfg.get_value("coins", "coins", 0)), 0)
 	var saved_rewards: Variant = cfg.get_value("coins", "levels", {})
 	if saved_rewards is Dictionary:
@@ -395,6 +414,7 @@ func _load_progress() -> void:
 func reset_progress() -> void:
 	_completed.clear()
 	_stars.clear()
+	_inside_runs.clear()
 	_all_unlocked = false
 	_coins = 0
 	_level_rewards.clear()
@@ -419,6 +439,8 @@ func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "completed", _completed)
 	cfg.set_value("progress", "stars", _stars)
+	if not _inside_runs.is_empty():
+		cfg.set_value("progress", "inside", _inside_runs)
 	cfg.set_value("coins", "coins", _coins)
 	cfg.set_value("coins", "levels", _level_rewards)
 	cfg.set_value("coins", "chests", _opened_chests)

@@ -16,7 +16,8 @@ extends Boss
 ##   vez. Si el cubo está cerca, esperan.
 ## - Sus vidas son las torres de energía (OriginTower). Con cada una que se
 ##   rompe baja un poco y asoma otra parte de la estructura (_stages).
-## - Sin torres, los enemigos revientan y cae sobre su casilla (FALL), donde
+## - Sin torres, los enemigos revientan, tiembla y cae sobre su casilla (FALL; la
+##   cámara va a verlo), donde
 ##   espera (LANDED). Cuando el cubo se acerca por delante, baja una estructura
 ##   enorme (DOCK, ver OriginSpire), encaja (LOCK) y se abre la entrada (OPEN).
 ##   Desde que baja hasta que se abre, todo tiembla.
@@ -38,6 +39,10 @@ const SPAWN_CLEARANCE := 2.5
 ## Segundos que espera a que el cubo se aparte antes de dejar de soltar.
 const SPAWN_PATIENCE := 4.0
 const FALL_TIME := 1.3
+## Antes de caer tiembla mientras la cámara va hacia él, y después se le ve
+## caído un momento.
+const FALL_WAIT := 1.3
+const FALLEN_VIEW := 0.8
 ## Acople: a cuántas casillas empieza, lo que tarda en bajar y en abrir, desde
 ## qué altura baja y dónde encaja (sobre la punta de la base).
 const DOCK_DISTANCE := 6.0
@@ -211,7 +216,10 @@ func _on_defeated() -> void:
 ## abierta. Level ya lo ha quitado de sus enemigos.
 func destroy() -> void:
 	_spot_from = _spot
-	_enter(State.FALL, FALL_TIME)
+	_enter(State.FALL, FALL_WAIT + FALL_TIME)
+	_hurt_left = FALL_WAIT
+	# El cubo puede estar en la otra punta, pero ya no hay peligro.
+	level.tall_focus = Vector3(_home.x, 1.5, _home.y) * Level.CELL_SIZE
 
 
 func opens_exit_later() -> bool:
@@ -296,6 +304,9 @@ func _advance(delta: float) -> void:
 				level.boss_crashed.emit(_home)
 				_enter(State.LANDED, 0.0)
 		State.LANDED:
+			if _state_left > -FALLEN_VIEW:
+				return
+			level.tall_focus = Vector3.INF
 			if cube.is_alive() and cube.cell.y > _home.y and cube_position().distance_to(Vector2(_home)) <= DOCK_DISTANCE:
 				_spire = OriginSpire.new()
 				_body.add_child(_spire)
@@ -499,7 +510,7 @@ func _animate(delta: float) -> void:
 	else:
 		_height = lerpf(_height, Level.WALL_HEIGHT if fallen else float(phase()["height"]), minf(1.0, delta * 1.5))
 	_hurt_left = maxf(_hurt_left - delta, 0.0)
-	var shake := HURT_SHAKE * _hurt_left / HURT_TIME
+	var shake := HURT_SHAKE * minf(_hurt_left / HURT_TIME, 1.0)
 	var bob := 0.0 if fallen else 0.08 * sin(_time * 1.6)
 	_body.position = Vector3(sin(_time * 67.0) * shake, _height + bob, cos(_time * 59.0) * shake)
 	if not fallen:

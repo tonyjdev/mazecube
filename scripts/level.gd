@@ -1813,13 +1813,14 @@ func open_chest(cell: Vector2i) -> bool:
 
 ## Suelta `count` monedas en `at` (posición en el tablero), que salen
 ## disparadas en direcciones al azar (ver Coin).
-func spawn_coins(at: Vector3, count: int) -> void:
+func spawn_coins(at: Vector3, count: int, attracted := false) -> void:
 	for i in count:
 		var angle := randf() * TAU
 		var speed := randf_range(COIN_SPEED_H.x, COIN_SPEED_H.y)
 		var velocity := Vector3(cos(angle) * speed, randf_range(COIN_SPEED_V.x, COIN_SPEED_V.y),
 			sin(angle) * speed)
 		var coin := Coin.create(at, velocity)
+		coin.magnetized = attracted
 		add_child(coin)
 		_coins.append(coin)
 

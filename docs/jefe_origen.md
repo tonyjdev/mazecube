@@ -1,7 +1,7 @@
 # El Origen — Jefe final (nivel 115)
 
-> **Estado** (2026-12-18): diseño acordado a grandes rasgos con el usuario. Primera versión del **exterior** en su arena de
-> pruebas (`origen`, **F5**), y primera versión del **interior** en la suya (`origen_dentro`, **F3**), sin sonidos propios.
+> **Estado** (2026-12-18): montado en el **nivel 115** («El núcleo»), exterior e interior seguidos. También sueltos en sus arenas de
+> pruebas: `origen` (**F5**) y `origen_dentro` (**F3**). El interior está aprobado; sin sonidos propios.
 
 ## Idea
 
@@ -87,13 +87,32 @@ Huida: sala → puerta → puente → plataforma → barrotes que abre su derrot
 - Si se cae, se repite **solo la huida**, desde la puerta, con el derrumbe a 5 casillas.
 - Pozos y baldosas son dos `MultiMesh`: 2 dibujos.
 
+## Nivel 115
+
+Dos tableros en una sola partida (`Levels.ORIGIN_OUTSIDE`, campo `"inside"`, y `Levels.ORIGIN_INSIDE`; `Game._enter_inside`):
+
+- **Entrada** nueva, sin enemigos: una isla y dos caminos sobre el abismo, cada uno con un cofre; el de la derecha, con el cubito
+  dorado. Se juntan en la puerta de la plaza, con su casilla de inicio.
+- **Al cruzar la puerta** de El Origen se funde a negro y sigue el interior: giros, muertes, cubito y monedas se conservan. No se
+  puede volver fuera.
+- Al cruzarla se **guarda la partida** (`GameState.save_inside_run`), pedido por el usuario: reiniciar, salir o cerrar el juego es
+  seguir desde el principio del interior, con los giros, muertes y cubito que se llevaban al entrar.
+- El nivel se completa al acabar la huida. Entonces se borra lo guardado y la próxima vez empieza desde la entrada.
+- 25 monedas por cada jefe, solo la primera vez. Las de El Primer Cubo van solas hacia el cubo: hay que huir.
+- 350 giros para la estrella; el jugador automático gasta 236-312.
+- **Caída:** la cámara va a ver cómo El Origen tiembla y cae (3,4 s) y vuelve al cubo. Ya no hay enemigos.
+
 ## Pendiente
 
+- Nivel entero probado por el usuario en el móvil (2026-12-18).
+
 - Que el usuario pruebe el exterior, en el PC y en el móvil (rendimiento sin medir).
-- Cae fuera de pantalla si el cubo está lejos: falta que la cámara lo enseñe.
-- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Sonidos propios, nivel 115 con su entrada y el paso al interior, enciclopedia y consejo.
+- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Faltan sonidos propios, enciclopedia y consejo.
 
 ## Comprobaciones
+
+`LEVEL=1 tools/boss_sim/run.sh origin ...` juega el nivel 115 entero. **Guarda progreso**: copiar antes `progress.cfg`. El 2026-12-18 lo
+completa en 6,5-8,5 min con 7-18 muertes, con pisotón o solo girando, y `malos` a 0.
 
 `tools/boss_sim/run.sh interior [REACT] [SECS] [SEED] [ERR]`: recorre el interior entero solo girando. Con `HURT=1` delante, el jefe cae
 solo, para probar la huida. `malos` debe quedar vacío.
