@@ -37,6 +37,9 @@ extends Enemy
 
 const STEP_TIME := 0.55
 const THINK_TIME := 0.35
+## Lo que se adelanta a calcular el camino del cubo, para no hacerlo en el mismo
+## fotograma en el que elige casilla (se notaba en el móvil).
+const PREPARE_TIME := 0.05
 const RADIUS := 0.4
 const COLOR := Color(0.22, 0.62, 0.55)
 const PARKED_COLOR := Color(0.15, 0.46, 0.41)
@@ -105,6 +108,10 @@ var _spikes: Array[MeshInstance3D] = []
 ## y el camino.
 static var _route_key := []
 static var _route_cache: Array[Vector2i] = []
+## Puesto de cada casilla del nivel en ese camino (desde 1; 0 = no está en él) y
+## a cuáles se llega por un teletransporte.
+static var _route_places: PackedInt32Array = []
+static var _route_jumps: PackedByteArray = []
 
 ## Malla que comparten todos los obstáculos (el material es de cada uno
 ## porque se oscurece al quedarse quieto).
@@ -134,6 +141,9 @@ func _process(delta: float) -> void:
 	_think_left -= delta
 	_roam_left -= delta
 	_still_time = 0.0 if _moving else _still_time + delta
+	if _think_left > 0.0 and _think_left <= PREPARE_TIME and not _roaming and level != null \
+			and not is_appearing() and cube and cube.is_alive() and not cube.is_finished:
+		_predicted_route()
 	if level != null and not is_appearing() and not level.are_enemies_frozen():
 		_update_spikes(delta)
 	super(delta)
@@ -231,14 +241,14 @@ func _choose_next() -> Vector2i:
 			# Al llegar (o si se queda atascado), elige otra casilla.
 			if _target == cell or _still_time >= 1.0:
 				_target = _pick_roam_target()
-			return _first_step_towards(_target, _can_enter)
+			return _step_towards(_target)
 	if _think_left <= 0.0 or _target == Level.NO_CELL:
 		_think_left = THINK_TIME
 		_target = _pick_target()
 	_set_parked(_target == cell)
 	if _target == cell:
 		return cell
-	return _first_step_towards(_target, _can_enter)
+	return _step_towards(_target)
 
 
 ## Nunca entra en las casillas del cubo (ni en la que está ni en la que va).
@@ -248,30 +258,62 @@ func _can_enter(target: Vector2i) -> bool:
 
 func _pick_target() -> Vector2i:
 	var route := _predicted_route()
-	if route.is_empty() or route.has(cell):
+	if route.is_empty() or _route_places[level.nav_index(cell)] > 0:
 		return cell
-	var mine := _distances(cell, _passable)
 	var cube_step := cube.step_time()
-	var best := cell
-	var best_score := INF
 	# Lo que tarda el cubo en llegar a cada casilla del camino: un paso por
-	# casilla y, al pasar por un teletransporte, lo que dura en lugar del paso
-	# de la casilla de destino.
+	# casilla y, al pasar por un teletransporte, lo que dura en lugar del paso de
+	# la casilla de destino.
+	var places := _route_places
+	var times := PackedFloat64Array()
 	var cube_time := 0.0
 	for i in route.size():
-		var target := route[i]
-		if i > 0 and level.teleport_partner(route[i - 1]) == target:
+		if _route_jumps[i] == 1:
 			cube_time += RollingCube.teleport_duration()
 		else:
 			cube_time += cube_step
-		if not mine.has(target):
-			continue
-		var margin: float = cube_time - mine[target] * step_time
-		var score: float = mine[target] if margin > 0.0 else 100000.0 - margin
-		if score < best_score:
-			best_score = score
-			best = target
-	return best
+		times.append(cube_time)
+	# Se aleja de su casilla paso a paso, así que la primera casilla del camino a
+	# la que llega antes que el cubo es la más cercana y no hace falta seguir.
+	# A igual distancia, la primera del camino.
+	var grid := level.enemy_grid().duplicate()
+	var steps := level.nav_steps()
+	var here := level.nav_index(cell)
+	grid[here] = 0
+	var layer := PackedInt32Array([here])
+	var time := 0.0
+	var late := -1
+	var late_score := INF
+	var left := route.size()
+	var distance := 0
+	while not layer.is_empty() and left > 0:
+		var next := PackedInt32Array()
+		var first := -1
+		time = distance * step_time
+		for current in layer:
+			var i := places[current] - 1
+			if i >= 0:
+				left -= 1
+				var margin := times[i] - time
+				if margin > 0.0:
+					if first < 0 or i < first:
+						first = i
+				else:
+					# Sumado a un número grande, dos retrasos casi iguales empatan.
+					var score := 100000.0 - margin
+					if score < late_score or (score == late_score and i < late):
+						late = i
+						late_score = score
+			for step in steps:
+				var n := current + step
+				if grid[n] == 1:
+					grid[n] = 0
+					next.append(n)
+		if first >= 0:
+			return route[first]
+		layer = next
+		distance += 1
+	return route[late] if late >= 0 else cell
 
 
 ## Casilla al azar a la que ir de paseo: a entre ROAM_MIN_STEPS y
@@ -279,13 +321,13 @@ func _pick_target() -> Vector2i:
 ## ninguna así, cualquier otra alcanzable; si no puede ir a ninguna, la suya.
 func _pick_roam_target() -> Vector2i:
 	var dist := _distances(cell, _can_enter, ROAM_MAX_STEPS)
-	var route := _predicted_route()
+	_predicted_route()
 	var preferred: Array[Vector2i] = []
 	var others: Array[Vector2i] = []
 	for target: Vector2i in dist:
 		if target == cell:
 			continue
-		if dist[target] >= ROAM_MIN_STEPS and not route.has(target):
+		if dist[target] >= ROAM_MIN_STEPS and _route_places[level.nav_index(target)] == 0:
 			preferred.append(target)
 		else:
 			others.append(target)
@@ -302,48 +344,56 @@ func _predicted_route() -> Array[Vector2i]:
 	var key := [level.get_instance_id(), cube.cell, level.topology_version()]
 	if key != _route_key:
 		_route_key = key
-		_route_cache = _compute_route()
+		_route_cache = level.route_to_goal(cube.cell)
+		_route_places = PackedInt32Array()
+		_route_places.resize(level.nav_size())
+		_route_jumps = PackedByteArray()
+		_route_jumps.resize(_route_cache.size())
+		for i in _route_cache.size():
+			_route_places[level.nav_index(_route_cache[i])] = i + 1
+			if i > 0 and level.is_teleport(_route_cache[i]):
+				_route_jumps[i] = int(level.teleport_partner(_route_cache[i - 1]) == _route_cache[i])
 	return _route_cache
 
 
-func _compute_route() -> Array[Vector2i]:
-	var from := cube.cell
-	var goal := level.goal_cell
-	var route := _cube_path(from, goal, func(c: Vector2i) -> bool:
-		return level.has_floor(c) and not level.bars_closed(c))
-	if route.is_empty():
-		route = _cube_path(from, goal, level.has_floor)
-	return route
-
-
-## Como _path, pero por donde puede ir el cubo: al entrar en una casilla de
-## teletransporte sigue desde su pareja (el camino incluye las dos).
-func _cube_path(from: Vector2i, goal: Vector2i, can_pass: Callable) -> Array[Vector2i]:
-	var came := {from: from}
-	var queue: Array[Vector2i] = [from]
+## Primer paso del camino más corto hasta `goal`, como _first_step_towards con
+## _can_enter pero sobre la rejilla del nivel: con el camino cortado hay que
+## recorrer toda la zona, y en los niveles grandes daba tirones.
+func _step_towards(goal: Vector2i) -> Vector2i:
+	if goal == cell:
+		return cell
+	for dir in DIRS:
+		if cell + dir == goal:
+			return goal
+	var grid := level.enemy_grid().duplicate()
+	var steps := level.nav_steps()
+	var here := level.nav_index(cell)
+	var start := level.nav_index(goal)
+	# Las casillas ya vistas y las ocupadas se quitan de la copia de la rejilla.
+	for c in level.solid_cells_except(self):
+		grid[level.nav_index(c)] = 0
+	for c: Vector2i in [cube.cell, cube.roll_target()]:
+		if cube.occupies(c):
+			grid[level.nav_index(c)] = 0
+	grid[here] = 0
+	grid[start] = 0
+	var up := here + steps[0]
+	var right := here + steps[1]
+	var down := here + steps[2]
+	var left := here + steps[3]
+	var queue := PackedInt32Array([start])
 	var head := 0
-	while head < queue.size() and not came.has(goal):
-		var current: Vector2i = queue[head]
+	while head < queue.size():
+		var current := queue[head]
 		head += 1
-		for dir in DIRS:
-			var n := current + dir
-			if came.has(n) or not can_pass.call(n):
-				continue
-			came[n] = current
-			var partner := level.teleport_partner(n)
-			if partner == Level.NO_CELL:
+		for step in steps:
+			var n := current + step
+			if grid[n] == 1:
+				if n == up or n == right or n == down or n == left:
+					return level.nav_cell(n)
+				grid[n] = 0
 				queue.append(n)
-			elif not came.has(partner):
-				came[partner] = n
-				queue.append(partner)
-	var path: Array[Vector2i] = []
-	if not came.has(goal) or goal == from:
-		return path
-	var step := goal
-	while step != from:
-		path.push_front(step)
-		step = came[step]
-	return path
+	return cell
 
 
 func _set_parked(parked: bool) -> void:

@@ -27,6 +27,8 @@ const FIRST_WAIT := Vector2(1.5, 4.0)
 const RANGE := 10
 ## Lo que tarda en girar e inclinarse hacia el blanco antes de disparar.
 const AIM_TIME := 0.55
+## Lo que espera para volver a buscar blanco si no lo encuentra.
+const RETRY_TIME := 0.15
 ## Inclinación del cañón en reposo (radianes sobre la horizontal).
 const REST_PITCH := deg_to_rad(55.0)
 ## Altura del eje de giro del cañón sobre el muro y largo del cañón desde el
@@ -130,6 +132,11 @@ func update(delta: float) -> void:
 ## Le toca disparar (Level comprueba si el cubo está a su alcance).
 func wants_to_fire() -> bool:
 	return not _aiming and _time_left <= 0.0
+
+
+## Volverá a querer disparar dentro de RETRY_TIME (si no llega a apuntar).
+func postpone() -> void:
+	_time_left = RETRY_TIME
 
 
 ## Gira hacia el blanco, se inclina y dispara la bomba con esa velocidad

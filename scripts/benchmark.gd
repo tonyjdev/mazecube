@@ -12,7 +12,8 @@ extends Node
 ##
 ## En el móvil (build de depuración):
 ##   adb shell "run-as com.tonyjdev.mazecube sh -c 'echo 115 1 > files/benchmark.txt'"
-##   adb shell am start -n com.tonyjdev.mazecube/com.godot.game.GodotApp
+##   (nivel final: 'echo final > files/benchmark.txt', o 'final full')
+##   adb shell monkey -p com.tonyjdev.mazecube -c android.intent.category.LAUNCHER 1
 ##   adb shell "run-as com.tonyjdev.mazecube cat files/benchmark_result.txt"
 
 const REQUEST := "user://benchmark.txt"
@@ -44,6 +45,22 @@ var _shop_mode := false
 ## Modo «leak»: deja jugar el nivel un rato con los ajustes del jugador
 ## para mirar desde fuera si la memoria nativa crece (ver _leak_check).
 var _leak_mode := false
+## Modo «final»: recorre los momentos más cargados del nivel 115 con los
+## ajustes del jugador (con «full», el 3D al 100 %, para ver el margen) y
+## apunta cómo se reparten los tiempos de los fotogramas. El cubo no muere y
+## el progreso no se guarda.
+var _final_mode := false
+var _full_scale := false
+## Con «diag», solo el combate de El Origen, quitando cosas de una en una.
+var _diag := false
+## Modo «bombs»: bombas encendidas y explosiones junto al cubo en cada nivel,
+## y lo que cuesta cada explosión.
+var _bombs_mode := false
+## Modo «aim»: el cubo rueda cerca de cada cañón, siempre listo para disparar.
+var _aim_mode := false
+## Modo «who»: juega el nivel cronometrando el _process de cada script y dice
+## cuál ha tardado más en cada fotograma lento.
+var _who_mode := false
 const LEAK_PHASE := 15.0
 const FRAMES_TIME := 40.0
 const SLOW_FRAME_MS := 25.0
@@ -70,6 +87,18 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._map_mode = true
 		elif word.strip_edges() == "shop":
 			bench._shop_mode = true
+		elif word.strip_edges() == "final":
+			bench._final_mode = true
+		elif word.strip_edges() == "bombs":
+			bench._bombs_mode = true
+		elif word.strip_edges() == "aim":
+			bench._aim_mode = true
+		elif word.strip_edges() == "who":
+			bench._who_mode = true
+		elif word.strip_edges() == "diag":
+			bench._diag = true
+		elif word.strip_edges() == "full":
+			bench._full_scale = true
 		elif word.strip_edges() == "leak":
 			bench._leak_mode = true
 		elif word.strip_edges().is_valid_int():
@@ -83,6 +112,9 @@ func _ready() -> void:
 	_log("dispositivo %s, %s, ventana %s, fps máx %d" % [OS.get_model_name(),
 		RenderingServer.get_video_adapter_name(), get_viewport().get_visible_rect().size,
 		DisplayServer.screen_get_refresh_rate()])
+	GameState.read_only = true
+	if _final_mode:
+		await _bench_final()
 	for level in _levels:
 		await _bench_level(level)
 	var file := FileAccess.open(RESULT, FileAccess.WRITE)
@@ -92,7 +124,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _bench_level(number: int) -> void:
+func _open_level(number: int) -> void:
 	GameState.play_level(number - 1)
 	await _wait(1.0)
 	while GameState.is_loading:
@@ -102,6 +134,10 @@ func _bench_level(number: int) -> void:
 				node._continue_button.pressed.emit()
 		await get_tree().process_frame
 	await _wait(SETTLE_TIME)
+
+
+func _bench_level(number: int) -> void:
+	await _open_level(number)
 	var game := get_tree().current_scene
 	var level: Level = game.get_node("Level")
 	if _frames_mode:
@@ -115,6 +151,15 @@ func _bench_level(number: int) -> void:
 		return
 	if _leak_mode:
 		await _leak_check(number, game)
+		return
+	if _who_mode:
+		await _bench_who(number, game)
+		return
+	if _aim_mode:
+		await _bench_aim(number, game)
+		return
+	if _bombs_mode:
+		await _bench_bombs(number, game)
 		return
 	var cube: RollingCube = game.get_node("Cube")
 	var sun: DirectionalLight3D = game.get_node("Sun")
@@ -236,6 +281,409 @@ func _bench_level(number: int) -> void:
 			if is_instance_valid(node):
 				node.visible = true
 	cube.set_process(true)
+
+
+# --- Nivel final ---------------------------------------------------------------
+
+func _bench_final() -> void:
+	await _open_level(114)
+	if _full_scale:
+		get_viewport().scaling_3d_scale = 1.0
+	_log("3D al %d %%, sombras %s, MSAA %d, FXAA %d" % [roundi(get_viewport().scaling_3d_scale * 100.0),
+		GameState.shadows, get_viewport().msaa_3d, get_viewport().screen_space_aa])
+	var game := get_tree().current_scene
+	game.cube.invincible = true
+	if not _diag:
+		await _pace("nivel 114, referencia", 12.0)
+	GameState._inside_runs.clear()
+	await _open_level(115)
+	if _full_scale:
+		get_viewport().scaling_3d_scale = 1.0
+	game = get_tree().current_scene
+	var level: Level = game.level
+	var cube: RollingCube = game.cube
+	cube.invincible = true
+	await _pace("entrada", 8.0)
+	# El Origen con una sola torre y todos los enemigos que suelta.
+	var origin := level.boss as OriginBoss
+	_put(game, Vector2i(10, 10), Vector2i.RIGHT)
+	while origin.towers.size() > 1:
+		_break_tower(origin)
+	await _until(func() -> bool: return origin._alive_minions().size() >= 6, 45.0)
+	if _diag:
+		await _diagnose_origin(game, origin)
+		return
+	await _pace("El Origen, %d enemigos" % origin._alive_minions().size(), 15.0)
+	_break_tower(origin)
+	await _pace("caída", 4.0)
+	_put(game, Vector2i(18, 9), Vector2i.DOWN)
+	await _pace("acople de la estructura", OriginBoss.DOCK_TIME + OriginBoss.LOCK_TIME)
+	await _pace("estructura acoplada", 8.0, func() -> bool: return cube.is_finished)
+	if not cube.is_finished:
+		cube.is_finished = true
+		cube.reached_goal.emit()
+	await _pace("paso al interior (en negro)", 30.0, func() -> bool: return game._inside and not cube.is_finished)
+	await cube.appeared
+	_put(game, Vector2i(44, 7), Vector2i.RIGHT)
+	await _until(func() -> bool: return level.interior.minions.size() >= 6, 45.0)
+	await _pace("zona 3, %d enemigos" % level.interior.minions.size(), 12.0)
+	_put(game, Vector2i(75, 7), Vector2i.RIGHT)
+	var first := level.boss as FirstCubeBoss
+	await _pace("puente y llegada del jefe", 7.0)
+	await _until(func() -> bool: return first.awake, 30.0)
+	await _pace("El Primer Cubo entero", 12.0)
+	await _break_pieces(first, func() -> bool: return first.pieces.size() >= 4)
+	await _wait(5.0)
+	await _pace("cuatro cubos pequeños", 12.0)
+	await _break_pieces(first, func() -> bool: return first.pieces.size() <= 1)
+	await _until(func() -> bool: return first.waves.minions.size() >= 5, 25.0)
+	await _pace("último cubo, %d perseguidores y %d cabezas" % [first.waves.minions.size(), first.heads.size()], 12.0)
+	await _break_pieces(first, func() -> bool: return level.boss == null)
+	await _until(func() -> bool: return level.interior.escaping, 5.0)
+	await _pace("huida", 60.0, func() -> bool:
+		_steer(cube, level.interior._order)
+		return cube.is_finished)
+	_log("  huida completada: %s, caídas %d" % [cube.is_finished, game._run_deaths])
+
+
+## Cada medida empieza con los enemigos que haya y sin que salgan más.
+func _diagnose_origin(game: Node, origin: OriginBoss) -> void:
+	var level: Level = game.level
+	var minions: Array[Enemy] = origin._alive_minions().duplicate()
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var viewport := get_viewport()
+	var scale := viewport.scaling_3d_scale
+	origin.set_process(false)
+	var think := func(on: bool) -> void:
+		for minion in minions:
+			if is_instance_valid(minion):
+				minion.set_process(on)
+	var show := func(on: bool) -> void:
+		for minion in minions:
+			if is_instance_valid(minion):
+				minion.visible = on
+	var same := func(_on: bool) -> void: pass
+	var setups := [
+		["todo (jefe parado)", same],
+		["enemigos sin pensar", think],
+		["enemigos sin pensar ni verse", func(on: bool) -> void: think.call(on); show.call(on)],
+		["sin la estructura", func(on: bool) -> void: origin.visible = on],
+		["sin interfaz", func(on: bool) -> void: game.get_node("UI").visible = on],
+		["sin sombras", func(on: bool) -> void: sun.shadow_enabled = on],
+		["3D al 60 %", func(on: bool) -> void: viewport.scaling_3d_scale = scale if on else 0.6],
+		["sin terreno", func(on: bool) -> void: level._terrain.visible = on],
+		["nada se mueve", func(on: bool) -> void: level.set_process(on); game.cube.set_process(on); think.call(on)],
+		["todo (otra vez)", same],
+	]
+	for setup: Array in setups:
+		setup[1].call(false)
+		await _wait(0.5)
+		await _pace(setup[0], 6.0)
+		setup[1].call(true)
+
+
+# --- Bombas ------------------------------------------------------------------
+
+const BOMB_EVERY := 1.5
+
+func _bench_bombs(number: int, game: Node) -> void:
+	if _full_scale:
+		get_viewport().scaling_3d_scale = 1.0
+	var level: Level = game.level
+	var cube: RollingCube = game.cube
+	cube.invincible = true
+	# Los cañones no disparan por su cuenta y el cubo se queda quieto.
+	for cannon: MortarCannon in level._mortars.values():
+		cannon._time_left = INF
+	cube.set_process(false)
+	_log("nivel %d: bombas, %d cañones, 3D al %d %%" % [number, level._mortars.size(),
+		roundi(get_viewport().scaling_3d_scale * 100.0)])
+	_time_bomb_scripts(level)
+	await _pace("sin bombas", 8.0)
+	# Encendidas sin llegar a explotar.
+	for count: int in [1, 3]:
+		var lit: Array[Bomb] = []
+		for i in count:
+			lit.append(_drop_bomb(level, i))
+		await _wait(1.0)
+		await _pace("%d encendidas, sin explotar" % count, 8.0, func() -> bool:
+			for bomb in lit:
+				bomb.fuse_left = 1.5
+			return false)
+		for bomb in lit:
+			level._bombs.erase(bomb)
+			bomb.queue_free()
+		await _wait(0.5)
+	await _explosions(level, "explosiones", 1)
+	await _explosions(level, "explosiones de tres en tres", 3)
+	await _pace("sin bombas (otra vez)", 8.0)
+	cube.set_process(true)
+
+
+## Los _process se apagan y se llaman desde aquí, en el mismo orden.
+func _bench_who(number: int, game: Node) -> void:
+	var level: Level = game.level
+	game.cube.invincible = true
+	_log("nivel %d: quién tarda (%d cañones, %d enemigos)" % [number, level._mortars.size(), level._enemies.size()])
+	var nodes: Array[Node] = []
+	for node in [game] + game.find_children("*", "", true, false):
+		if node.get_script() and node.is_processing():
+			nodes.append(node)
+	var total := {}
+	var worst := {}
+	var blame := {}
+	var slow := 0
+	var slow_bomb := 0
+	var frames := 0
+	var boom := [-10]
+	level.bomb_exploded.connect(func(_d: float) -> void: boom[0] = frames)
+	var booms := 0
+	var bombs := 0
+	var shots := 0
+	var start := Time.get_ticks_usec()
+	var last := start
+	var before := {}
+	while last - start < 30000000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var ms := (now - last) / 1000.0
+		last = now
+		frames += 1
+		# `before` es lo que tardó cada script en el fotograma que acaba de terminar.
+		if ms > 24.0 and frames > 1:
+			slow += 1
+			var top := "(fuera de los scripts)"
+			var cost := 3.0
+			for key: String in before:
+				if before[key] > cost:
+					cost = before[key]
+					top = key
+			blame[top] = blame.get(top, 0) + 1
+			if level._bombs.size() != bombs or boom[0] >= 0:
+				slow_bomb += 1
+		if boom[0] >= 0:
+			booms += 1
+		boom[0] = -10
+		if level._bombs.size() > bombs:
+			shots += 1
+		bombs = level._bombs.size()
+		before = {}
+		var delta := get_process_delta_time()
+		for node in nodes:
+			if not is_instance_valid(node) or not node.is_inside_tree():
+				continue
+			node.set_process(false)
+			var t := Time.get_ticks_usec()
+			node._process(delta)
+			var spent := (Time.get_ticks_usec() - t) / 1000.0
+			var key: String = node.get_script().resource_path.get_file()
+			before[key] = before.get(key, 0.0) + spent
+		for key: String in before:
+			total[key] = total.get(key, 0.0) + before[key]
+			worst[key] = maxf(worst.get(key, 0.0), before[key])
+	for node in nodes:
+		if is_instance_valid(node):
+			node.set_process(true)
+	_log("  %.1f fps, %d fotogramas de más de 24 ms (%d con disparo o explosión); %d disparos, %d explosiones" % [
+		frames * 1000000.0 / (last - start), slow, slow_bomb, shots, booms])
+	_log("  culpables: %s" % [blame])
+	var keys := total.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return worst[a] > worst[b])
+	for key: String in keys.slice(0, 8):
+		_log("    %-24s media %5.2f ms, peor %5.1f ms" % [key, total[key] / frames, worst[key]])
+
+
+## Compara los fotogramas en los que un cañón sigue listo y sin disparar (busca
+## blanco en cada uno) con los demás.
+func _bench_aim(number: int, game: Node) -> void:
+	var level: Level = game.level
+	game.cube.invincible = true
+	_log("nivel %d: cañones listos para disparar" % number)
+	_time_bomb_scripts(level)
+	for cell: Vector2i in level._mortars:
+		for other: MortarCannon in level._mortars.values():
+			other._time_left = INF
+		var near := Level.NO_CELL
+		for r in range(1, 8):
+			for dz in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					var c := cell + Vector2i(dx, dz)
+					if near == Level.NO_CELL and level.is_terrain_walkable(c):
+						near = c
+		if near == Level.NO_CELL:
+			continue
+		_put(game, near, Vector2i.RIGHT)
+		await _wait(0.5)
+		var cannon: MortarCannon = level._mortars[cell]
+		var searching := [0, 0.0]
+		var others := [0, 0.0]
+		var state := {"last": Time.get_ticks_usec(), "was": false}
+		await _pace("cañón %s" % cell, 6.0, func() -> bool:
+			var now := Time.get_ticks_usec()
+			var into: Array = searching if state["was"] else others
+			into[0] += 1
+			into[1] += (now - state["last"]) / 1000.0
+			state["last"] = now
+			if not cannon._aiming:
+				cannon._time_left = 0.0
+			state["was"] = cannon.wants_to_fire() and level._in_reach(cell, cannon.reach, level.cube.cell)
+			return false)
+		_log("      buscando blanco: %d fotogramas de %.1f ms; los demás: %d de %.1f ms" % [
+			searching[0], searching[1] / maxi(searching[0], 1), others[0], others[1] / maxi(others[0], 1)])
+
+
+## Lo que tarda el código (sin dibujar) de las partes que no son de cada fotograma.
+func _time_bomb_scripts(level: Level) -> void:
+	for cell: Vector2i in level._mortars:
+		var start := Time.get_ticks_usec()
+		var target := level._mortar_target(cell, level._mortars[cell])
+		var shot := level._plan_mortar_shot(cell, target) if target != Level.NO_CELL else {}
+		_log("  apuntar desde %s: %.2f ms (%s)" % [cell, (Time.get_ticks_usec() - start) / 1000.0,
+			"dispara" if not shot.is_empty() else "sin blanco"])
+
+
+## Deja una bomba a punto de caer en una casilla libre cercana al cubo.
+func _drop_bomb(level: Level, index: int) -> Bomb:
+	var cells: Array[Vector2i] = []
+	for r in range(1, 6):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c := level.cube.cell + Vector2i(dx, dz)
+				if maxi(absi(dx), absi(dz)) == r and level.is_terrain_walkable(c):
+					cells.append(c)
+	var cell := cells[index % cells.size()]
+	var bomb := Bomb.create(level, Vector3(cell.x * Level.CELL_SIZE, 1.0, cell.y * Level.CELL_SIZE), Vector3.ZERO)
+	level.add_child(bomb)
+	level._bombs.append(bomb)
+	return bomb
+
+
+## Explosiones cada BOMB_EVERY segundos. Apunta
+## aparte el primer fotograma de cada una (lo que cuesta crearla).
+func _explosions(level: Level, label: String, at_once: int) -> void:
+	var state := {"next": 0.6, "time": 0.0, "last": Time.get_ticks_usec(), "ready": [], "boom": -1}
+	var first: PackedFloat32Array = []
+	var code: PackedFloat32Array = []
+	await _pace(label, 12.0, func() -> bool:
+		var now := Time.get_ticks_usec()
+		var ms: float = (now - state["last"]) / 1000.0
+		state["last"] = now
+		state["time"] += ms / 1000.0
+		# Los dos fotogramas siguientes a la explosión.
+		if state["boom"] >= 0:
+			state["boom"] += 1
+			first.append(ms)
+			if state["boom"] >= 2:
+				state["boom"] = -1
+		if state["ready"].is_empty():
+			for i in at_once:
+				state["ready"].append(_drop_bomb(level, i))
+		if state["time"] >= state["next"]:
+			state["next"] += BOMB_EVERY
+			var start := Time.get_ticks_usec()
+			for bomb: Bomb in state["ready"]:
+				level._explode_bomb(bomb)
+			code.append((Time.get_ticks_usec() - start) / 1000.0)
+			state["ready"].clear()
+			state["boom"] = 0
+		return false)
+	first.sort()
+	code.sort()
+	_log("      al explotar: código %.1f ms (peor %.1f); fotograma siguiente %.1f ms (peor %.1f)" % [
+		code[code.size() / 2], code[-1], first[first.size() / 2], first[-1]])
+	await _wait(1.0)
+
+
+func _until(done: Callable, limit: float) -> void:
+	var end := Time.get_ticks_msec() + int(limit * 1000.0)
+	while not done.call():
+		if Time.get_ticks_msec() > end:
+			_log("  (no ha llegado a tiempo: %d s)" % limit)
+			return
+		await get_tree().process_frame
+
+
+func _put(game: Node, cell: Vector2i, heading: Vector2i) -> void:
+	var cube: RollingCube = game.cube
+	if cube._tween and cube._tween.is_valid():
+		cube._tween.kill()
+	cube._rolling = false
+	cube._clear_pending()
+	cube.cell = cell
+	cube.heading = heading
+	cube.global_position = game.level.cell_to_world(cell)
+	cube._body.transform = Transform3D(Basis.IDENTITY, Vector3(0, RollingCube.HALF, 0))
+	game.camera.snap()
+
+
+func _break_tower(origin: OriginBoss) -> void:
+	var tower := origin.towers[0]
+	tower.hits = 1
+	tower._shield_left = 0.0
+	tower.take_hit()
+
+
+func _break_pieces(first: FirstCubeBoss, done: Callable) -> void:
+	for i in 60:
+		if not is_instance_valid(first) or done.call():
+			return
+		var piece := first.pieces[0]
+		for other in first.pieces:
+			if other.size > piece.size:
+				piece = other
+		piece.state = FirstCubePiece.State.STUCK
+		piece.take_hit()
+		await _wait(0.3)
+
+
+## Gira hacia la meta siguiendo las distancias `order` (ver OriginInterior).
+func _steer(cube: RollingCube, order: Dictionary) -> void:
+	var at := cube.roll_target()
+	var best := cube.heading
+	for dir in Enemy.DIRS:
+		if order.get(at + dir, INF if at + dir != cube.level.goal_cell else 0.0) < order.get(at + best, INF
+				if at + best != cube.level.goal_cell else 0.0):
+			best = dir
+	cube.cancel_turn()
+	if best == -cube.heading:
+		cube.request_reverse()
+	elif best == RollingCube.turned(cube.heading, 1):
+		cube.request_turn(1)
+	elif best == RollingCube.turned(cube.heading, -1):
+		cube.request_turn(-1)
+
+
+## Tiempos de los fotogramas durante `seconds`, o hasta que `stop` (que se llama
+## en cada uno) devuelva true.
+func _pace(label: String, seconds: float, stop := Callable()) -> void:
+	var times: PackedFloat32Array = []
+	var draws := 0.0
+	var peak := 0.0
+	var tris := 0.0
+	var start := Time.get_ticks_usec()
+	var last := start
+	while last - start < int(seconds * 1000000.0):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		times.append((now - last) / 1000.0)
+		last = now
+		var d := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		draws += d
+		peak = maxf(peak, d)
+		tris += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		if stop.is_valid() and stop.call():
+			break
+	var n := times.size()
+	var late := 0
+	var slow := 0
+	for ms in times:
+		late += int(ms > 20.0)
+		slow += int(ms > 34.0)
+	times.sort()
+	_log("  %-44s %5.1f fps | p95 %5.1f p99 %5.1f peor %6.1f ms | >20 ms %4.1f %% >34 ms %3d | draws %3d (máx %3d) tris %3dk | nodos %d vídeo %.0f MB" % [
+		label, n * 1000000.0 / (last - start), times[int(n * 0.95)], times[int(n * 0.99)], times[n - 1],
+		100.0 * late / n, slow, draws / n, peak, tris / n / 1000.0, get_tree().get_node_count(),
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 
 
 ## Materiales 3D de la escena -> { "shading": modo original, "nodes": nodos que lo usan }.

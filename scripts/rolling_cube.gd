@@ -294,6 +294,8 @@ var _explosion: CubeExplosion
 ## Malla de un pedazo de la explosión (un cubo pequeño con los mismos colores).
 var _piece_mesh: Mesh
 var _grace_left := 0.0
+## Nada lo mata, pero los enemigos lo persiguen igual (ver Benchmark).
+var invincible := false
 ## Inmunidad: segundos que le quedan (0 = sin inmunidad) y duración total de
 ## la actual (para el efecto).
 var _immunity_left := 0.0
@@ -1015,7 +1017,7 @@ func time_to_next_step() -> float:
 ## Lo ha tocado un enemigo: explota y, cuando termina la explosión, vuelve a
 ## la salida.
 func die() -> void:
-	if not is_vulnerable():
+	if not is_vulnerable() or invincible:
 		return
 	_explode(true)
 

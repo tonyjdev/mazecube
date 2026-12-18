@@ -81,6 +81,8 @@ var menu_screen := "main"
 ## Se está mostrando la pantalla de carga de un nivel: el juego de debajo
 ## está en pausa y no debe atender a la entrada.
 var is_loading := false
+## No guarda el progreso (banco de pruebas, ver Benchmark).
+var read_only := false
 
 ## Volúmenes de 0.0 a 1.0.
 var sfx_volume := 1.0
@@ -436,6 +438,8 @@ func _queue_save() -> void:
 
 func _save_progress() -> void:
 	_save_queued = false
+	if read_only:
+		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "completed", _completed)
 	cfg.set_value("progress", "stars", _stars)

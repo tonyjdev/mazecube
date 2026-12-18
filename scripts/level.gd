@@ -210,6 +210,8 @@ const MORTAR_SOUND_RADIUS := 14.0
 const MORTAR_SOUND_FALLOFF := 1.2
 ## Tamaño (en casillas) de las cajas con las que chocan las bombas: el cubo y
 ## los enemigos.
+## Nada de lo que hay en las casillas (ver bomb_boxes) llega más arriba.
+const BOMB_BOX_TOP := 0.8
 const BOMB_CUBE_BOX := Vector3(0.96, 0.96, 0.96)
 const BOMB_ENEMY_BOX := Vector3(0.6, 0.7, 0.6)
 ## Color de cada pareja de teletransporte.
@@ -414,6 +416,17 @@ var _solid_dirty := true
 ## muros destructibles (al construir, al pulsar un botón y al caer un puente):
 ## sirve para reutilizar cálculos de caminos (ver Blocker).
 var _topology_version := 0
+## Rejilla plana del nivel para buscar caminos deprisa (ver nav_index) y lo que
+## se calcula con ella, que vale mientras no cambie _topology_version.
+var _nav_version := -1
+var _nav_width := 0
+var _nav_size := 0
+var _enemy_grid: PackedByteArray = []
+var _nav_landings: PackedInt32Array = []
+## Por dónde puede ir el cubo, con los barrotes cerrados y sin contarlos, y los
+## pasos hasta la meta desde cada casilla. Vacíos hasta que hacen falta.
+var _cube_grids: Array[PackedByteArray] = [PackedByteArray(), PackedByteArray()]
+var _goal_steps: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 var _spawners: Array[EnemySpawner] = []
 ## Los enemigos están quietos (ver set_enemies_frozen).
 var _enemies_frozen := false
@@ -429,6 +442,9 @@ var _lasers: Array[LaserBolt] = []
 var _mortars := {}
 ## Bombas en juego.
 var _bombs: Array[Bomb] = []
+## Efectos de las explosiones que faltan por crear: uno por fotograma, para que
+## no se note el tirón en el móvil (ver Bomb.explode).
+var _pending_effects: Array[Callable] = []
 ## Posición (en el tablero) del cubo y de cada enemigo en el fotograma
 ## anterior, para saber a qué velocidad empujan a las bombas.
 var _body_positions := {}
@@ -532,6 +548,7 @@ func build() -> void:
 	_lasers.clear()
 	_mortars.clear()
 	_bombs.clear()
+	_pending_effects.clear()
 	_body_positions.clear()
 	_seen.clear()
 	_map_revealed = false
@@ -692,7 +709,16 @@ func build() -> void:
 	_checkpoint_heading = start_heading
 	for cell: Vector2i in _checkpoints:
 		_checkpoints[cell].set_active(cell == start_cell)
+	if _spawners.any(func(spawner: EnemySpawner) -> bool: return spawner.symbol == BLOCKER_CHAR):
+		_prepare_nav()
+	if _floor_can_crack():
+		_prepare_holes()
 	_warm_up_effects.call_deferred()
+
+
+## Hay quien agriete el suelo: plantadores o un jefe.
+func _floor_can_crack() -> bool:
+	return boss != null or interior != null or _spawners.any(func(spawner: EnemySpawner) -> bool: return spawner.symbol == PLANTER_CHAR)
 
 
 ## Precalentamiento de efectos: en el renderizador Compatibility cada tipo
@@ -701,18 +727,30 @@ func build() -> void:
 ## nivel con cañones de bombas o láser se pintan unos fotogramas, en la
 ## casilla de salida (mientras lo tapa la pantalla de carga o el fundido),
 ## una bomba real que se enciende y explota, el humo y el destello del
-## cañón, y un láser que choca, con sus chispas. Después se borra todo. Solo
+## cañón, y un láser que choca, con sus chispas. Si algo agrieta el
+## suelo, una baldosa que se hunde. Después se borra todo. Solo
 ## la primera vez en cada ejecución (los shaders quedan compilados).
 func _warm_up_effects() -> void:
 	var mortar := not _mortars.is_empty() and not _warmed.has("mortar")
 	var laser := not _cannons.is_empty() and not _warmed.has("laser")
-	if not mortar and not laser:
+	var planter := _floor_can_crack() and not _warmed.has("planter")
+	if not mortar and not laser and not planter:
 		return
 	var at := Vector3(start_cell.x * CELL_SIZE, 0.0, start_cell.y * CELL_SIZE)
 	var made: Array[Node] = []
 	var bomb: Bomb
 	var bolt: LaserBolt
 	var cannon: LaserCannon
+	var hole: FloorHole
+	if planter:
+		_warmed["planter"] = true
+		hole = _make_hole(start_cell)
+		hole.position = at
+		made.append(hole)
+		add_child(hole)
+		# Temblando y soltando polvo.
+		hole._time_left = FloorHole.SHAKE_TIME * 0.5
+		hole.update(0.016)
 	if mortar:
 		_warmed["mortar"] = true
 		bomb = Bomb.create(self, at + Vector3(0.0, 0.5, 0.0), Vector3.ZERO)
@@ -748,9 +786,12 @@ func _warm_up_effects() -> void:
 	var before := get_children()
 	await _warm_up_frames(3)
 	if is_instance_valid(bomb):
-		bomb.explode()
+		for effect in bomb.explode():
+			effect.call()
 	if is_instance_valid(bolt):
 		bolt.explode(Vector2(start_cell))
+	if is_instance_valid(hole):
+		hole.update(FloorHole.SHAKE_TIME)
 	# Lo que han creado las explosiones (fuego, humo, chispas, destellos y la
 	# mancha de quemado) también se procesa en la pausa de la carga.
 	for node in get_children():
@@ -785,6 +826,8 @@ func _process(delta: float) -> void:
 		_update_lasers(delta)
 		_update_mortars(delta)
 		_update_bombs(delta)
+		if not _pending_effects.is_empty():
+			_pending_effects.pop_front().call()
 		_update_coins(delta)
 		_update_holes(delta)
 	_check_enemy_hits()
@@ -883,15 +926,7 @@ func can_crack(cell: Vector2i) -> bool:
 func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIME) -> bool:
 	if not can_crack(cell):
 		return false
-	var block := _block_at(cell, "floor")
-	var spin := BlockCatalog.spin(block)
-	var turns := (_cell_hash(cell) % spin) * (4 / spin) if spin > 1 else 0
-	var tint := FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE
-	if interior:
-		# Redondeada: FloorHole guarda una malla por cada tono.
-		var light := _shade_at(Vector2(cell))
-		tint *= Color(snappedf(light.r, 0.1), snappedf(light.g, 0.1), snappedf(light.b, 0.1))
-	var hole := FloorHole.create(_cell_hash(cell), block, tint, turns)
+	var hole := _make_hole(cell)
 	hole.source = source
 	hole.set_crack_time(crack_time)
 	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
@@ -901,6 +936,35 @@ func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIM
 	if not is_nan(volume):
 		Sfx.play("crack", 0.15, volume - 4.0)
 	return true
+
+
+## Baldosa agrietada con el aspecto de la de `cell`.
+func _make_hole(cell: Vector2i) -> FloorHole:
+	var block := _block_at(cell, "floor")
+	var spin := BlockCatalog.spin(block)
+	var turns := (_cell_hash(cell) % spin) * (4 / spin) if spin > 1 else 0
+	return FloorHole.create(_cell_hash(cell), block, _hole_tint(cell), turns)
+
+
+func _hole_tint(cell: Vector2i) -> Color:
+	var tint := FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE
+	if interior:
+		# Redondeada: FloorHole guarda una malla por cada tono.
+		var light := _shade_at(Vector2(cell))
+		tint *= Color(snappedf(light.r, 0.1), snappedf(light.g, 0.1), snappedf(light.b, 0.1))
+	return tint
+
+
+## Deja hechas las texturas de las grietas y los pedazos de cada tipo de
+## baldosa del nivel: hacerlo al agrietar la primera daba un tirón en el móvil.
+## En el interior de El Origen hay demasiados tonos: solo las texturas.
+func _prepare_holes() -> void:
+	if interior:
+		FloorHole.prepare(_block_at(start_cell, "floor"), _hole_tint(start_cell))
+		return
+	for cell: Vector2i in _walkable:
+		if layout[cell.y][cell.x] == ".":
+			FloorHole.prepare(_block_at(cell, "floor"), _hole_tint(cell))
 
 
 ## Agujeros (agrietados o abiertos) de un plantador.
@@ -925,7 +989,7 @@ func _update_holes(delta: float) -> void:
 			FloorHole.Event.OPENED:
 				_walkable.erase(cell)
 				_void[cell] = true
-				_topology_version += 1
+				_cells_changed([cell], true)
 				_solid_dirty = true
 				var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
 				if not is_nan(volume):
@@ -935,7 +999,7 @@ func _update_holes(delta: float) -> void:
 				_holes.erase(cell)
 				_void.erase(cell)
 				_walkable[cell] = true
-				_topology_version += 1
+				_cells_changed([cell], true)
 
 
 ## Se ha abierto un agujero en `cell`: si el cubo está encima o volcando
@@ -1034,6 +1098,236 @@ func solid_cells_changed() -> void:
 
 func topology_version() -> int:
 	return _topology_version
+
+
+# --- Rejilla para buscar caminos -----------------------------------------------
+#
+# Cada casilla es un número (fila a fila, con NAV_MARGIN casillas alrededor para
+# no tener que mirar si se sale del mapa). Recorrerla es mucho más rápido
+# que los diccionarios de casillas, que en los niveles grandes daban tirones.
+
+const NAV_MARGIN := 2
+
+func _refresh_nav() -> void:
+	if _nav_version == _topology_version:
+		return
+	_nav_version = _topology_version
+	_nav_width = 0
+	for row in layout:
+		_nav_width = maxi(_nav_width, row.length())
+	_nav_width += NAV_MARGIN * 2
+	_nav_size = _nav_width * (layout.size() + NAV_MARGIN * 2)
+	_enemy_grid = PackedByteArray()
+	for i in 2:
+		_cube_grids[i] = PackedByteArray()
+		_goal_steps[i] = PackedInt32Array()
+	# Donde sigue el cubo al entrar en cada casilla: ella misma o la pareja del
+	# teletransporte.
+	_nav_landings.resize(_nav_size)
+	for i in _nav_size:
+		_nav_landings[i] = i
+	for cell: Vector2i in _teleports:
+		_nav_landings[nav_index(cell)] = nav_index(_teleports[cell]["partner"])
+
+
+## Han cambiado solo esas casillas: se corrigen en la rejilla en lugar de
+## rehacerla entera, que en el móvil daba un tirón. Los agujeros que se abren y
+## se cierran (`hole`) no cambian los pasos hasta la meta: se calculan como si
+## no estuvieran (ver _route_downhill).
+func _cells_changed(cells: Array, hole := false) -> void:
+	var known := _nav_version == _topology_version
+	_topology_version += 1
+	if not known:
+		return
+	_nav_version = _topology_version
+	for cell: Vector2i in cells:
+		var index := nav_index(cell)
+		if not _enemy_grid.is_empty():
+			_enemy_grid[index] = int(enemy_can_pass(cell))
+		for i in 2:
+			if _cube_grids[i].is_empty():
+				continue
+			var open := int(_cube_passes(cell, i))
+			if _cube_grids[i][index] != open:
+				_cube_grids[i][index] = open
+				if not hole:
+					_goal_steps[i] = PackedInt32Array()
+
+
+## El cubo puede pasar por la casilla, con los barrotes (0) o sin contarlos (1).
+func _cube_passes(cell: Vector2i, through_bars: int) -> bool:
+	return _walkable.has(cell) and (through_bars == 1 or not bars_closed(cell))
+
+
+## Número de la casilla. Las que están más allá del margen son la 0 (una
+## esquina, por la que no se puede ir).
+func nav_index(cell: Vector2i) -> int:
+	_refresh_nav()
+	var x := cell.x + NAV_MARGIN
+	var index := (cell.y + NAV_MARGIN) * _nav_width + x
+	return index if x >= 0 and x < _nav_width and index >= 0 and index < _nav_size else 0
+
+
+func nav_cell(index: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(index % _nav_width - NAV_MARGIN, index / _nav_width - NAV_MARGIN)
+
+
+func nav_size() -> int:
+	_refresh_nav()
+	return _nav_size
+
+
+## Lo que hay que sumar para ir a cada casilla vecina, en el orden de DIRECTIONS.
+func nav_steps() -> PackedInt32Array:
+	_refresh_nav()
+	return PackedInt32Array([-_nav_width, 1, _nav_width, -1])
+
+
+## 1 en las casillas en las que enemy_can_pass() es true. Es la de todos: para
+## tachar casillas hay que duplicarla.
+func enemy_grid() -> PackedByteArray:
+	_refresh_nav()
+	if _enemy_grid.is_empty():
+		_enemy_grid.resize(_nav_size)
+		for cell: Vector2i in _walkable:
+			if enemy_can_pass(cell):
+				_enemy_grid[nav_index(cell)] = 1
+	return _enemy_grid
+
+
+## Casillas con enemigos sólidos, sin contar `except` (ver solid_enemy_at).
+func solid_cells_except(except: Enemy) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for enemy in _enemies:
+		if enemy.solid and enemy != except:
+			cells.append_array(enemy.solid_cells())
+	return cells
+
+
+## Camino más corto del cubo desde `from` hasta la meta, sin incluir `from`
+## (vacío si no hay): como si las puertas y los muros destructibles estuvieran
+## abiertos, respetando los barrotes cerrados si se puede. Al entrar en un
+## teletransporte sigue desde su pareja (el camino incluye los dos) y no vuelve
+## a usarlo.
+func route_to_goal(from: Vector2i) -> Array[Vector2i]:
+	if from != goal_cell and has_floor(from):
+		for through_bars in 2:
+			_ensure_goal_steps(through_bars)
+			var route := _route_downhill(from, through_bars)
+			if not route.is_empty():
+				return route
+	return []
+
+
+## Va bajando por los pasos que faltan hasta la meta, sin pisar agujeros. Si no
+## puede seguir, o si pasa por un teletransporte, hace la búsqueda completa
+## (_route_search), que es la que sabe cuáles se han usado ya.
+func _route_downhill(from: Vector2i, through_bars: int) -> Array[Vector2i]:
+	var grid := _cube_grids[through_bars]
+	var left := _goal_steps[through_bars]
+	var at := nav_index(from)
+	if grid[at] == 0 or _teleports.has(from):
+		return _route_search(from, grid)
+	var route: Array[Vector2i] = []
+	var steps := nav_steps()
+	for here in range(left[at], 0, -1):
+		var next := -1
+		for step in steps:
+			var n := at + step
+			if grid[n] == 1 and left[_nav_landings[n]] == here - 1:
+				next = n
+				break
+		if next < 0 or _nav_landings[next] != next:
+			return _route_search(from, grid)
+		route.append(nav_cell(next))
+		at = next
+	return route
+
+
+## Búsqueda desde `from`, pasando una sola vez por cada casilla.
+func _route_search(from: Vector2i, grid: PackedByteArray) -> Array[Vector2i]:
+	var start := nav_index(from)
+	var goal := nav_index(goal_cell)
+	var came := PackedInt32Array()
+	came.resize(_nav_size)
+	came.fill(-1)
+	came[start] = start
+	var queue := PackedInt32Array([start])
+	var head := 0
+	var steps := nav_steps()
+	while head < queue.size() and came[goal] < 0:
+		var current := queue[head]
+		head += 1
+		for step in steps:
+			var n := current + step
+			if grid[n] == 0 or came[n] >= 0:
+				continue
+			came[n] = current
+			var landing := _nav_landings[n]
+			if landing == n:
+				queue.append(n)
+			elif came[landing] < 0:
+				came[landing] = n
+				queue.append(landing)
+	var route: Array[Vector2i] = []
+	if came[goal] < 0:
+		return route
+	var at := goal
+	while at != start:
+		route.append(nav_cell(at))
+		at = came[at]
+	route.reverse()
+	return route
+
+
+## Pasos hasta la meta desde cada casilla (-1 si no se llega), hacia atrás y
+## como si no hubiera ningún agujero abierto.
+func _ensure_goal_steps(through_bars: int) -> void:
+	_refresh_nav()
+	if _cube_grids[through_bars].is_empty():
+		var fresh := PackedByteArray()
+		fresh.resize(_nav_size)
+		for cell: Vector2i in _walkable:
+			if _cube_passes(cell, through_bars):
+				fresh[nav_index(cell)] = 1
+		_cube_grids[through_bars] = fresh
+	if not _goal_steps[through_bars].is_empty():
+		return
+	var grid := _cube_grids[through_bars].duplicate()
+	for cell: Vector2i in _holes:
+		if through_bars == 1 or not bars_closed(cell):
+			grid[nav_index(cell)] = 1
+	var left := PackedInt32Array()
+	left.resize(_nav_size)
+	left.fill(-1)
+	var goal := nav_index(goal_cell)
+	if grid[goal] == 1:
+		left[goal] = 0
+		var queue := PackedInt32Array([goal])
+		var head := 0
+		var steps := nav_steps()
+		while head < queue.size():
+			var current := queue[head]
+			head += 1
+			# A un teletransporte se llega entrando en su pareja.
+			var entry := _nav_landings[current]
+			if grid[entry] == 0:
+				continue
+			var further := left[current] + 1
+			for step in steps:
+				var n := entry + step
+				if grid[n] == 1 and left[n] < 0:
+					left[n] = further
+					queue.append(n)
+	_goal_steps[through_bars] = left
+
+
+## Deja hecha la rejilla al cargar, para que no se note al empezar a jugar.
+func _prepare_nav() -> void:
+	enemy_grid()
+	for i in 2:
+		_ensure_goal_steps(i)
 
 
 ## Zona del tablero que hay que ver entera con el cubo en `cell`: la de "view"
@@ -1326,17 +1620,20 @@ func _cube_targetable() -> bool:
 
 
 func _update_mortars(delta: float) -> void:
+	var planned := false
 	for cell: Vector2i in _mortars:
 		var cannon: MortarCannon = _mortars[cell]
 		cannon.update(delta)
-		if cannon.wants_to_fire() and _cube_targetable() \
+		if not planned and cannon.wants_to_fire() and _cube_targetable() \
 				and _in_reach(cell, cannon.reach, cube.cell):
+			# Como mucho un cañón calcula su tiro en cada fotograma, y si no
+			# encuentra blanco espera un poco: es lo más lento de las bombas.
+			cannon.postpone()
 			var target := _mortar_target(cell, cannon)
-			if target == NO_CELL:
-				continue
-			var shot := _plan_mortar_shot(cell, target)
+			var shot := _plan_mortar_shot(cell, target) if target != NO_CELL else {}
 			if not shot.is_empty():
 				cannon.aim(shot["yaw"], shot["pitch"], shot["velocity"])
+			planned = true
 
 
 ## Casilla donde caerá la bomba: la del camino previsto del cubo en la que
@@ -1350,7 +1647,10 @@ func _mortar_target(cell: Vector2i, cannon: MortarCannon) -> Vector2i:
 	# Dos pasadas: el tiempo de vuelo depende de la casilla elegida.
 	var flight := 1.5
 	for i in 2:
+		var previous := index
 		index = clampi(roundi((MortarCannon.AIM_TIME + flight + extra) / step), 0, path.size() - 1)
+		if i > 0 and index == previous:
+			break
 		var shot := _plan_mortar_shot(cell, path[index])
 		if not shot.is_empty():
 			flight = shot["time"]
@@ -1422,10 +1722,12 @@ func _arc_clear(cell: Vector2i, muzzle: Vector3, velocity: Vector3, time: float)
 	for i in range(1, SAMPLES):
 		var t := time * i / SAMPLES
 		var p := muzzle + velocity * t + Vector3.DOWN * Bomb.GRAVITY * t * t * 0.5
+		if p.y - Bomb.INRADIUS >= BOMB_BOX_TOP:
+			continue
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				var c := Vector2i(roundi(p.x / CELL_SIZE), roundi(p.z / CELL_SIZE)) + Vector2i(dx, dz)
-				if c == cell:
+				if c == cell or not Bomb.near_cell(p, c):
 					continue
 				for box: AABB in bomb_boxes(c):
 					if box.end.y > 0.01 and _point_box_distance(p, box) < Bomb.INRADIUS:
@@ -1551,11 +1853,14 @@ func _explode_bomb(bomb: Bomb) -> void:
 		if d < BOMB_PUSH_RADIUS:
 			var away := Vector3(offset.x, 0.0, offset.z).normalized() if d > 0.01 else Vector3.ZERO
 			other.velocity += away * (BOMB_PUSH_RADIUS - d) * 3.0 + Vector3.UP * (BOMB_PUSH_RADIUS - d) * 2.5
-	bomb.explode()
+	# El fuego sale ya; la sacudida y la vibración (lo más lento en el móvil) y
+	# los demás efectos, en los fotogramas siguientes.
+	var effects := bomb.explode()
+	effects.insert(1, bomb_exploded.emit.bind(distance))
+	_pending_effects.append_array(effects)
 	var volume := _mortar_volume(flat / CELL_SIZE)
 	if not is_nan(volume):
 		Sfx.play("bomb_explode", 0.08, volume * 0.6)
-	bomb_exploded.emit(distance)
 
 
 ## Cajas (en el tablero) con las que chocan las bombas en `cell`: el suelo
@@ -1654,7 +1959,7 @@ func press_button(cell: Vector2i) -> void:
 		if groups.contains(item["group"]):
 			var bars: Bars = item["node"]
 			bars.set_open(not bars.is_open)
-	_topology_version += 1
+	_cells_changed(_bars.keys())
 
 
 ## Golpes que le quedan al muro destructible de la casilla (0 si no hay).
@@ -1671,6 +1976,7 @@ func hit_breakable(cell: Vector2i, heading: Vector2i) -> int:
 	var left: int = _breakables[cell].hit(Vector3(heading.x, 0, heading.y))
 	if left == 0:
 		_breakables.erase(cell)
+		_cells_changed([cell])
 	return left
 
 
@@ -1804,7 +2110,7 @@ func open_chest(cell: Vector2i) -> bool:
 	if chest == null or chest.is_open:
 		return false
 	chest.open()
-	_topology_version += 1
+	_cells_changed([cell])
 	spawn_coins(chest.position + Vector3(0.0, TreasureChest.BASE_SIZE.y + 0.1, 0.0),
 		randi_range(Abilities.CHEST_COINS_MIN, Abilities.CHEST_COINS_MAX))
 	chest_opened.emit(cell)
@@ -1937,7 +2243,7 @@ func set_bars(groups: String, open: bool) -> bool:
 			(item["node"] as Bars).set_open(open)
 			changed = true
 	if changed:
-		_topology_version += 1
+		_cells_changed(_bars.keys())
 		Sfx.play("bars", 0.05)
 	return changed
 
@@ -2111,6 +2417,7 @@ func open_door(cell: Vector2i, key: Node3D = null) -> void:
 		return
 	var door: Node3D = _doors[cell]["node"]
 	_doors.erase(cell)
+	_cells_changed([cell])
 	var tween := door.create_tween()
 	if key:
 		# La llave pasa a ser del tablero: si se reinicia el nivel, se va con él.
@@ -3116,6 +3423,7 @@ func defeat_boss(defeated: Boss) -> void:
 	# El Guardián era un obstáculo: deja libre su casilla.
 	if layout[defeated.home().y][defeated.home().x] == GUARDIAN_CHAR:
 		_walkable[defeated.home()] = true
+		_topology_version += 1
 	if not defeated.opens_exit_later():
 		open_boss_exit()
 

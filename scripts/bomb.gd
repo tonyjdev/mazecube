@@ -77,6 +77,7 @@ static var _shadow_material: StandardMaterial3D
 static var _flash_material: StandardMaterial3D
 static var _fire_material: StandardMaterial3D
 static var _scorch_material: StandardMaterial3D
+static var _scorch_mesh: QuadMesh
 static var _fire_mesh: QuadMesh
 static var _zone_mesh: QuadMesh
 ## Recursos de las chispas de la mecha, del fuego y del destello de la
@@ -190,12 +191,16 @@ func update(delta: float, bodies: Array) -> void:
 		velocity.y -= GRAVITY * step
 		position += velocity * step
 		var cell := Vector2i(roundi(position.x), roundi(position.z))
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				for box: AABB in level.bomb_boxes(cell + Vector2i(dx, dz)):
-					var hit := _collide(box, Vector3.ZERO)
-					hardest = maxf(hardest, hit.x)
-					grounded = grounded or hit.y > 0.0
+		if position.y - INRADIUS < Level.BOMB_BOX_TOP:
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var c := cell + Vector2i(dx, dz)
+					if not near_cell(position, c):
+						continue
+					for box: AABB in level.bomb_boxes(c):
+						var hit := _collide(box, Vector3.ZERO)
+						hardest = maxf(hardest, hit.x)
+						grounded = grounded or hit.y > 0.0
 		for body: Dictionary in bodies:
 			var hit := _collide(body["box"], body["velocity"])
 			hardest = maxf(hardest, hit.x)
@@ -229,6 +234,12 @@ func update(delta: float, bodies: Array) -> void:
 	if position.y < LOST_HEIGHT:
 		_lost = true
 	_update_visuals(delta)
+
+
+## Una bomba en `at` puede tocar algo de la casilla (mirando solo en plano).
+static func near_cell(at: Vector3, cell: Vector2i) -> bool:
+	const REACH := Level.CELL_SIZE * 0.5 + INRADIUS
+	return absf(at.x - cell.x * Level.CELL_SIZE) < REACH and absf(at.z - cell.y * Level.CELL_SIZE) < REACH
 
 
 ## Choca con la caja `box` (que se mueve a `box_velocity`): sale de ella y
@@ -362,12 +373,12 @@ static func _zone_base_material() -> StandardMaterial3D:
 	return mat
 
 
-## Explota: destello, bola de fuego, humo, chispas y una mancha de quemado en
-## el suelo (si hay suelo). La bomba desaparece.
-func explode() -> void:
+## Explota: destello y bola de fuego, humo, chispas y una mancha de quemado en
+## el suelo (si hay suelo). La bomba desaparece. Crea el destello y devuelve lo
+## que crea los demás efectos, para que Level los reparta en varios fotogramas.
+func explode() -> Array[Callable]:
 	var parent := get_parent()
 	var at := position
-	# Destello.
 	var flash := MeshInstance3D.new()
 	flash.mesh = _flash_quad
 	flash.material_override = _flash_material
@@ -381,13 +392,22 @@ func explode() -> void:
 	tween.tween_property(flash, "transparency", 1.0, FLASH_TIME) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(flash.queue_free)
-	# Bola de fuego: llamaradas que salen hacia todos lados y hacia arriba.
-	var fire := _make_fire()
-	fire.position = at
-	parent.add_child(fire)
-	fire.emitting = true
-	fire.finished.connect(fire.queue_free)
-	# Humo oscuro que sube y se queda un rato.
+	queue_free()
+	var floor_y := level.bomb_floor_height(Vector2i(roundi(at.x), roundi(at.z)))
+	var effects: Array[Callable] = [_add_fire.bind(parent, at), _add_smoke.bind(parent, at),
+		_add_sparks.bind(parent, at)]
+	if not is_nan(floor_y) and at.y - floor_y < 0.8:
+		effects.append(_add_scorch.bind(parent, Vector3(at.x, floor_y + 0.012, at.z)))
+	return effects
+
+
+## Bola de fuego: llamaradas que salen hacia todos lados y hacia arriba.
+static func _add_fire(parent: Node, at: Vector3) -> void:
+	_start_burst(parent, _make_fire(), at)
+
+
+## Humo oscuro que sube y se queda un rato.
+static func _add_smoke(parent: Node, at: Vector3) -> void:
 	var smoke := MortarCannon.make_smoke(28, 2.6, SMOKE_COLOR, 1.0, Vector2(0.8, 2.6),
 		Vector2(0.9, 1.4), 2.6)
 	smoke.direction = Vector3.UP
@@ -395,37 +415,37 @@ func explode() -> void:
 	smoke.gravity = Vector3(0.0, 0.7, 0.0)
 	smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	smoke.emission_sphere_radius = 0.25
-	smoke.position = at
-	parent.add_child(smoke)
-	smoke.emitting = true
-	smoke.finished.connect(smoke.queue_free)
-	# Chispas y metralla.
-	var sparks := LaserCannon.make_sparks(30, 0.6, Vector3.UP, 85.0, 2.5, 5.5)
-	sparks.position = at
-	parent.add_child(sparks)
-	sparks.emitting = true
-	sparks.finished.connect(sparks.queue_free)
-	# Mancha de quemado en el suelo, que se va borrando.
-	var cell := Vector2i(roundi(at.x), roundi(at.z))
-	var floor_y := level.bomb_floor_height(cell)
-	if not is_nan(floor_y) and at.y - floor_y < 0.8:
-		var scorch := MeshInstance3D.new()
-		var plane := QuadMesh.new()
-		plane.size = Vector2.ONE * SCORCH_SIZE
-		scorch.mesh = plane
-		scorch.material_override = _scorch_material.duplicate()
-		scorch.rotation = Vector3(-PI * 0.5, _rng.randf() * TAU, 0.0)
-		scorch.position = Vector3(at.x, floor_y + 0.012, at.z)
-		scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(scorch)
-		var fade := scorch.create_tween()
-		fade.tween_interval(SCORCH_TIME * 0.5)
-		fade.tween_property(scorch, "transparency", 1.0, SCORCH_TIME * 0.5)
-		fade.tween_callback(scorch.queue_free)
-	queue_free()
+	_start_burst(parent, smoke, at)
 
 
-func _make_fire() -> CPUParticles3D:
+## Chispas y metralla.
+static func _add_sparks(parent: Node, at: Vector3) -> void:
+	_start_burst(parent, LaserCannon.make_sparks(30, 0.6, Vector3.UP, 85.0, 2.5, 5.5), at)
+
+
+static func _start_burst(parent: Node, particles: CPUParticles3D, at: Vector3) -> void:
+	particles.position = at
+	parent.add_child(particles)
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+## Mancha de quemado en el suelo, que se va borrando.
+static func _add_scorch(parent: Node, at: Vector3) -> void:
+	var scorch := MeshInstance3D.new()
+	scorch.mesh = _scorch_mesh
+	scorch.material_override = _scorch_material
+	scorch.rotation = Vector3(-PI * 0.5, randf() * TAU, 0.0)
+	scorch.position = at
+	scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(scorch)
+	var fade := scorch.create_tween()
+	fade.tween_interval(SCORCH_TIME * 0.5)
+	fade.tween_property(scorch, "transparency", 1.0, SCORCH_TIME * 0.5)
+	fade.tween_callback(scorch.queue_free)
+
+
+static func _make_fire() -> CPUParticles3D:
 	var fire := CPUParticles3D.new()
 	fire.one_shot = true
 	fire.explosiveness = 0.92
@@ -581,6 +601,8 @@ static func _ensure_resources() -> void:
 	_zone_mesh = QuadMesh.new()
 	_zone_mesh.size = Vector2.ONE * ZONE_TILE * Level.CELL_SIZE
 	_zone_mesh.orientation = PlaneMesh.FACE_Y
+	_scorch_mesh = QuadMesh.new()
+	_scorch_mesh.size = Vector2.ONE * SCORCH_SIZE
 	_scorch_material = StandardMaterial3D.new()
 	_scorch_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_scorch_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

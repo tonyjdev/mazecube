@@ -97,6 +97,12 @@ static func create(variant: int, block: String, tint: Color, turns: int) -> Floo
 	return hole
 
 
+## Deja hecho lo que se comparte entre las baldosas de ese tipo.
+static func prepare(block: String, tint: Color) -> void:
+	_ensure_resources()
+	_meshes_for(block, tint)
+
+
 func _ready() -> void:
 	_tile = Node3D.new()
 	_tile.rotation.y = _turns * PI * 0.5
