@@ -71,5 +71,9 @@ func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
 	OriginBoss.shatter(debris, center, _body_mat)
 
 
+func _alert_sound() -> String:
+	return "origin_alert"
+
+
 func _destroy_sound() -> String:
 	return "shatter"

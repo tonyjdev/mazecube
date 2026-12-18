@@ -79,7 +79,7 @@ func _choose_next() -> Vector2i:
 		State.CHARGE:
 			if _can_enter(cell + heading):
 				return cell + heading
-			Sfx.play("crack", 0.1, -3.0)
+			Sfx.play("tower_hit", 0.06, -5.0, 1.2)
 			_enter(State.STUN, STUN_TIME)
 		State.STUN:
 			if _state_left <= 0.0:
@@ -107,7 +107,7 @@ func _spot_cube() -> bool:
 	_lane.scale = Vector3(0.86, 0.01, length)
 	_lane.position = Vector3(dir.x, 0, dir.y) * (length + 1) * 0.5 + Vector3.UP * LANE_HEIGHT
 	_lane.rotation.y = atan2(dir.x, dir.y)
-	Sfx.play("hydra_warn", 0.1, -6.0, 1.2)
+	Sfx.play("cube_aim", 0.05, -4.0, 1.15)
 	return true
 
 

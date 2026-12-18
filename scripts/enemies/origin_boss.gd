@@ -199,7 +199,7 @@ func tower_broken(tower: OriginTower) -> void:
 	towers.erase(tower)
 	level.remove_enemy(tower)
 	_hurt_left = HURT_TIME
-	Sfx.play("hydra_hurt", 0.05, 2.0, 0.6)
+	Sfx.play("tower_break", 0.04, 1.0)
 	_lose_life()
 
 
@@ -217,6 +217,7 @@ func _on_defeated() -> void:
 func destroy() -> void:
 	_spot_from = _spot
 	_enter(State.FALL, FALL_WAIT + FALL_TIME)
+	Sfx.play("origin_fall")
 	_hurt_left = FALL_WAIT
 	# El cubo puede estar en la otra punta, pero ya no hay peligro.
 	level.tall_focus = Vector3(_home.x, 1.5, _home.y) * Level.CELL_SIZE
@@ -265,7 +266,7 @@ func _advance(delta: float) -> void:
 			if not _sees_cube():
 				_state_left = WAKE_TIME
 			elif _state_left <= 0.0:
-				Sfx.play("hydra_wake", 0.0, 0.0, 0.8)
+				Sfx.play("origin_wake")
 				_rest_left = 1.0
 				_idle = 0.0
 				_enter(State.FOLLOW, 0.0)
@@ -286,7 +287,7 @@ func _advance(delta: float) -> void:
 			_spot = _spot_from.lerp(Vector2(_target), smoothstep(0.0, 1.0, k))
 			if _state_left <= 0.0:
 				_spot = Vector2(_target)
-				Sfx.play("laser", 0.05, 2.0, 0.6)
+				Sfx.play("origin_beam", 0.04)
 				level.boss_crashed.emit(_target)
 				_fill_queue()
 				_enter(State.STRIKE, STRIKE_TIME)
@@ -300,7 +301,7 @@ func _advance(delta: float) -> void:
 			var k := clampf(1.0 - _state_left / FALL_TIME, 0.0, 1.0)
 			_spot = _spot_from.lerp(Vector2(_home), smoothstep(0.0, 0.7, k))
 			if _state_left <= 0.0:
-				Sfx.play("worm_land", 0.0, 3.0, 0.7)
+				Sfx.play("origin_crash", 0.0, 2.0)
 				level.boss_crashed.emit(_home)
 				_enter(State.LANDED, 0.0)
 		State.LANDED:
@@ -319,7 +320,7 @@ func _advance(delta: float) -> void:
 			var k := clampf(1.0 - _state_left / DOCK_TIME, 0.0, 1.0)
 			_spire.position.y = lerpf(DOCK_FROM, DOCK_AT, 1.0 - pow(1.0 - k, 1.6))
 			if _state_left <= 0.0:
-				Sfx.play("worm_land", 0.0, 4.0, 0.55)
+				Sfx.play("origin_lock", 0.0, 2.0)
 				level.boss_crashed.emit(_home)
 				_enter(State.LOCK, LOCK_TIME)
 		State.LOCK:
@@ -327,7 +328,7 @@ func _advance(delta: float) -> void:
 			if _state_left <= 0.0:
 				level.rumbling = false
 				level.open_boss_exit()
-				Sfx.play("hydra_open", 0.0, 0.0, 0.7)
+				Sfx.play("origin_door")
 				_enter(State.OPEN, 0.0)
 	if state >= State.DOCK:
 		_show_spire()
@@ -337,7 +338,7 @@ func _rumble(delta: float) -> void:
 	_rumble_left -= delta
 	if _rumble_left <= 0.0:
 		_rumble_left = RUMBLE_EVERY
-		Sfx.play("worm_rumble", 0.05, 0.0, 0.7)
+		Sfx.play("origin_rumble", 0.04)
 
 
 ## La cámara enseña la estructura y al cubo, si está delante y no muy lejos.
@@ -361,7 +362,7 @@ func _aim() -> void:
 	_spot_from = _spot
 	_warn_total = aim["time"]
 	_idle = 0.0
-	Sfx.play("hydra_warn", 0.03, 1.0, 0.7)
+	Sfx.play("origin_warn", 0.02)
 	_enter(State.WARN, _warn_total)
 
 
@@ -411,7 +412,7 @@ func _release(kind: String) -> void:
 	level.add_enemy(minion, _target)
 	minion.start_dropping(_height)
 	minions.append(minion)
-	Sfx.play("alert", 0.1, -6.0, 0.8)
+	Sfx.play("origin_spawn", 0.06)
 
 
 # --- Aspecto -----------------------------------------------------------------

@@ -1,7 +1,7 @@
 # El Origen — Jefe final (nivel 115)
 
 > **Estado** (2026-12-18): montado en el **nivel 115** («El núcleo»), exterior e interior seguidos. También sueltos en sus arenas de
-> pruebas: `origen` (**F5**) y `origen_dentro` (**F3**). El interior está aprobado; sin sonidos propios.
+> pruebas: `origen` (**F5**) y `origen_dentro` (**F3**). El interior está aprobado.
 
 ## Idea
 
@@ -102,12 +102,20 @@ Dos tableros en una sola partida (`Levels.ORIGIN_OUTSIDE`, campo `"inside"`, y `
 - 350 giros para la estrella; el jugador automático gasta 236-312.
 - **Caída:** la cámara va a ver cómo El Origen tiembla y cae (3,4 s) y vuelve al cubo. Ya no hay enemigos.
 
+## Sonidos
+
+Veinte propios, también para El Primer Cubo (`tools/make_sfx.py`, lista en `scripts/sfx.gd`): graves y metálicos, con armónicos
+medios para el altavoz del móvil y sin agudos (al usuario no le gustan). Los centinelas tienen su aviso (`origin_alert`). Las cabezas
+de hidra del suelo conservan los de La Hidra.
+
 ## Pendiente
+
+- Sonidos aprobados por el usuario (2026-12-18).
 
 - Nivel entero probado por el usuario en el móvil (2026-12-18).
 
 - Que el usuario pruebe el exterior, en el PC y en el móvil (rendimiento sin medir).
-- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Faltan sonidos propios, enciclopedia y consejo.
+- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Faltan enciclopedia y consejo.
 
 ## Comprobaciones
 

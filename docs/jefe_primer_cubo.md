@@ -1,7 +1,7 @@
 # El Primer Cubo — Último jefe (interior de El Origen)
 
 > **Estado** (2026-12-18): elegido por el usuario entre cinco ideas, **con huida final**. **Combate probado en el móvil y
-> aprobado por el usuario**, en su arena de pruebas (`primer_cubo`, **F4**), sin sonidos propios. El mapa interior, la
+> aprobado por el usuario**, en su arena de pruebas (`primer_cubo`, **F4**), con sonidos propios. El mapa interior, la
 > puerta que se cierra y la huida están en la arena `origen_dentro` (**F3**, ver [`jefe_origen.md`](jefe_origen.md)).
 
 ## Idea

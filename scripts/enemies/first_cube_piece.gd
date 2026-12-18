@@ -305,7 +305,7 @@ func _advance(delta: float) -> void:
 				if cell != _goal and _free(cell + _dir):
 					_step_to(cell + _dir)
 				else:
-					Sfx.play("crack", 0.05, 2.0, 0.8)
+					Sfx.play("tower_hit", 0.05, 0.0, 0.85)
 					level.boss_crashed.emit(cell)
 					_dash_next = false
 					_enter(State.STUCK, _pace("stuck"))
@@ -369,7 +369,7 @@ func _announce(move: Move, at: Vector2i, dir: Vector2i, time: float) -> bool:
 	_from_at = Vector2(cell)
 	_warn_total = time
 	if move != Move.ROLL:
-		Sfx.play("hydra_warn", 0.04, 1.0, 0.55 + 0.15 * (3 - size))
+		Sfx.play("cube_warn", 0.04, 0.0, 0.8 + 0.2 * (3 - size))
 	_enter(State.WARN, time)
 	return true
 
@@ -396,13 +396,13 @@ func _strike() -> void:
 		if not _free(cell + _dir):
 			_enter(State.REST, 0.3)
 			return
-		Sfx.play("dash", 0.05, 2.0, 0.7)
+		Sfx.play("cube_dash", 0.05)
 		_enter(State.DASH, 0.0)
 		_step_to(cell + _dir)
 		return
 	_arrive(_goal)
 	_squash = 1.0
-	Sfx.play("worm_land", 0.06, -2.0 if _move == Move.ROLL else 1.0, 0.7 + 0.2 * (3 - size))
+	Sfx.play("cube_land", 0.06, -4.0 if _move == Move.ROLL else 1.0, 0.75 + 0.2 * (3 - size))
 	level.boss_crashed.emit(cell)
 	boss.waves.crush(center(), size * 0.5 + 0.4)
 	_enter(State.LAND, LAND_TIME)
@@ -473,7 +473,7 @@ func _try_dash() -> bool:
 	_move = Move.DASH
 	_goal = at
 	_warn_total = time
-	Sfx.play("hydra_warn", 0.04, 1.0, 1.0)
+	Sfx.play("cube_aim", 0.03)
 	_enter(State.WARN, time)
 	return true
 

@@ -91,7 +91,7 @@ func _update_awareness() -> void:
 
 func _set_chasing(chasing: bool) -> void:
 	if chasing and not is_chasing:
-		Sfx.play("alert")
+		Sfx.play(_alert_sound())
 		_alert_left = ALERT_TIME
 	elif not chasing:
 		_alert_left = 0.0
@@ -177,6 +177,10 @@ static func _make_sphere(radius: float, segments: Vector2i, mat: Material) -> Sp
 	sphere.rings = segments.y
 	sphere.material = mat
 	return sphere
+
+
+func _alert_sound() -> String:
+	return "alert"
 
 
 func _destroy_sound() -> String:

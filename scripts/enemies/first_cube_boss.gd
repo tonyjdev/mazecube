@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 			return
 		level.boss_arrived.emit()
 		awake = true
-		Sfx.play("hydra_wake", 0.0, 2.0, 0.6)
+		Sfx.play("cube_wake", 0.0, 1.0)
 
 
 ## Han golpeado un trozo clavado.
@@ -167,10 +167,10 @@ func piece_hit(piece: FirstCubePiece) -> void:
 	_last_at = piece.center()
 	level.boss_crashed.emit(piece.cell)
 	if piece.hits > 0:
-		Sfx.play("hydra_hurt", 0.05, 1.0, 0.8)
+		Sfx.play("cube_hurt", 0.04, 1.0, 0.85 + 0.12 * (3 - piece.size))
 		_lose_life()
 		return
-	Sfx.play("shatter", 0.05, 2.0, 0.7)
+	Sfx.play("cube_split", 0.04, 1.0, 0.85 + 0.15 * (3 - piece.size))
 	piece.shatter()
 	pieces.erase(piece)
 	level.remove_enemy(piece)

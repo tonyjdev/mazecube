@@ -196,7 +196,7 @@ func _spawn(kind: String, zone: int) -> bool:
 	level.add_enemy(minion, options.pick_random())
 	minion.start_dropping(DROP_HEIGHT)
 	minions.append(minion)
-	Sfx.play("alert", 0.1, -6.0, 0.8)
+	Sfx.play("origin_spawn", 0.06)
 	return true
 
 
@@ -212,7 +212,7 @@ func _update_door() -> void:
 	var door: Array = settings["door"]
 	if level.cube.cell == door[1] and level.set_bars(door[0], false):
 		_clear_minions()
-		Sfx.play("worm_land", 0.0, 2.0, 0.8)
+		Sfx.play("origin_door", 0.0, 2.0)
 		level.boss_crashed.emit(door[1])
 
 
@@ -229,7 +229,7 @@ func _start_escape() -> void:
 	level.lock_respawn(escape["from"], escape["heading"])
 	level.rumbling = true
 	level.lights_changed.emit(LIGHTS_OUT)
-	Sfx.play("hydra_wake", 0.0, 2.0, 0.5)
+	Sfx.play("escape_alarm", 0.0, 1.0)
 	_delay = ESCAPE_DELAY
 	front = INF
 	for c: Vector2i in _order:
@@ -269,7 +269,7 @@ func _update_escape(delta: float) -> void:
 	_rumble_left -= delta
 	if _rumble_left <= 0.0:
 		_rumble_left = OriginBoss.RUMBLE_EVERY
-		Sfx.play("worm_rumble", 0.05, 0.0, 0.7)
+		Sfx.play("origin_rumble", 0.04)
 	if cube.is_alive() and not cube.is_appearing():
 		_delay -= delta
 		if _delay <= 0.0:

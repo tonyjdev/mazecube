@@ -27,11 +27,20 @@ extends RefCounted
 ## ruge o cae derribado), worm_roar, worm_rumble, worm_leap, worm_land y
 ## worm_hurt (el Gusano de arena despierta, avisa, salta, cae o recibe un
 ## golpe), birds (pajaritos sobre un jefe golpeado),
+## origin_wake, origin_warn, origin_beam, origin_spawn, origin_fall,
+## origin_crash, origin_rumble, origin_lock y origin_door (El Origen despierta,
+## carga el rayo, lo lanza, suelta un enemigo, cae, se estrella, tiembla al
+## acoplarse, encaja y abre la puerta; varios suenan también en su interior),
+## origin_alert (un centinela ha visto al cubo), tower_hit y tower_break (torre
+## de energía golpeada o rota), cube_wake, cube_warn, cube_aim, cube_dash,
+## cube_land, cube_hurt y cube_split (El Primer Cubo despierta, avisa de un
+## salto o de una carrera, la empieza, cae, recibe un golpe o se parte),
+## escape_alarm (empieza la huida),
 ## snow_throw y snow_land (bola de nieve lanzada y al caer), ice_slide e
 ## ice_break (bloque de hielo que se desliza o se rompe), page (pasar
 ## página en la enciclopedia) y click (botones de la interfaz).
 
-const POOL_SIZE := 10
+const POOL_SIZE := 14
 ## Ajuste de volumen (dB) de cada sonido respecto a los demás.
 const VOLUMES := {
 	"roll": -14.0,

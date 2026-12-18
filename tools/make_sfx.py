@@ -92,6 +92,13 @@ def save(name, track, peak=0.85):
         f.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, v)) * 32767)) for v in data))
 
 
+def save_soft(name, track, peak=0.85, fade=0.12):
+    """Como save(), pero apaga el final poco a poco: cortado en seco, chasquea."""
+    n = min(int(fade * RATE), len(track))
+    start = len(track) - n
+    save(name, [v if i < start else v * (len(track) - 1 - i) / n for i, v in enumerate(track)], peak)
+
+
 def main():
     # Vuelco del cubo: golpe sordo y corto sobre el suelo.
     save("roll", mix(tone(95, 0.12, decay=0.03, sweep_to=70), noise(0.06, decay=0.012, lowpass=0.25, volume=0.5)),
@@ -474,6 +481,111 @@ def main():
     # El núcleo se abre: acorde grave que asoma.
     save("hydra_open", mix(*[offset(tone(f, 0.6, "triangle", attack=0.04, decay=0.25, volume=0.6), k * 0.06)
                              for k, f in enumerate((110, 165, 220, 330))]), peak=0.5)
+    # --- Jefes finales (ver docs/jefe_origen.md). Máquinas enormes: graves, con
+    # armónicos medios (el altavoz del móvil no da los graves) y sin agudos.
+    # El Origen despierta: tres voces desafinadas que crecen y se quedan.
+    save_soft("origin_wake", mix(tone(55, 2.0, "square", attack=0.7, decay=1.2, sweep_to=82, volume=0.5),
+                            tone(110.7, 2.0, "rich", attack=0.8, decay=1.2, sweep_to=165, volume=0.6),
+                            tone(164, 2.0, "triangle", attack=0.9, decay=1.2, sweep_to=246, vibrato=0.02, volume=0.6),
+                            noise(2.0, decay=1.2, lowpass=0.06, attack=0.8, volume=1.6)), peak=0.7)
+    # Aviso del rayo: carga que sube, con pulsos cada vez más seguidos.
+    charge, at = [tone(92, 1.25, "rich", attack=0.9, sweep_to=277, volume=0.7)], 0.0
+    for k in range(9):
+        charge.append(offset(tone(150 + k * 22, 0.1, "triangle", attack=0.008, decay=0.04, volume=0.4 + k * 0.06), at))
+        at += 0.2 - k * 0.013
+    save_soft("origin_warn", mix(*charge), peak=0.55)
+    # Rayo: descarga ancha que cae y deja el suelo zumbando.
+    save_soft("origin_beam", mix(tone(520, 0.5, "rich", attack=0.004, decay=0.16, sweep_to=70, volume=0.9),
+                            tone(98, 0.8, "square", attack=0.01, decay=0.3, sweep_to=62, vibrato=0.05, volume=0.5),
+                            noise(0.5, decay=0.14, lowpass=0.3, volume=1.1)), peak=0.75)
+    # Baja un enemigo: dos notas huecas que descienden.
+    save_soft("origin_spawn", mix(tone(392, 0.22, "triangle", attack=0.015, decay=0.09, sweep_to=330),
+                             offset(tone(294, 0.34, "triangle", attack=0.015, decay=0.13, sweep_to=220), 0.13),
+                             tone(147, 0.45, "rich", attack=0.03, decay=0.18, sweep_to=110, volume=0.4)), peak=0.45)
+    # Un centinela ha visto al cubo: dos golpes de voz, el segundo más alto.
+    save_soft("origin_alert", mix(tone(277, 0.1, "square", attack=0.006, decay=0.05, volume=0.5),
+                             offset(tone(415, 0.2, "square", attack=0.006, decay=0.07, volume=0.5), 0.1),
+                             offset(tone(207, 0.2, "triangle", attack=0.006, decay=0.08), 0.1)), peak=0.4)
+    # Golpe a una torre de energía: plancha de metal gruesa que resuena.
+    plate = [noise(0.08, decay=0.018, lowpass=0.45, volume=0.9), tone(105, 0.2, decay=0.06, sweep_to=60)]
+    plate += [tone(f, 0.6, decay=d, volume=v) for f, d, v in ((233, 0.2, 0.6), (371, 0.15, 0.45), (628, 0.08, 0.25))]
+    save_soft("tower_hit", mix(*plate), peak=0.7)
+    # Torre rota: estallido, pedazos de metal y la energía que se va.
+    tower = [noise(0.5, decay=0.14, lowpass=0.35, volume=1.2), tone(95, 0.5, decay=0.14, sweep_to=38, volume=1.1),
+             offset(tone(415, 0.9, "rich", attack=0.02, decay=0.4, sweep_to=58, volume=0.6), 0.08)]
+    for k in range(7):
+        tower.append(offset(tone(rng.uniform(210, 560), 0.2, decay=0.05, volume=0.35), 0.12 + k * 0.07))
+    save_soft("tower_break", mix(*tower), peak=0.8)
+    # El Origen se queda sin energía, tiembla y cae (FALL_WAIT + FALL_TIME).
+    fall = [tone(196, 2.5, "rich", attack=0.1, sweep_to=41, vibrato=0.05, volume=0.8),
+            tone(131, 2.5, "square", attack=0.2, sweep_to=30, vibrato=0.03, volume=0.35),
+            offset(noise(1.3, lowpass=0.14, attack=1.1, decay=3.0, volume=1.6), 1.2)]
+    for k in range(6):
+        fall.append(offset(tone(330 - k * 30, 0.14, "square", decay=0.04, volume=0.3), k * 0.21))
+    save_soft("origin_fall", mix(*fall), peak=0.65)
+    # Se estrella contra el suelo: impacto, metal que se dobla y cascotes.
+    crash = [tone(88, 0.8, "rich", decay=0.2, sweep_to=30, volume=1.3), noise(0.35, decay=0.08, lowpass=0.35, volume=1.3),
+             offset(noise(1.0, decay=0.35, lowpass=0.14, attack=0.04, volume=1.2), 0.05),
+             tone(174, 1.2, decay=0.35, sweep_to=165, volume=0.4), tone(283, 1.0, decay=0.22, sweep_to=270, volume=0.3)]
+    for k in range(6):
+        crash.append(offset(noise(0.09, decay=0.025, lowpass=0.35, volume=0.6 - k * 0.07), 0.25 + k * 0.1))
+    save_soft("origin_crash", mix(*crash), peak=0.85)
+    # Retumbo de algo enorme que se mueve. Se repite cada 1,1 s: entra y sale
+    # despacio para que se enlace.
+    n = int(1.7 * RATE)
+    bed = mix(noise(1.7, decay=50.0, lowpass=0.07, volume=2.6), noise(1.7, decay=50.0, lowpass=0.25, volume=0.3),
+              tone(49, 1.7, "rich", volume=0.5), tone(98.5, 1.7, "triangle", vibrato=0.02, volume=0.35))
+    save("origin_rumble", [v * math.sin(math.pi * i / n) ** 2 for i, v in enumerate(bed)], peak=0.6)
+    # La estructura encaja: cerrojo enorme y resonancia de campana hundida.
+    lock = [tone(98, 0.7, "rich", decay=0.2, sweep_to=44, volume=1.2), noise(0.12, decay=0.03, lowpass=0.4, volume=1.1),
+            offset(tone(140, 0.3, "square", decay=0.05, sweep_to=70, volume=0.6), 0.22),
+            offset(noise(0.1, decay=0.025, lowpass=0.35, volume=0.8), 0.22)]
+    lock += [tone(f, 1.6, attack=0.01, decay=d, volume=v) for f, d, v in ((131, 0.6, 0.5), (196.5, 0.5, 0.4), (311, 0.3, 0.25))]
+    save_soft("origin_lock", mix(*lock), peak=0.85)
+    # Puerta pesada: arrastre y tope.
+    save_soft("origin_door", mix(noise(0.6, lowpass=0.2, attack=0.15, decay=1.0, volume=0.9),
+                            tone(123, 0.6, "square", attack=0.1, sweep_to=87, vibrato=0.06, volume=0.3),
+                            offset(tone(92, 0.5, "rich", decay=0.12, sweep_to=42, volume=1.3), 0.55),
+                            offset(noise(0.15, decay=0.04, lowpass=0.35, volume=1.2), 0.55),
+                            offset(tone(247, 0.6, decay=0.16, volume=0.3), 0.55)), peak=0.75)
+    # El Primer Cubo despierta: voz de dos notas, la misma que abre el juego
+    # (do-sol), hundida.
+    save_soft("cube_wake", mix(tone(65.4, 1.5, "square", attack=0.05, decay=0.7, volume=0.5),
+                          tone(130.8, 1.5, "rich", attack=0.05, decay=0.6, volume=0.8),
+                          offset(tone(98, 1.3, "rich", attack=0.04, decay=0.6, volume=0.9), 0.45),
+                          offset(tone(196, 1.3, "triangle", attack=0.04, decay=0.55, volume=0.8), 0.45),
+                          noise(0.4, decay=0.1, lowpass=0.2, volume=0.9)), peak=0.75)
+    # Avisos: se tensa para saltar, y apunta para lanzarse en línea recta.
+    save_soft("cube_warn", mix(tone(140, 0.55, "rich", attack=0.12, sweep_to=233, volume=0.8),
+                          tone(70, 0.55, "square", attack=0.12, sweep_to=117, volume=0.4),
+                          *[offset(noise(0.05, decay=0.012, lowpass=0.3, volume=0.6), k * 0.13) for k in range(4)]),
+         peak=0.55)
+    save_soft("cube_aim", mix(*[offset(tone(330, 0.14, "square", attack=0.006, decay=0.05, volume=0.7), k * 0.15) for k in range(3)],
+                         *[offset(tone(165, 0.14, "triangle", attack=0.006, decay=0.06), k * 0.15) for k in range(3)]),
+         peak=0.5)
+    # Se lanza: arrastre de metal que acelera.
+    save_soft("cube_dash", mix(noise(0.45, decay=0.25, lowpass=0.28, attack=0.08, volume=1.2),
+                          tone(110, 0.45, "rich", attack=0.03, decay=0.3, sweep_to=294, volume=0.6)), peak=0.6)
+    # Cae o da un pisotón: bloque macizo contra el suelo.
+    save_soft("cube_land", mix(tone(118, 0.4, "rich", decay=0.08, sweep_to=44, volume=1.2),
+                          noise(0.14, decay=0.035, lowpass=0.35, volume=1.0), tone(207, 0.3, decay=0.07, volume=0.35)),
+         peak=0.75)
+    # Lo dañan: crujido de piedra y metal, y quejido que cae.
+    save_soft("cube_hurt", mix(noise(0.16, decay=0.04, lowpass=0.5, volume=1.1), tone(150, 0.2, decay=0.05, sweep_to=70),
+                          offset(tone(330, 0.5, "rich", attack=0.012, decay=0.2, sweep_to=110, vibrato=0.07, volume=0.7), 0.03),
+                          offset(tone(494, 0.25, "triangle", decay=0.08, sweep_to=370, volume=0.3), 0.02)), peak=0.75)
+    # Se parte: grieta, dos bloques que se separan y cascotes.
+    split = [noise(0.25, decay=0.05, lowpass=0.55, volume=1.2), tone(110, 0.6, "rich", decay=0.14, sweep_to=36, volume=1.1),
+             offset(tone(196, 0.7, "rich", attack=0.02, decay=0.25, sweep_to=73, volume=0.5), 0.1)]
+    for k in range(8):
+        split.append(offset(noise(0.1, decay=0.028, lowpass=0.4, volume=0.75 - k * 0.07), 0.1 + k * 0.075))
+    save_soft("cube_split", mix(*split), peak=0.85)
+    # Empieza la huida: sirena grave, dos oleadas que suben y bajan.
+    siren = [noise(2.6, decay=1.5, lowpass=0.07, attack=0.3, volume=1.8)]
+    for k in range(2):
+        siren.append(offset(tone(147, 0.65, "rich", attack=0.12, sweep_to=294, volume=0.8), k * 1.25))
+        siren.append(offset(tone(294, 0.65, "rich", attack=0.03, decay=0.4, sweep_to=139, volume=0.8), 0.6 + k * 1.25))
+    save_soft("escape_alarm", mix(*siren), peak=0.65)
     print("Sonidos generados en", OUT)
 
 

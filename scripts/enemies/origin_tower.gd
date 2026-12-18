@@ -48,10 +48,9 @@ func take_hit() -> void:
 	_rings[hits].visible = false
 	_throw(6, Vector3.UP * _rings[hits].position.y)
 	if hits > 0:
-		Sfx.play("crack", 0.06)
+		Sfx.play("tower_hit", 0.05)
 		return
 	_throw(22, Vector3.UP * 0.8)
-	Sfx.play("shatter", 0.05)
 	boss.tower_broken(self)
 
 
