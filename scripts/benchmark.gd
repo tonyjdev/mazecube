@@ -61,6 +61,9 @@ var _aim_mode := false
 ## Modo «who»: juega el nivel cronometrando el _process de cada script y dice
 ## cuál ha tardado más en cada fotograma lento.
 var _who_mode := false
+## Modo «why»: anota qué pasa en cada tirón y repite el mismo recorrido
+## quitando cosas de una en una.
+var _why_mode := false
 const LEAK_PHASE := 15.0
 const FRAMES_TIME := 40.0
 const SLOW_FRAME_MS := 25.0
@@ -95,6 +98,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._aim_mode = true
 		elif word.strip_edges() == "who":
 			bench._who_mode = true
+		elif word.strip_edges() == "why":
+			bench._why_mode = true
 		elif word.strip_edges() == "diag":
 			bench._diag = true
 		elif word.strip_edges() == "full":
@@ -151,6 +156,9 @@ func _bench_level(number: int) -> void:
 		return
 	if _leak_mode:
 		await _leak_check(number, game)
+		return
+	if _why_mode:
+		await _bench_why(number, game)
 		return
 	if _who_mode:
 		await _bench_who(number, game)
@@ -418,6 +426,71 @@ func _bench_bombs(number: int, game: Node) -> void:
 	await _explosions(level, "explosiones de tres en tres", 3)
 	await _pace("sin bombas (otra vez)", 8.0)
 	cube.set_process(true)
+
+
+func _bench_why(number: int, game: Node) -> void:
+	var level: Level = game.level
+	var cube: RollingCube = game.cube
+	var viewport := get_viewport()
+	var rid := viewport.get_viewport_rid()
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var scale := viewport.scaling_3d_scale
+	cube.invincible = true
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var glows: Array[Node] = []
+	for node in level.find_children("*", "Node3D", true, false):
+		if node is TileGlow or node is CheckpointTile:
+			glows.append(node)
+	var show := func(nodes: Array, on: bool) -> void:
+		for node in nodes:
+			if is_instance_valid(node):
+				node.visible = on
+	var same := func(_on: bool) -> void: pass
+	var setups := [
+		["normal", same],
+		["sin sombras", func(on: bool) -> void: sun.shadow_enabled = on],
+		["3D al 50 %", func(on: bool) -> void: viewport.scaling_3d_scale = scale if on else 0.5],
+		["sin interfaz", func(on: bool) -> void: game.get_node("UI").visible = on],
+		["sin brillos del suelo", func(on: bool) -> void: show.call(glows, on)],
+		["sin terreno", func(on: bool) -> void: level._terrain.visible = on],
+		["sin enemigos a la vista", func(on: bool) -> void: show.call(level._enemies, on)],
+		["nivel parado", func(on: bool) -> void: level.set_process(on)],
+		["cubo quieto", func(on: bool) -> void: cube.set_process(on)],
+		["sin nada en 3D", func(on: bool) -> void: viewport.disable_3d = not on],
+		["normal (otra vez)", same],
+	]
+	_log("nivel %d: por qué (cubo en %s, %d enemigos)" % [number, level.start_cell, level._enemies.size()])
+	for setup: Array in setups:
+		setup[1].call(false)
+		_put(game, level.start_cell, level.start_heading)
+		await _wait(1.0)
+		var state := {"t": 0.0, "last": Time.get_ticks_usec(), "draws": 0.0, "nodes": 0, "ms": 0.0, "slow": 0}
+		var detail: bool = setup[1] == same
+		var cpu := [0.0, 0.0, 0]
+		await _pace(setup[0], 12.0, func() -> bool:
+			var now := Time.get_ticks_usec()
+			var ms: float = (now - state["last"]) / 1000.0
+			state["last"] = now
+			state["t"] += ms / 1000.0
+			var draws := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+			var render := RenderingServer.viewport_get_measured_render_time_cpu(rid) \
+				+ RenderingServer.get_frame_setup_time_cpu()
+			cpu[0] += render
+			cpu[1] = maxf(cpu[1], render)
+			cpu[2] += 1
+			if ms > 24.0:
+				state["slow"] += 1
+				if detail:
+					_log("      %5.2f s  %5.1f ms (antes %4.1f)  cubo %s  dibujos %d (%+d)  nodos %+d  dibujar en CPU %.1f ms" % [
+						state["t"], ms, state["ms"], cube.cell, draws, draws - state["draws"],
+						nodes - state["nodes"], render])
+			state["ms"] = ms
+			state["draws"] = draws
+			state["nodes"] = nodes
+			return false)
+		_log("      tirones %d; dibujar en CPU: media %.1f ms, peor %.1f ms" % [state["slow"], cpu[0] / cpu[2], cpu[1]])
+		setup[1].call(true)
 
 
 ## Los _process se apagan y se llaman desde aquí, en el mismo orden.
