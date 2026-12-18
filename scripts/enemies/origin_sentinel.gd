@@ -37,7 +37,7 @@ static func tint(material: StandardMaterial3D, chasing: bool) -> void:
 
 
 func _passable(target: Vector2i) -> bool:
-	return level.boss != null and level.boss.in_territory(target) and super(target)
+	return level.in_origin_zone(target) and super(target)
 
 
 func _build_visual() -> Node3D:

@@ -1,8 +1,8 @@
 # El Primer Cubo — Último jefe (interior de El Origen)
 
 > **Estado** (2026-12-18): elegido por el usuario entre cinco ideas, **con huida final**. **Combate probado en el móvil y
-> aprobado por el usuario**, en su arena de pruebas (`primer_cubo`, **F4**), sin sonidos propios. Faltan el mapa interior, la puerta que se cierra y la huida
-> (ver [`jefe_origen.md`](jefe_origen.md)).
+> aprobado por el usuario**, en su arena de pruebas (`primer_cubo`, **F4**), sin sonidos propios. El mapa interior, la
+> puerta que se cierra y la huida están en la arena `origen_dentro` (**F3**, ver [`jefe_origen.md`](jefe_origen.md)).
 
 ## Idea
 
@@ -21,6 +21,7 @@ juego: debe ser **muy difícil**.
 - 15 vidas. Se gana solo girando. Cada golpe acorta un 7 % los tiempos de ese trozo.
 - **Luces:** magenta en reposo, rojas al atacar, **amarillas cuando está clavado** y se le puede golpear de frente por cualquier
   lado. No parpadean.
+- Cada golpe suelta chispas amarillas y esquirlas por la cara golpeada (`_spark`); el último lo revienta.
 - Se clava al caer de un salto (los de 3×3 y 2×2) o tras un dash, que pasa de largo dos casillas (el pequeño).
 - Todo lo que aplasta se pone rojo antes. No ataca si no se puede esquivar con un giro (`Enemy._can_dodge_all`).
 - Parado es un obstáculo, y el dash del jugador rebota en él.
@@ -38,7 +39,7 @@ juego: debe ser **muy difícil**.
 
 - Al morir el cubo los trozos se quedan quietos, con las vidas que tuvieran.
 
-## Huida (por hacer)
+## Huida (`OriginInterior`)
 
 Al vencerlo se apagan las luces, la estructura se derrumba y hay que volver por el puente. Si el derrumbe alcanza al
 jugador, **repite solo la huida**, no el combate.

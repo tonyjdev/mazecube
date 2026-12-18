@@ -33,6 +33,8 @@ const HEAD_RANGE := Vector2(3.0, 5.5)
 
 var pieces: Array[FirstCubePiece] = []
 var awake := false
+## No está en la sala: cae del techo al despertar.
+var arrives := false
 var heads: Array[FloorHead] = []
 
 var _wake_left := WAKE_TIME
@@ -48,7 +50,9 @@ func _init() -> void:
 func setup(target_level: Level, start: Vector2i) -> void:
 	super(target_level, start)
 	_last_at = Vector2(start)
-	_add_piece(3, start - Vector2i.ONE)
+	var piece := _add_piece(3, start - Vector2i.ONE)
+	if arrives:
+		piece.wait_above()
 
 
 func max_lives() -> int:
@@ -101,6 +105,10 @@ func _max_heads() -> int:
 	return HEADS[_stage()]
 
 
+func is_shown() -> bool:
+	return pieces.is_empty() or not pieces[0].is_above()
+
+
 func is_fighting() -> bool:
 	return awake and _sees_cube()
 
@@ -146,6 +154,10 @@ func _process(delta: float) -> void:
 		return
 	_wake_left = _wake_left - delta if _sees_cube() else WAKE_TIME
 	if _wake_left <= 0.0:
+		# Espera si no diera tiempo a apartarse.
+		if pieces[0].is_above() and not pieces[0].arrive():
+			return
+		level.boss_arrived.emit()
 		awake = true
 		Sfx.play("hydra_wake", 0.0, 2.0, 0.6)
 

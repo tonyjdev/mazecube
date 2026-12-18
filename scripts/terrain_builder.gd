@@ -27,6 +27,9 @@ const SIDES := [
 	[Vector3.LEFT, Vector3.BACK],
 ]
 
+## Luz de cada punto (Vector2, en casillas) -> Color; sin ella, todo iluminado.
+var shade := Callable()
+
 ## "trozo|bloque|tono|sombra" -> { "block", "tint", "shadow", "top": Surface, "side": Surface }
 var _groups := {}
 ## "bloque|cara|tono" -> material (compartido entre trozos)
@@ -109,7 +112,7 @@ func _material(block: String, face: String, tint: Color) -> Material:
 
 ## Cuadrilátero de dos triángulos mirando hacia `normal` (mismo orden de
 ## vértices que BlockCatalog._add_quad).
-static func _add_quad(surface: Surface, normal: Vector3, verts: Array[Vector3], uvs: Array[Vector2],
+func _add_quad(surface: Surface, normal: Vector3, verts: Array[Vector3], uvs: Array[Vector2],
 		colors: Array, offset: Vector3) -> void:
 	var order := [0, 1, 2, 0, 2, 3]
 	if (verts[1] - verts[0]).cross(verts[2] - verts[0]).dot(normal) > 0.0:
@@ -118,7 +121,11 @@ static func _add_quad(surface: Surface, normal: Vector3, verts: Array[Vector3], 
 		surface.positions.append(verts[i] + offset)
 		surface.normals.append(normal)
 		surface.uvs.append(uvs[i])
-		surface.colors.append(colors[i])
+		var color: Color = colors[i]
+		if shade.is_valid():
+			var at := (verts[i] + offset) / Level.CELL_SIZE
+			color *= shade.call(Vector2(at.x, at.z))
+		surface.colors.append(color)
 
 
 ## Vértices de una superficie (en miembros para que append no copie el array).

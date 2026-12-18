@@ -25,6 +25,10 @@ const ROLL_TIME := 0.45
 const LEAP_TIME := 0.6
 const THROW_TIME := 1.1
 const LAND_TIME := 0.25
+## Llegada desde el techo: aviso, caída y altura.
+const ARRIVE_TIME := 2.6
+const DROP_FALL := 0.55
+const DROP_HEIGHT := 11.0
 const HURT_TIME := 0.9
 ## Cada cuánto vuelve a buscar un ataque que se pueda esquivar.
 const SEARCH_EVERY := 0.12
@@ -45,7 +49,7 @@ const CRACKS := 2
 const CRACK_TIME := 1.2
 
 enum State { REST, WARN, LAND, STUCK, HURT, DASH, STALK }
-enum Move { ROLL, LEAP, DASH, THROW }
+enum Move { ROLL, LEAP, DASH, THROW, ARRIVE }
 
 static var _meshes := {}
 
@@ -65,6 +69,7 @@ var _search_left := 0.0
 var _steps := 0
 var _dash_next := false
 var _dash_wait := 0.0
+var _above := false
 var _time := 0.0
 var _squash := 0.0
 var _light: StandardMaterial3D
@@ -100,7 +105,7 @@ func goal() -> Vector2i:
 
 ## Está en el aire: no ocupa ninguna casilla.
 func _airborne() -> bool:
-	return state == State.WARN and (_move == Move.THROW or _move == Move.LEAP and _state_left <= LEAP_TIME)
+	return _above or state == State.WARN and (_move == Move.THROW or _move == Move.ARRIVE or _move == Move.LEAP and _state_left <= LEAP_TIME)
 
 
 func solid_cells() -> Array[Vector2i]:
@@ -129,6 +134,8 @@ func take_hit() -> void:
 	hits -= 1
 	_enter(State.HURT, HURT_TIME)
 	_light.albedo_color = Color.WHITE
+	if hits > 0:
+		_spark()
 	boss.piece_hit(self)
 
 
@@ -167,7 +174,7 @@ func _strikes_of(move: Move, at: Vector2i, time: float) -> Array[Vector3]:
 
 ## Mata a quien tenga debajo al caer y a quien lo toque mientras corre.
 func touches_cube(cube_pos: Vector2) -> bool:
-	if state == State.WARN:
+	if _above or state == State.WARN:
 		return false
 	if state == State.DASH or state == State.STALK:
 		return board_position().distance_to(cube_pos) < 0.75
@@ -188,6 +195,46 @@ func throw_from(from: Vector2) -> void:
 	_warn_total = THROW_TIME
 	_enter(State.WARN, THROW_TIME)
 	_place(from)
+
+
+## Todavía no ha caído del techo (ver FirstCubeBoss.arrives).
+func wait_above() -> void:
+	_above = true
+	_visual.visible = false
+	level.solid_cells_changed()
+
+
+func is_above() -> bool:
+	return _above
+
+
+## Empieza a caer sobre su casilla, si el cubo se puede apartar.
+func arrive() -> bool:
+	if not _can_dodge_all(_strikes_of(Move.ARRIVE, cell, ARRIVE_TIME)):
+		return false
+	_above = false
+	_visual.visible = true
+	_move = Move.ARRIVE
+	_goal = cell
+	_warn_total = ARRIVE_TIME
+	_enter(State.WARN, ARRIVE_TIME)
+	return true
+
+
+## Golpe que no lo rompe: chispas y esquirlas por la cara en la que le han dado.
+func _spark() -> void:
+	var half := size * 0.5
+	var out := (cube_position() - center()).limit_length(size * 2.0)
+	out /= maxf(maxf(absf(out.x), absf(out.y)), 0.01)
+	var face := center() + out * half
+	var debris := EnemyDebris.new()
+	debris.position = Vector3(face.x, 0, face.y) * Level.CELL_SIZE
+	level.add_child(debris)
+	var at := Vector3.UP * minf(half, 0.8)
+	_burst(debris, OriginBoss.box_mesh(), HydraHead._glow(HydraHead.STUCK_COLOR), at, 16 + size * 6, 0.12, 0.2 + size * 0.04, 0.5,
+		0.3, 2.6, 6.0, false)
+	_burst(debris, OriginBoss.box_mesh(), OriginBoss.dark_material(), at, 6 + size * 4, 0.14, 0.22 + size * 0.06, 0.5,
+		0.3, 2.0, 4.6, false)
 
 
 ## Pedazos al romperse.
@@ -550,6 +597,7 @@ func _animate(delta: float) -> void:
 		pose.origin.y -= half * 0.16 * _squash
 	pose.origin += offset
 	_body.transform = pose
+	_body.visible = not (state == State.WARN and _move == Move.ARRIVE and _state_left > DROP_FALL)
 	var color := OriginBoss.LIGHT_COLOR
 	match state:
 		State.WARN, State.LAND, State.DASH:
@@ -568,6 +616,10 @@ func _animate(delta: float) -> void:
 func _moving_pose(half: float) -> Transform3D:
 	var pose := Transform3D(Basis.IDENTITY, Vector3.UP * half)
 	var shake := Vector3(sin(_time * 55.0), 0, cos(_time * 47.0)) * 0.02 * size
+	if _move == Move.ARRIVE:
+		var left := clampf(_state_left / DROP_FALL, 0.0, 1.0)
+		pose.origin.y += DROP_HEIGHT * (1.0 - (1.0 - left) * (1.0 - left))
+		return pose
 	if _move == Move.ROLL:
 		if _state_left > ROLL_TIME:
 			pose.origin += shake * 0.5

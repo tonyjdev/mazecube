@@ -107,6 +107,11 @@ func hits_scare_minions() -> bool:
 	return true
 
 
+## Ya se le ha visto: el marcador enseña su nombre y sus vidas.
+func is_shown() -> bool:
+	return true
+
+
 ## Está despierto y en pleno combate, con el cubo en su zona: pueden salir
 ## perseguidores.
 func is_fighting() -> bool:

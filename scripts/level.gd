@@ -123,12 +123,16 @@ signal enemy_destroyed(enemy: Enemy)
 signal boss_crashed(cell: Vector2i)
 ## El cubo ha golpeado al jefe, que se queda con esas vidas (0 = derrotado).
 signal boss_hit(lives_left: int)
+## El jefe acaba de aparecer (ver Boss.is_shown).
+signal boss_arrived
 ## El cubo ha cogido monedas (ver Coin).
 signal coins_collected(amount: int)
 ## Se ha abierto el cofre de esa casilla (ver open_chest).
 signal chest_opened(cell: Vector2i)
 ## Se ha activado la casilla de inicio de esa casilla (ver cube_entered).
 signal checkpoint_activated(cell: Vector2i)
+## Cambia la luz del sol (1 = la normal; ver OriginInterior).
+signal lights_changed(factor: float)
 
 const CELL_SIZE := 1.0
 ## Tipo de caja del terreno (ver _add_terrain_box).
@@ -319,6 +323,15 @@ var boss_settings := {}
 var boss: Boss
 ## El suelo tiembla: la cámara también, mientras dure (ver FollowCamera).
 var rumbling := false
+## Interior de El Origen (campo "interior", ver OriginInterior; null en los
+## demás niveles) y casillas que se han hundido en la huida.
+var interior_settings := {}
+var interior: OriginInterior
+## Luz ya calculada: punto, en medias casillas -> Color.
+var _shades := {}
+var _collapsed := {}
+## Las casillas de inicio ya no cambian (ver lock_respawn).
+var _respawn_locked := false
 ## Punto que la cámara enseña inclinándose, para que se vea su altura
 ## (Vector3.INF = ninguno).
 var tall_focus := Vector3.INF
@@ -466,6 +479,8 @@ func configure(data: Dictionary) -> void:
 	block_regions = data.get("theme_regions", [])
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
+	interior_settings = data.get("interior", {})
+	_shades.clear()
 	light_opens = data.get("light_opens", "")
 	collectible_cell = data.get("collectible", NO_CELL)
 	var shop: Variant = data.get("shop", false)
@@ -499,6 +514,10 @@ func build() -> void:
 	_light_mirrors.clear()
 	_receivers.clear()
 	boss = null
+	interior = null
+	_collapsed.clear()
+	_respawn_locked = false
+	lights_changed.emit(1.0)
 	rumbling = false
 	tall_focus = Vector3.INF
 	_enemies.clear()
@@ -532,6 +551,8 @@ func build() -> void:
 	var bridge_cells := {}
 
 	_terrain_builder = TerrainBuilder.new()
+	if not interior_settings.is_empty():
+		_terrain_builder.shade = _shade_at
 	_wall_set.clear()
 	var goal_mat := _make_material(GOAL_COLOR)
 	# Muros y baldosas normales se dibujan con MultiMesh (una llamada de dibujo
@@ -656,6 +677,11 @@ func build() -> void:
 		_add_spawner(cell, enemy_cells[cell])
 	if boss_cell != NO_CELL:
 		_add_boss(boss_cell)
+	if not interior_settings.is_empty():
+		interior = OriginInterior.new()
+		interior.settings = interior_settings
+		add_child(interior)
+		interior.setup(self)
 	for cell in mirror_cells:
 		_add_mirror(cell)
 	for cell in mortar_cells:
@@ -860,8 +886,12 @@ func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIM
 	var block := _block_at(cell, "floor")
 	var spin := BlockCatalog.spin(block)
 	var turns := (_cell_hash(cell) % spin) * (4 / spin) if spin > 1 else 0
-	var hole := FloorHole.create(_cell_hash(cell), block,
-		FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE, turns)
+	var tint := FLOOR_DARK_TINT if (cell.x + cell.y) % 2 == 1 else Color.WHITE
+	if interior:
+		# Redondeada: FloorHole guarda una malla por cada tono.
+		var light := _shade_at(Vector2(cell))
+		tint *= Color(snappedf(light.r, 0.1), snappedf(light.g, 0.1), snappedf(light.b, 0.1))
+	var hole := FloorHole.create(_cell_hash(cell), block, tint, turns)
 	hole.source = source
 	hole.set_crack_time(crack_time)
 	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
@@ -1017,6 +1047,8 @@ func view_region(cell: Vector2i) -> Rect2i:
 func notify_cube_died() -> void:
 	for enemy in _enemies:
 		enemy.on_cube_died()
+	if interior:
+		interior.on_cube_died()
 
 
 ## Si un enemigo letal (o los pinchos de un obstáculo) toca al cubo, el cubo
@@ -1847,7 +1879,7 @@ func is_checkpoint(cell: Vector2i) -> bool:
 ## El cubo acaba de llegar a `cell` con rumbo `heading`: si es una casilla de
 ## inicio desactivada, se activa y las demás se apagan.
 func cube_entered(cell: Vector2i, heading: Vector2i) -> void:
-	if not _checkpoints.has(cell) or cell == active_checkpoint:
+	if _respawn_locked or not _checkpoints.has(cell) or cell == active_checkpoint:
 		return
 	if _checkpoints.has(active_checkpoint):
 		_checkpoints[active_checkpoint].set_active(false)
@@ -1855,6 +1887,67 @@ func cube_entered(cell: Vector2i, heading: Vector2i) -> void:
 	_checkpoint_heading = heading
 	_checkpoints[cell].set_active(true, true)
 	checkpoint_activated.emit(cell)
+
+
+## A partir de ahora el cubo reaparece siempre en `cell` con ese rumbo.
+func lock_respawn(cell: Vector2i, heading: Vector2i) -> void:
+	active_checkpoint = cell
+	_checkpoint_heading = heading
+	_respawn_locked = true
+
+
+## Hunde una casilla del todo (ver OriginInterior): el cubo que esté encima cae.
+func collapse_cell(cell: Vector2i) -> void:
+	if _holes.has(cell):
+		_holes[cell].queue_free()
+		_holes.erase(cell)
+	_collapsed[cell] = true
+	_walkable.erase(cell)
+	_void[cell] = true
+	if _checkpoints.has(cell):
+		_checkpoints[cell].visible = false
+	_topology_version += 1
+	_solid_dirty = true
+	_drop_cube_if_over(cell)
+
+
+## Devuelve el suelo hundido con collapse_cell().
+func restore_collapsed() -> void:
+	for cell: Vector2i in _collapsed:
+		_void.erase(cell)
+		_walkable[cell] = true
+		if _checkpoints.has(cell):
+			_checkpoints[cell].visible = true
+	_collapsed.clear()
+	_topology_version += 1
+
+
+## Los enemigos de El Origen pueden pisar `cell`: la zona de su oleada dentro
+## de la estructura o la del jefe fuera.
+func in_origin_zone(cell: Vector2i) -> bool:
+	return interior.allows(cell) if interior else boss != null and boss.in_territory(cell)
+
+
+## Abre o cierra los barrotes de `groups`. Devuelve si ha cambiado alguno.
+func set_bars(groups: String, open: bool) -> bool:
+	var changed := false
+	for item in _bars.values():
+		if groups.contains(item["group"]) and (item["node"] as Bars).is_open != open:
+			(item["node"] as Bars).set_open(open)
+			changed = true
+	if changed:
+		_topology_version += 1
+		Sfx.play("bars", 0.05)
+	return changed
+
+
+func _shade_at(at: Vector2) -> Color:
+	if interior_settings.is_empty():
+		return Color.WHITE
+	var key := Vector2i((at * 2.0).round())
+	if not _shades.has(key):
+		_shades[key] = OriginInterior.shade(interior_settings, Vector2(key) * 0.5)
+	return _shades[key]
 
 
 ## Casilla donde reaparece el cubo al morir: la casilla de inicio activada.
@@ -1867,6 +1960,8 @@ func respawn_cell() -> Vector2i:
 ## de una casilla libre de al lado.
 func respawn_heading() -> Vector2i:
 	var cell := respawn_cell()
+	if _respawn_locked:
+		return _checkpoint_heading
 	if cell == start_cell and active_checkpoint == start_cell:
 		return start_heading
 	var heading := _checkpoint_heading
@@ -2313,7 +2408,7 @@ func _apply_reveal() -> void:
 		for i in cells.size():
 			var k := _reveal_progress(_reveal_delays.get(cells[i], 0.0))
 			if k >= 0.0:
-				multimesh.set_instance_color(i, Color(1, 1, 1, k))
+				multimesh.set_instance_color(i, Color(_shade_at(Vector2(cells[i])), k))
 	for entry in _reveal_nodes:
 		var k := _reveal_progress(entry["delay"])
 		if k < 0.0:
@@ -2403,7 +2498,7 @@ func _add_multimesh(cells: Array, block: String, size: Vector3, y: float, tint: 
 			turns = (_cell_hash(cell) % spin) * (4 / spin)
 		multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, turns * PI * 0.5),
 			Vector3(cell.x * CELL_SIZE, y, cell.y * CELL_SIZE)))
-		multimesh.set_instance_color(i, Color.WHITE)
+		multimesh.set_instance_color(i, _shade_at(Vector2(cell)))
 		_add_terrain_box(cell, block, size, y, tint, kind, turns)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
@@ -2701,7 +2796,9 @@ func _add_boss(cell: Vector2i) -> void:
 		hydra.hatches = boss_settings["hatches"]
 		boss = hydra
 	elif type == "first_cube":
-		boss = FirstCubeBoss.new()
+		var first := FirstCubeBoss.new()
+		first.arrives = boss_settings.get("arrives", false)
+		boss = first
 	elif type == "origin":
 		var origin := OriginBoss.new()
 		origin.tower_cells = boss_settings["towers"]
@@ -3023,12 +3120,7 @@ func defeat_boss(defeated: Boss) -> void:
 
 
 func open_boss_exit() -> void:
-	var groups: String = boss_settings.get("opens", "")
-	for item in _bars.values():
-		if groups.contains(item["group"]):
-			(item["node"] as Bars).set_open(true)
-	_topology_version += 1
-	Sfx.play("bars", 0.05)
+	set_bars(boss_settings.get("opens", ""), true)
 
 
 func _add_breakable(cell: Vector2i, hits: int) -> void:

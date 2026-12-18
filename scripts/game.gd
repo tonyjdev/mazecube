@@ -156,6 +156,9 @@ var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
 var _in_boss_arena := false
 var _scene_background: Variant = null
+## Luz normal del sol (-1 = sin apuntar todavía).
+var _sun_energy := -1.0
+var _sun_tween: Tween
 var _boss_arena := {}
 var _hint_tweens := {}
 var _encyclopedia: Encyclopedia
@@ -264,7 +267,12 @@ func _ready() -> void:
 		camera.shake()
 		GameState.vibrate(GameState.VIBRATION_STOMP))
 	level.boss_hit.connect(_on_boss_hit)
-	cube.respawned.connect(_appear_after_camera)
+	level.lights_changed.connect(_on_lights_changed)
+	level.boss_arrived.connect(_update_level_label)
+	cube.respawned.connect(func() -> void:
+		if level.interior and level.interior.escaping:
+			level.interior.restart_escape()
+		_appear_after_camera())
 	cube.died.connect(func(_cell: Vector2i) -> void:
 		_add_death()
 		Sfx.play("explode")
@@ -932,6 +940,19 @@ func _set_background(data: Dictionary) -> void:
 	environment.background_color = data.get("background", _scene_background)
 
 
+## El sol se apaga poco a poco (ver OriginInterior) o vuelve al momento.
+func _on_lights_changed(factor: float) -> void:
+	if _sun_energy < 0.0:
+		_sun_energy = $Sun.light_energy
+	if _sun_tween and _sun_tween.is_valid():
+		_sun_tween.kill()
+	if factor >= 1.0:
+		$Sun.light_energy = _sun_energy
+		return
+	_sun_tween = create_tween()
+	_sun_tween.tween_property($Sun, "light_energy", _sun_energy * factor, 1.5)
+
+
 func _on_boss_hit(lives_left: int) -> void:
 	Sfx.play("stomp", 0.05, 0.0, 1.2)
 	camera.shake()
@@ -968,7 +989,7 @@ func _load_level(index: int) -> void:
 
 ## Número del nivel o, si tiene jefe, el nombre del jefe y sus vidas.
 func _update_level_label(boss_lives := -1) -> void:
-	if level.boss_settings.is_empty():
+	if level.boss_settings.is_empty() or (level.boss and not level.boss.is_shown()):
 		level_label.text = tr("HUD_LEVEL") % (current_level + 1)
 		return
 	if level.boss == null:

@@ -1,7 +1,7 @@
 # El Origen — Jefe final (nivel 115)
 
 > **Estado** (2026-12-18): diseño acordado a grandes rasgos con el usuario. Primera versión del **exterior** en su arena de
-> pruebas (`origen`, **F5**), sin sonidos propios. El **interior** está por diseñar.
+> pruebas (`origen`, **F5**), y primera versión del **interior** en la suya (`origen_dentro`, **F3**), sin sonidos propios.
 
 ## Idea
 
@@ -61,19 +61,42 @@ Cada uno es **una malla de menos de 150 triángulos**, compartida, sin texturas 
 
 ## Interior
 
-Pedido por el usuario (2026-12-18); sin programar. En la arena, la entrada hace de meta.
+Pedido por el usuario (2026-12-18). En la arena del exterior, la entrada hace de meta.
 
 - Caótico y oscuro, con puntos de luz en las zonas estratégicas.
 - Mapa alargado: oleadas de enemigos según se avanza, hasta un puente.
-- Pasado el puente se cierra una puerta detrás y llega el último jefe, que está por elegir.
+- Pasado el puente se cierra una puerta detrás y llega el último jefe: [El Primer Cubo](jefe_primer_cubo.md), con huida final.
+
+Hecho (`OriginInterior`, campo `"interior"` del nivel; mapa de 102×22):
+
+```text
+Zona 1 → inicio → Zona 2 → inicio → Zona 3 → plataforma (inicio) → puente → puerta e inicio → El Primer Cubo
+Huida: sala → puerta → puente → plataforma → barrotes que abre su derrota → pasillos → meta
+```
+
+- **Oscuridad:** la luz va en el color de los vértices del terreno (`Level._shade_at`): no hay luces reales y no cuesta nada al
+  pintar. Los focos marcan entradas, salidas y obstáculos. Los enemigos brillan.
+- **Oleadas:** 2, 3 y 3, que caen del techo a 4 casillas o más según se avanza, o cada 9 s si uno se entretiene. 6 enemigos a la
+  vez como mucho. No salen de su zona ni pisan junto a sus entradas: los pasillos son un respiro.
+- **Muerte:** la zona empieza de nuevo. Las superadas (con la casilla de inicio siguiente activada) quedan vacías.
+- **Llegada:** la puerta se cierra detrás y el cubo cae del techo, con su sitio marcado 2,6 s. Hasta entonces el marcador no dice
+  quién es.
+- **Huida:** el sol baja a la mitad, se apagan los focos, se encienden luces verdes en el camino y todo tiembla. El suelo se hunde
+  de lo más lejano a la meta a lo más cercano, a 0,45 s por casilla (el cubo tarda 0,40), a 13 casillas del cubo como mucho. Lo que
+  va a caer tiembla y enrojece. Las zonas de la entrada se hunden con la plataforma: no vale esconderse.
+- Si se cae, se repite **solo la huida**, desde la puerta, con el derrumbe a 5 casillas.
+- Pozos y baldosas son dos `MultiMesh`: 2 dibujos.
 
 ## Pendiente
 
 - Que el usuario pruebe el exterior, en el PC y en el móvil (rendimiento sin medir).
 - Cae fuera de pantalla si el cubo está lejos: falta que la cámara lo enseñe.
-- Elegir el último jefe. Interior, sonidos propios, nivel 115 con su entrada, enciclopedia y consejo.
+- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Sonidos propios, nivel 115 con su entrada y el paso al interior, enciclopedia y consejo.
 
 ## Comprobaciones
+
+`tools/boss_sim/run.sh interior [REACT] [SECS] [SEED] [ERR]`: recorre el interior entero solo girando. Con `HURT=1` delante, el jefe cae
+solo, para probar la huida. `malos` debe quedar vacío.
 
 `tools/boss_sim/run.sh origin [REACT] [SECS] [SEED] [ERR]` (también con `DAMAGE=3`): jugador automático que gira y usa el pisotón
 (`STOMP=0`: solo gira). `malos` debe ser 0. El 2026-12-18, con 0,4-0,5 s de reacción gana en 116-164 s con 0-3 muertes; sin

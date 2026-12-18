@@ -386,15 +386,17 @@ func _drop(delta: float) -> void:
 	_enter(State.FOLLOW, 0.0)
 
 
-func _release(kind: String) -> void:
-	var minion: Enemy
+static func make_enemy(kind: String) -> Enemy:
 	match kind:
 		"shard":
-			minion = OriginShard.new()
+			return OriginShard.new()
 		"ram":
-			minion = OriginRam.new()
-		_:
-			minion = OriginSentinel.new()
+			return OriginRam.new()
+	return OriginSentinel.new()
+
+
+func _release(kind: String) -> void:
+	var minion := make_enemy(kind)
 	level.add_enemy(minion, _target)
 	minion.start_dropping(_height)
 	minions.append(minion)

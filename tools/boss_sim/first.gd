@@ -6,6 +6,7 @@ extends Node
 ## fuera de sitio o encima de otro; justos = avisos que un fotograma después ya
 ## no se podían esquivar. victorias = [segundos, muertes, giros]; sin_ataque =
 ## lo más que ha tardado en volver a atacar.
+var arena := "primer_cubo"
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var shots := OS.get_environment("SHOTS") != ""
 var g; var t := 0.0; var t0 := 0.0; var deaths := 0; var seen := {}; var states := {}; var last_hit := 0.0; var last_warn := 0.0
@@ -16,14 +17,14 @@ func _ready():
 	seed(int(OS.get_environment("SEED")))
 	GameState.current_level = 114
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
-	g._load_boss_arena("primer_cubo")
+	g._load_boss_arena(arena)
 	g.cube.died.connect(func(_c):
 		deaths += 1
 		if etapas.has(etapa): etapas[etapa][2] += 1
 		st.muertes[close] = st.muertes.get(close, 0) + 1)
 	g.cube.fell.connect(func(_c): deaths += 1; st.muertes["HOYO"] = st.muertes.get("HOYO", 0) + 1)
 	g.level.boss_hit.connect(func(l):
-		st.t_golpe.append(int(t - last_hit)); last_hit = t; shot("GOLPE%d" % l, 0.25); shot("GOLPEB%d" % l, 0.7)
+		st.t_golpe.append(int(t - last_hit)); last_hit = t; shot("CHISPA%d" % l, 0.1); shot("GOLPE%d" % l, 0.25); shot("GOLPEB%d" % l, 0.7)
 		if l == 0: st.victorias.append([int(t - t0), deaths, g._run_turns]))
 	g.cube.reached_goal.connect(func():
 		st.metas += 1
