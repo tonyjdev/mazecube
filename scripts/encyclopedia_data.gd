@@ -13,7 +13,10 @@ extends RefCounted
 ##   se busca el primer nivel en el que aparece. Vacío = está desde el
 ##   principio (habilidades, cubito dorado).
 ## - "boss" (solo los jefes): su "type" en el campo "boss" de su nivel, con el
-##   que se busca en lugar de con "symbols".
+##   que se busca en lugar de con "symbols". También los enemigos que solo
+##   salen con un jefe.
+## - "secret": no sale hasta haber entrado en la segunda parte del último
+##   nivel, para no desvelar lo que hay dentro (ver knows_inside).
 ##
 ## Para añadir un elemento nuevo: añadir su página aquí, sus textos en
 ## EncyclopediaTexts (en todos los idiomas) y su dibujo en
@@ -33,6 +36,11 @@ const TABS: Array[Dictionary] = [
 		{"id": "yeti", "symbols": "", "boss": "yeti"},
 		{"id": "worm", "symbols": "", "boss": "worm"},
 		{"id": "hydra", "symbols": "", "boss": "hydra"},
+		{"id": "sentinel", "symbols": "", "boss": "origin"},
+		{"id": "shard", "symbols": "", "boss": "origin"},
+		{"id": "ram", "symbols": "", "boss": "origin"},
+		{"id": "origin", "symbols": "", "boss": "origin"},
+		{"id": "first_cube", "symbols": "", "boss": "first_cube", "secret": true},
 	]},
 	{"id": "abilities", "title": "ENC_TAB_ABILITIES", "pages": [
 		{"id": "turn", "symbols": ""},
@@ -63,6 +71,18 @@ const TABS: Array[Dictionary] = [
 static var _first_level := {}
 
 
+## Páginas de una pestaña que el jugador puede ver.
+static func pages(tab: int) -> Array:
+	return (TABS[tab]["pages"] as Array).filter(func(page: Dictionary) -> bool:
+		return not page.get("secret", false) or knows_inside())
+
+
+## El jugador ya ha entrado en El Origen alguna vez.
+static func knows_inside() -> bool:
+	var last := Levels.count() - 1
+	return GameState.is_completed(last) or not GameState.inside_run(last).is_empty()
+
+
 static func image_path(page: Dictionary) -> String:
 	return IMAGE_DIR + page["id"] + ".png"
 
@@ -76,8 +96,9 @@ static func text_key(page: Dictionary, field: String) -> String:
 static func first_level(page: Dictionary) -> int:
 	if page.has("boss"):
 		for i in Levels.count():
-			if Levels.LIST[i].get("boss", {}).get("type", "") == page["boss"]:
-				return i
+			for data: Dictionary in [Levels.LIST[i], Levels.LIST[i].get("inside", {})]:
+				if data.get("boss", {}).get("type", "") == page["boss"]:
+					return i
 		return -1
 	var symbols: String = page["symbols"]
 	if symbols.is_empty():

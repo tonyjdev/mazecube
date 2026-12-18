@@ -108,6 +108,11 @@ Veinte propios, también para El Primer Cubo (`tools/make_sfx.py`, lista en `scr
 medios para el altavoz del móvil y sin agudos (al usuario no le gustan). Los centinelas tienen su aviso (`origin_alert`). Las cabezas
 de hidra del suelo conservan los de La Hidra.
 
+## Enciclopedia y consejos
+
+Aprobados por el usuario (2026-12-18). Páginas de El Origen, El Primer Cubo, el centinela, el fragmento y el ariete, y tres consejos en la pantalla de carga. La página y el
+consejo de El Primer Cubo no salen hasta haber entrado en El Origen una vez (`EncyclopediaData.knows_inside`): no desvelan el final.
+
 ## Pendiente
 
 - Sonidos aprobados por el usuario (2026-12-18).
@@ -115,7 +120,7 @@ de hidra del suelo conservan los de La Hidra.
 - Nivel entero probado por el usuario en el móvil (2026-12-18).
 
 - Que el usuario pruebe el exterior, en el PC y en el móvil (rendimiento sin medir).
-- Interior probado en el móvil y aprobado por el usuario (2026-12-18). Faltan enciclopedia y consejo.
+- Interior probado en el móvil y aprobado por el usuario (2026-12-18).
 
 ## Comprobaciones
 

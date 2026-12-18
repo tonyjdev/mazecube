@@ -16,10 +16,12 @@ const TIPS: Array[String] = [
 	"TIP_TURN", "TIP_TURN_EARLY", "TIP_TURN_BLOCKED", "TIP_BOUNCE", "TIP_REVERSE",
 	"TIP_START", "TIP_KEY_ONE", "TIP_DOOR", "TIP_BREAKABLE",
 	"TIP_SPEED", "TIP_BUTTON", "TIP_BARS", "TIP_RESTART", "TIP_CHASER", "TIP_PATROL",
-	"TIP_BLOCKER", "TIP_TURRET", "TIP_PLANTER", "TIP_PLANT", "TIP_CHARGER", "TIP_YETI", "TIP_WORM", "TIP_HYDRA", "TIP_VOID", "TIP_BRIDGE", "TIP_TELEPORT", "TIP_SPIKES",
+	"TIP_BLOCKER", "TIP_TURRET", "TIP_PLANTER", "TIP_PLANT", "TIP_CHARGER", "TIP_YETI", "TIP_WORM", "TIP_HYDRA", "TIP_ORIGIN", "TIP_SENTINEL", "TIP_VOID", "TIP_BRIDGE", "TIP_TELEPORT", "TIP_SPIKES",
 	"TIP_LASER", "TIP_BOMBS", "TIP_STARS", "TIP_GOLD", "TIP_IMMUNITY", "TIP_SHOP", "TIP_POINTS",
 	"TIP_CHESTS", "TIP_CHECKPOINTS",
 ]
+## Los que desvelan lo que hay dentro de El Origen: solo si ya se ha entrado.
+const SECRET_TIPS: Array[String] = ["TIP_FIRST_CUBE"]
 const LAYER := 100
 const CUBE_VIEW_SIZE := 240
 ## Vuelco del cubo: duración de cada giro de 90° y pausa entre giros.
@@ -176,11 +178,12 @@ func _roll_next() -> void:
 
 
 func _pick_tip() -> String:
-	var index := randi() % TIPS.size()
+	var tips := TIPS + SECRET_TIPS if EncyclopediaData.knows_inside() else TIPS
+	var index := randi() % tips.size()
 	if index == _last_tip:
-		index = (index + 1) % TIPS.size()
+		index = (index + 1) % tips.size()
 	_last_tip = index
-	return TIPS[index]
+	return tips[index]
 
 
 func _make_label(text: String, font_size: int, color := Color.WHITE) -> Label:

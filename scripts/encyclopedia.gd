@@ -203,7 +203,7 @@ func select_tab(index: int) -> void:
 # --- Contenido ----------------------------------------------------------------
 
 func _page_count() -> int:
-	return (EncyclopediaData.TABS[_tab]["pages"] as Array).size()
+	return EncyclopediaData.pages(_tab).size()
 
 
 func _page() -> int:
@@ -221,7 +221,7 @@ func _refresh_tabs() -> void:
 func _show_page() -> void:
 	var tab: Dictionary = EncyclopediaData.TABS[_tab]
 	var index := _page()
-	var page: Dictionary = tab["pages"][index]
+	var page: Dictionary = EncyclopediaData.pages(_tab)[index]
 	_image.texture = load(EncyclopediaData.image_path(page)) as Texture2D
 	_category.text = tr(tab["title"]).to_upper()
 	_name.text = tr(EncyclopediaData.text_key(page, "NAME"))

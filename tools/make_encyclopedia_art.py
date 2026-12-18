@@ -874,6 +874,156 @@ def draw_hydra(b):
     b.burst((226, 516), 6, 24, 8, "yellow", 3.5)
 
 
+# --- Jefes finales ---
+
+def origin_block(b, iso, x, y, z, s, light, band=0.6, thick=7):
+    """Cubo negro con una franja de luz que le da la vuelta."""
+    iso.box(x, y, z, s, s, s, "white", 4.2, hatch_color="purple")
+    h = z + s * band
+    b.line([iso.p(x, y + s, h), iso.p(x + s, y + s, h), iso.p(x + s, y, h)], light, thick, wobble=0.5, overshoot=False)
+
+
+def red_tile(b, iso, x, y, n=1):
+    quad = [iso.p(x + 0.06, y + 0.06), iso.p(x + n - 0.06, y + 0.06), iso.p(x + n - 0.06, y + n - 0.06),
+            iso.p(x + 0.06, y + n - 0.06)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+
+
+def draw_sentinel(b):
+    iso = Iso(b, 360, 205, 70)
+    iso.tiles([(x, y) for x in range(-2, 5) for y in range(0, 4)], "grey", 2.2, alpha=0.5)
+    # Busca, en azul: hasta dónde ve.
+    origin_block(b, iso, -1.8, 3.2, 0.25, 0.62, "cyan")
+    eye = iso.p(-1.18, 3.5, 0.75)
+    for k in range(3):
+        b.line(b.ellipse_pts(eye, 30 + k * 22, 30 + k * 22, -70, -10), "cyan", 3.5, alpha=0.85 - k * 0.2)
+    # Persigue, en rojo, por el camino más corto.
+    iso.box(1, 1, 0, 1, 1, 0.8, "grey", 4)
+    origin_block(b, iso, 0.15, 2.15, 0.25, 0.7, "red")
+    b.text("!", iso.p(0.5, 2.5, 2.3)[0] - 15, iso.p(0.5, 2.5, 2.3)[1], 50, "red", 6)
+    b.dashed([iso.p(1.0, 2.6, 0.1), iso.p(3.5, 2.6, 0.1), iso.p(3.5, 1.7, 0.1)], "red", 4, 14, 10, arrow=True)
+    cube_front(b, iso.p(3.5, 0.75, 0.45), 58)
+    b.arrow([iso.p(3.75, 0.1, 0.4), iso.p(3.75, -0.9, 0.4)], "white", 4)
+
+
+def draw_shard(b):
+    iso = Iso(b, 350, 160, 68)
+    iso.tiles([(x, y) for x in range(-1, 5) for y in range(-1, 5)], "grey", 2.2, alpha=0.5)
+    iso.box(4, 1, 0, 1, 1, 0.8, "grey", 4)
+    # Va recto, choca y sale hacia otro lado.
+    b.dashed([iso.p(-0.3, 1.5), iso.p(3.5, 1.5)], "pink", 4, 14, 10, arrow=True)
+    b.burst(iso.p(3.85, 1.5, 0.2), 8, 24, 7, "yellow", 3)
+    b.dashed([iso.p(3.4, 1.8), iso.p(3.4, 4.3)], "pink", 4, 14, 10, arrow=True)
+    b.text("?", iso.p(3.4, 0.4, 0.5)[0], iso.p(3.4, 0.4, 0.5)[1] - 20, 44, "yellow", 5)
+    for at, size in ((iso.p(0.6, 1.5, 0.9), 78), (iso.p(3.4, 3.2, 0.7), 50)):
+        octahedron(b, at, size, size * 0.72, "white", 4.5)
+        w = size * 0.72
+        b.line([(at[0] - w, at[1] - 2), (at[0] - w * 0.1, at[1] + size * 0.2), (at[0] + w, at[1] - 2)], "pink", 8,
+               wobble=0.5, overshoot=False)
+    cube_front(b, iso.p(1.0, 3.9, 0.4), 54)
+
+
+def draw_ram(b):
+    iso = Iso(b, 300, 100, 62)
+    iso.tiles([(x, y) for x in range(-1, 6) for y in range(0, 4)], "grey", 2.2, alpha=0.45)
+    # Carril marcado y embestida.
+    for x in range(1, 5):
+        red_tile(b, iso, x, 1)
+    iso.box(5, 1, 0, 1, 1, 0.9, "grey", 4)
+    origin_block(b, iso, -0.4, 1.1, 0.15, 0.8, "red")
+    for dy in (1.25, 1.78):
+        b.line([iso.p(0.4, dy, 0.5), iso.p(0.95, dy, 0.42), iso.p(0.4, dy, 0.24)], "red", 4, wobble=0.3)
+    b.arrow([iso.p(1.3, 1.5, 0.3), iso.p(3.4, 1.5, 0.3)], "red", 5)
+    cube_front(b, iso.p(2.3, 3.7, 0.2), 54)
+    b.arrow([iso.p(2.3, 1.6, 0.1), iso.p(2.3, 2.7, 0.1)], "white", 4)
+    # Clavado en el muro: el momento de chocar con él.
+    low = Iso(b, 150, 440, 66)
+    low.box(0, 0, 0, 1, 1, 0.9, "grey", 4)
+    origin_block(b, low, 0.1, 1.05, 0.05, 0.8, "yellow")
+    b.burst(low.p(0.5, 1.0, 0.95), 8, 28, 8, "yellow", 3.5)
+    cube_front(b, (330, 520), 56)
+    b.arrow([(286, 498), (206, 490)], "yellow", 5)
+
+
+def origin_tower(b, x, y, rings, color="purple"):
+    """Torre de energía: base, columna y un anillo por golpe que le queda."""
+    base = [(x - 34, y), (x + 34, y), (x + 24, y - 20), (x - 24, y - 20)]
+    col = [(x - 14, y - 20), (x + 14, y - 20), (x + 9, y - 108), (x - 9, y - 108)]
+    for pts in (base, col):
+        b.hatch(b.poly_mask(pts), color, 7, 50, 2, 0.6)
+        b.poly(pts, "white", 4)
+    for k in range(rings):
+        b.circle((x, y - 42 - k * 24), 26 - k * 3, 8, "pink", 5)
+
+
+def draw_origin(b):
+    iso = Iso(b, 365, 235, 58)
+    iso.tiles([(x, y) for x in range(-1, 4) for y in range(-1, 4)], "grey", 2.2, alpha=0.5)
+    c = (365, 92)
+    # Cables hasta las torres.
+    for x, y in ((92, 246), (640, 246)):
+        b.line([(c[0] + (90 if x > c[0] else -90), c[1] - 6), (x, y - 112)], "pink", 3.5)
+        origin_tower(b, x, y, 3)
+    # Rayo sobre la casilla roja y el enemigo que baja.
+    red_tile(b, iso, 1, 1)
+    land = iso.p(1.5, 1.5)
+    beam = [(c[0] - 15, c[1] + 54), (c[0] + 15, c[1] + 54), (land[0] + 15, land[1]), (land[0] - 15, land[1])]
+    b.smear(b.poly_mask(beam), "pink", 0.55, 4)
+    for side in (0, 1):
+        b.line([beam[side], beam[3 - side]], "pink", 4)
+    # La estructura: anillos de bloques con brazos.
+    for x0, x1, y0, y1 in ((-88, 88, -26, 10), (-58, 58, -62, -26), (-44, 44, 10, 36)):
+        pts = [(c[0] + x0, c[1] + y0), (c[0] + x1, c[1] + y0), (c[0] + x1 * 0.86, c[1] + y1), (c[0] + x0 * 0.86, c[1] + y1)]
+        b.hatch(b.poly_mask(pts), "purple", 8, 45, 2.2, 0.7)
+        b.poly(pts, "white", 4.5)
+    b.line([(c[0] - 80, c[1] - 8), (c[0] + 80, c[1] - 8)], "pink", 6)
+    for side in (-1, 1):
+        arm = [(c[0] + side * 88, c[1] - 22), (c[0] + side * 124, c[1] - 4), (c[0] + side * 112, c[1] + 52),
+               (c[0] + side * 98, c[1] + 50), (c[0] + side * 102, c[1] + 10), (c[0] + side * 80, c[1] + 6)]
+        b.hatch(b.poly_mask(arm), "purple", 8, 45, 2, 0.6)
+        b.poly(arm, "white", 4)
+    b.poly([(c[0] - 20, c[1] + 36), (c[0] + 20, c[1] + 36), (c[0], c[1] + 58)], "pink", 5)
+    # El cubo choca con una torre, que pierde un anillo.
+    origin_tower(b, 130, 566, 2)
+    b.burst((130, 476), 14, 40, 9, "yellow", 3.5)
+    cube_front(b, (290, 530), 54)
+    b.arrow([(248, 510), (172, 510)], "yellow", 5)
+
+
+def first_cube(b, iso, x, y, z, s, light):
+    """Trozo de El Primer Cubo: negro, con el dibujo de luz en cada cara."""
+    iso.box(x, y, z, s, s, s, "white", 4.5, hatch_color="purple")
+    for face in (lambda u, v: iso.p(x + u * s, y + v * s, z + s), lambda u, v: iso.p(x + u * s, y + s, z + v * s),
+                 lambda u, v: iso.p(x + s, y + u * s, z + v * s)):
+        w = 3.0 + s
+        b.poly([face(0.36, 0.36), face(0.64, 0.36), face(0.64, 0.64), face(0.36, 0.64)], light, w, wobble=0.4)
+        for p, q in (((0.5, 0.64), (0.5, 0.92)), ((0.5, 0.36), (0.5, 0.08)), ((0.36, 0.5), (0.08, 0.5)),
+                     ((0.64, 0.5), (0.92, 0.5))):
+            b.line([face(*p), face(*q)], light, w, wobble=0.4, overshoot=False)
+
+
+def draw_first_cube(b):
+    # Entero, a punto de caer sobre las casillas rojas.
+    iso = Iso(b, 190, 250, 44)
+    iso.tiles([(x, y) for x in range(-1, 5) for y in range(-1, 5) if not (0 <= x < 3 and 0 <= y < 3)], "grey", 2, alpha=0.45)
+    red_tile(b, iso, 0, 0, 3)
+    first_cube(b, iso, 0, 0, 1.75, 3, "red")
+    # Se parte en dos y cada uno, en otros dos.
+    b.arrow([(342, 120), (402, 120)], "white", 5)
+    for y in (80, 212):
+        first_cube(b, Iso(b, 470, y, 30), 0, 0, 0, 2, "purple")
+    b.arrow([(542, 120), (592, 120)], "white", 5)
+    for k in range(4):
+        first_cube(b, Iso(b, 656, 50 + k * 76, 34), 0, 0, 0, 1, "purple")
+    # Clavado, en amarillo: el momento de chocar con él.
+    low = Iso(b, 400, 420, 54)
+    first_cube(b, low, 0, 0, 0.1, 2, "yellow")
+    cube_front(b, (590, 500), 54)
+    b.arrow([(546, 490), (488, 490)], "yellow", 5)
+    b.burst((478, 484), 8, 30, 9, "yellow", 3.5)
+
+
 def draw_turn(b):
     iso = Iso(b, 360, 150, 70)
     cells = [(0, y) for y in range(-1, 3)] + [(x, 2) for x in range(1, 4)] + [(-1, 2), (-2, 2)]
@@ -1430,7 +1580,8 @@ def draw_mortar(b):
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
     "turret": draw_turret, "planter": draw_planter, "plant": draw_plant, "charger": draw_charger, "yeti": draw_yeti,
-    "worm": draw_worm, "hydra": draw_hydra,
+    "worm": draw_worm, "hydra": draw_hydra, "sentinel": draw_sentinel, "shard": draw_shard, "ram": draw_ram,
+    "origin": draw_origin, "first_cube": draw_first_cube,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,
