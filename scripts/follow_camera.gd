@@ -32,6 +32,8 @@ extends Camera3D
 ##   jefe, la cámara se aleja y se centra para enseñarla entera, como si fuera
 ##   todo el tablero. Al salir de ella, vuelve a seguirlo.
 ## - shake() hace temblar la cámara un momento (media vuelta del cubo).
+## - Algo muy alto (ver Level.tall_focus): la cámara se inclina y se aleja para
+##   enseñarlo junto con el cubo, y después vuelve.
 ## - En la pausa se queda quieta (el mapa de la pausa es 2D, ver PauseMap).
 ## - Tanto el foco como la distancia se mueven con un amortiguamiento crítico:
 ##   arrancan y frenan con suavidad, van con un pequeño retraso respecto al
@@ -54,6 +56,11 @@ const ATTENTION_HOLD := 0.8
 const SHAKE_STRENGTH := 0.06
 const SHAKE_TIME := 0.25
 const SHAKE_FREQ := Vector2(71.0, 53.0)
+## Temblor leve y continuo mientras tiembla el suelo (ver Level.rumbling).
+const RUMBLE_STRENGTH := 0.03
+## Vista de algo muy alto (ver Level.tall_focus): inclinación y distancia.
+const TALL_PITCH := 36.0
+const TALL_DISTANCE := 28.0
 ## Distancia a su objetivo (foco y distancia) por debajo de la cual la
 ## cámara se considera llegada (ver is_settled).
 const SETTLE_EPSILON := 0.06
@@ -102,6 +109,8 @@ var _attention_frame_cell := Level.NO_CELL
 ## Hasta cuándo (Time.get_ticks_msec) se mantiene el encuadre tras pulsar.
 var _attention_hold_until := 0
 var _shake_left := 0.0
+var _rumble_time := 0.0
+var _pitch_vel := 0.0
 var _settled := true
 ## Inclinación con la que se colocan la cámara y los cálculos de encuadre.
 var _pitch := 65.0
@@ -163,6 +172,7 @@ func snap() -> void:
 	_travel = false
 	_update_region()
 	_pitch = pitch_degrees
+	_pitch_vel = 0.0
 	_attention_button = Level.NO_CELL
 	_attention_active = false
 	_attention_frame_cell = Level.NO_CELL
@@ -190,7 +200,14 @@ func _process(delta: float) -> void:
 	_update_attention()
 	var goal_distance := _target_distance()
 	var goal_focus := Vector3.ZERO
-	if _attention_active:
+	var tall := level.tall_focus != Vector3.INF
+	var p := _smooth_damp(Vector3(_pitch, 0, 0), Vector3(TALL_PITCH if tall else pitch_degrees, 0, 0),
+		Vector3(_pitch_vel, 0, 0), zoom_smooth_time, delta)
+	_pitch = p[0].x
+	_pitch_vel = p[1].x
+	if tall:
+		goal_distance = TALL_DISTANCE
+	elif _attention_active:
 		var frame := _get_attention_frame()
 		goal_distance = frame[0]
 		goal_focus = frame[1]
@@ -198,7 +215,9 @@ func _process(delta: float) -> void:
 			Vector3(_distance_vel, 0, 0), zoom_smooth_time, delta)
 	_distance = d[0].x
 	_distance_vel = d[1].x
-	if not _attention_active:
+	if tall:
+		goal_focus = level.to_global(level.tall_focus)
+	elif not _attention_active:
 		goal_focus = _desired_focus()
 	var f := _smooth_damp(_focus, goal_focus, _focus_vel, follow_smooth_time, delta)
 	_focus = f[0]
@@ -273,6 +292,14 @@ func is_settled() -> bool:
 ## Desplaza la imagen (h_offset/v_offset, sin mover la cámara) con una
 ## oscilación rápida que se apaga al acabar el temblor.
 func _update_shake(delta: float) -> void:
+	if level.rumbling:
+		_rumble_time += delta
+		h_offset = sin(_rumble_time * SHAKE_FREQ.x) * RUMBLE_STRENGTH
+		v_offset = cos(_rumble_time * SHAKE_FREQ.y) * RUMBLE_STRENGTH
+	elif _rumble_time > 0.0:
+		_rumble_time = 0.0
+		h_offset = 0.0
+		v_offset = 0.0
 	if _shake_left <= 0.0:
 		return
 	_shake_left = maxf(_shake_left - delta, 0.0)

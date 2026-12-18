@@ -317,6 +317,11 @@ const REVEAL_FADE_TIME := 0.45
 var boss_settings := {}
 ## Jefe del nivel (null si no hay o ya lo han derrotado).
 var boss: Boss
+## El suelo tiembla: la cámara también, mientras dure (ver FollowCamera).
+var rumbling := false
+## Punto que la cámara enseña inclinándose, para que se vea su altura
+## (Vector3.INF = ninguno).
+var tall_focus := Vector3.INF
 ## Bloques de hielo quietos (casilla -> IceBlock) y los que se deslizan.
 var _ice_blocks := {}
 var _sliding_blocks: Array[IceBlock] = []
@@ -494,6 +499,8 @@ func build() -> void:
 	_light_mirrors.clear()
 	_receivers.clear()
 	boss = null
+	rumbling = false
+	tall_focus = Vector3.INF
 	_enemies.clear()
 	_solid_dirty = true
 	_topology_version += 1
@@ -960,7 +967,7 @@ func solid_enemy_at(cell: Vector2i, except: Enemy = null) -> bool:
 		_solid_cells.clear()
 		for enemy in _enemies:
 			if enemy.solid:
-				for c: Vector2i in [enemy.cell, enemy.target_cell()]:
+				for c in enemy.solid_cells():
 					if not _solid_cells.has(c):
 						_solid_cells[c] = []
 					if not _solid_cells[c].has(enemy):
@@ -985,9 +992,8 @@ func stunned_enemy_at(cell: Vector2i) -> Enemy:
 func pending_strikes(except: Enemy) -> Array[Vector3]:
 	var strikes: Array[Vector3] = []
 	for enemy in _enemies:
-		var strike := enemy.pending_strike()
-		if enemy != except and strike != Vector3.INF:
-			strikes.append(strike)
+		if enemy != except:
+			strikes.append_array(enemy.pending_strikes())
 	return strikes
 
 
@@ -2694,6 +2700,12 @@ func _add_boss(cell: Vector2i) -> void:
 		var hydra := HydraBoss.new()
 		hydra.hatches = boss_settings["hatches"]
 		boss = hydra
+	elif type == "first_cube":
+		boss = FirstCubeBoss.new()
+	elif type == "origin":
+		var origin := OriginBoss.new()
+		origin.tower_cells = boss_settings["towers"]
+		boss = origin
 	else:
 		boss = ChargerBoss.new()
 	boss.area = boss_settings.get("area", Rect2i(Vector2i.ZERO, get_grid_size()))
@@ -2996,7 +3008,8 @@ func light_receiver(cell: Vector2i) -> void:
 	Sfx.play("bars")
 
 
-## Derrota del jefe: revienta y se abren los barrotes de la salida.
+## Derrota del jefe: revienta y se abren los barrotes de la salida (o los abre
+## él más tarde, ver Boss.opens_exit_later).
 func defeat_boss(defeated: Boss) -> void:
 	_enemies.erase(defeated)
 	_solid_dirty = true
@@ -3005,6 +3018,11 @@ func defeat_boss(defeated: Boss) -> void:
 	# El Guardián era un obstáculo: deja libre su casilla.
 	if layout[defeated.home().y][defeated.home().x] == GUARDIAN_CHAR:
 		_walkable[defeated.home()] = true
+	if not defeated.opens_exit_later():
+		open_boss_exit()
+
+
+func open_boss_exit() -> void:
 	var groups: String = boss_settings.get("opens", "")
 	for item in _bars.values():
 		if groups.contains(item["group"]):

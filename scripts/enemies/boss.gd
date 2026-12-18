@@ -92,6 +92,21 @@ func wave_rest() -> Vector2:
 	return Vector2(5.0, 8.0)
 
 
+## Con cuántos perseguidores fuera, como mucho, empieza la siguiente oleada.
+func wave_overlap() -> int:
+	return 0
+
+
+## Perseguidor de los que salen en las oleadas.
+func make_minion() -> BossMinion:
+	return BossMinion.new()
+
+
+## Los perseguidores huyen con cada golpe que recibe.
+func hits_scare_minions() -> bool:
+	return true
+
+
 ## Está despierto y en pleno combate, con el cubo en su zona: pueden salir
 ## perseguidores.
 func is_fighting() -> bool:
@@ -115,7 +130,8 @@ func _lose_life() -> bool:
 	lives -= 1
 	level.boss_hit.emit(lives)
 	if lives > 0:
-		waves.scare()
+		if hits_scare_minions():
+			waves.scare()
 		return true
 	waves.finish()
 	_on_defeated()
@@ -126,6 +142,11 @@ func _lose_life() -> bool:
 ## Lo han derrotado: quita lo que tenga suelto por el tablero.
 func _on_defeated() -> void:
 	pass
+
+
+## Al derrotarlo no se abre la salida: lo hará él con Level.open_boss_exit().
+func opens_exit_later() -> bool:
+	return false
 
 
 ## Punto del tablero (en casillas) en el que salen sus monedas al derrotarlo.

@@ -33,6 +33,9 @@ var awake := false
 
 ## 0 = guardada, 1 = fuera del todo.
 var _out := 0.0
+## Altura de la trampilla y cubos del brazo.
+var _top := Level.WALL_HEIGHT
+var _stem_count := STEM_PARTS
 var _root: Node3D
 var _arm: Node3D
 var _doors: Array[MeshInstance3D] = []
@@ -124,21 +127,22 @@ func _build_visual() -> Node3D:
 	_light = _glow(CABLE_OFF)
 	var box := BoxMesh.new()
 	# Trampilla: marco de luz, hueco y dos puertas que se apartan.
-	var top := Level.WALL_HEIGHT
+	var frame := []
 	for side: float in [-1.0, 1.0]:
-		_add_mesh(_root, box, _light, Vector3(side * 0.42, top + 0.02, 0)).scale = Vector3(0.05, 0.05, 0.89)
-		_add_mesh(_root, box, _light, Vector3(0, top + 0.02, side * 0.42)).scale = Vector3(0.89, 0.05, 0.05)
+		frame.append([0, box, Vector3(side * 0.42, _top + 0.02, 0), Vector3(0.05, 0.05, 0.89)])
+		frame.append([0, box, Vector3(0, _top + 0.02, side * 0.42), Vector3(0.89, 0.05, 0.05)])
 	var hole := StandardMaterial3D.new()
 	hole.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hole.albedo_color = Color(0.01, 0.01, 0.02)
-	_add_mesh(_root, box, hole, Vector3(0, top + 0.005, 0)).scale = Vector3(0.8, 0.02, 0.8)
+	frame.append([1, box, Vector3(0, _top + 0.005, 0), Vector3(0.8, 0.02, 0.8)])
+	_add_merged(_root, frame, [_light, hole])
 	for side: float in [-1.0, 1.0]:
 		var door := _add_mesh(_root, box, plate, Vector3.ZERO)
 		_doors.append(door)
 		door.set_meta("side", side)
 	_arm = Node3D.new()
 	_root.add_child(_arm)
-	for i in STEM_PARTS:
+	for i in _stem_count:
 		var lit := i % 3 == 1
 		var part := _add_mesh(_arm, box, _light if lit else _dark, Vector3.ZERO)
 		var mesh := BoxMesh.new()
@@ -159,21 +163,29 @@ func _build_visual() -> Node3D:
 		hinge.position.z = half
 		_head.add_child(hinge)
 		_jaws.append(hinge)
-		_add_mesh(hinge, box, _dark, Vector3(0, side * 0.15, -half)).scale = Vector3(HEAD_SIZE, 0.26, HEAD_SIZE)
+		var jaw := [[0, box, Vector3(0, side * 0.15, -half), Vector3(HEAD_SIZE, 0.26, HEAD_SIZE)]]
 		# Franja de luz alrededor del borde y dientes.
-		_add_mesh(hinge, box, _light, Vector3(0, side * 0.045, -half)).scale = \
-			Vector3(HEAD_SIZE + 0.03, 0.035, HEAD_SIZE + 0.03)
+		jaw.append([1, box, Vector3(0, side * 0.045, -half), Vector3(HEAD_SIZE + 0.03, 0.035, HEAD_SIZE + 0.03)])
 		for k in 3:
 			for at: Vector3 in [Vector3((k - 1) * 0.22, 0, -HEAD_SIZE + 0.06), Vector3((k - 1) * 0.28, 0, -half)]:
 				if k == 1 and at.z == -half:
 					continue
-				var fang := _add_mesh(hinge, tooth, plate, at - Vector3(0, side * 0.05, 0))
-				fang.rotation = Vector3(PI if side > 0.0 else 0.0, PI * 0.25, 0)
-	# Visor y placas, sobre la mandíbula de arriba: se ve hacia dónde mira.
-	_add_mesh(_jaws[0], box, _light, Vector3(0, 0.27, -HEAD_SIZE * 0.82)).scale = Vector3(0.44, 0.07, 0.11)
-	_add_mesh(_jaws[0], box, plate, Vector3(0, 0.29, -HEAD_SIZE * 0.36)).scale = Vector3(0.36, 0.08, 0.34)
+				jaw.append([2, tooth, at - Vector3(0, side * 0.05, 0), Vector3.ONE,
+					Vector3(PI if side > 0.0 else 0.0, PI * 0.25, 0)])
+		if side > 0.0:
+			# Visor y placas, sobre la mandíbula de arriba: se ve hacia dónde mira.
+			jaw.append([1, box, Vector3(0, 0.27, -HEAD_SIZE * 0.82), Vector3(0.44, 0.07, 0.11)])
+			jaw.append([2, box, Vector3(0, 0.29, -HEAD_SIZE * 0.36), Vector3(0.36, 0.08, 0.34)])
+		_add_merged(hinge, jaw, [_dark, _light, plate])
 	_build_mark(_root)
 	return _root
+
+
+## Varias piezas en una sola malla (ver BlockMesh).
+func _add_merged(parent: Node3D, parts: Array, materials: Array) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = BlockMesh.merge(parts, materials)
+	parent.add_child(part)
 
 
 ## Cable de luz por el suelo, en ángulo recto, del núcleo a la trampilla.
@@ -225,7 +237,7 @@ func _animate(delta: float) -> void:
 		var side: float = door.get_meta("side")
 		var width := lerpf(0.4, 0.06, gap)
 		door.scale = Vector3(width, 0.05, 0.8)
-		door.position = Vector3(side * (0.4 - width * 0.5), Level.WALL_HEIGHT + 0.02, 0)
+		door.position = Vector3(side * (0.4 - width * 0.5), _top + 0.02, 0)
 	var color := CALM_COLOR
 	match state:
 		State.WARN, State.BITE:

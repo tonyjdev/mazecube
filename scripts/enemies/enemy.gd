@@ -36,6 +36,8 @@ const DODGE_MARGIN := 0.5
 ## Aparición: duración total, lo que tarda en dejar de ser invisible y lo que
 ## tarda el efecto en irse al final.
 const APPEAR_TIME := 2.0
+## Lo que tarda en bajar al suelo (ver start_dropping).
+const DROP_TIME := 0.6
 const APPEAR_FADE_IN := 0.5
 const APPEAR_FADE_OUT := 0.5
 
@@ -54,6 +56,8 @@ var solid := false
 ## Los golpes del cubo (dash y pisotón) no lo destruyen: los recibe con
 ## take_hit().
 var indestructible := false
+## Suelta monedas al destruirlo (ver Abilities.enemy_coins).
+var drops_coins := true
 ## Segundos que tarda en pasar de una casilla a la siguiente.
 var step_time := 0.5
 ## Altura del centro del visual sobre el suelo.
@@ -67,6 +71,9 @@ var _wait := 0.0
 var _visual: Node3D
 ## Tiempo que le queda de aparición (0 = ya ha aparecido).
 var _appear_left := 0.0
+## Tiempo que le queda de bajada y altura de la que sale.
+var _drop_left := 0.0
+var _drop_from := 0.0
 ## Materiales de disolverse puestos durante la aparición:
 ## { "node": MeshInstance3D, "surface": int, "original": Material,
 ##   "material": ShaderMaterial }.
@@ -91,6 +98,11 @@ func _process(delta: float) -> void:
 		_animate(delta)
 		return
 	if level.are_enemies_frozen():
+		return
+	if _drop_left > 0.0:
+		_drop_left = maxf(_drop_left - delta, 0.0)
+		_animate(delta)
+		_visual.position.y = float_height + _drop_from * _drop_left / DROP_TIME
 		return
 	if _moving:
 		_t = minf(_t + delta / step_time, 1.0)
@@ -150,9 +162,20 @@ func is_appearing() -> bool:
 	return _appear_left > 0.0
 
 
+## Baja desde `height` hasta su casilla, quieto y sin hacer daño.
+func start_dropping(height: float) -> void:
+	_drop_left = DROP_TIME
+	_drop_from = height
+	_visual.position.y = float_height + height
+
+
+func is_dropping() -> bool:
+	return _drop_left > 0.0
+
+
 ## Si ahora mismo mata al cubo al tocarlo.
 func can_hurt() -> bool:
-	return lethal and not is_appearing()
+	return lethal and not is_appearing() and not is_dropping()
 
 
 ## Si ahora mismo mata al cubo, que está en `cube_pos` (en casillas, con
@@ -259,6 +282,11 @@ func occupies(target: Vector2i) -> bool:
 	return target == cell or (_moving and target == _to)
 
 
+## Casillas en las que hace de obstáculo si es `solid`.
+func solid_cells() -> Array[Vector2i]:
+	return [cell, target_cell()]
+
+
 ## Casilla a la que va (la suya si está quieto).
 func target_cell() -> Vector2i:
 	return _to if _moving else cell
@@ -356,12 +384,25 @@ func pending_strike() -> Vector3:
 	return Vector3.INF
 
 
+## Todos los golpes que tiene anunciados (por defecto, pending_strike).
+func pending_strikes() -> Array[Vector3]:
+	var strike := pending_strike()
+	if strike == Vector3.INF:
+		return []
+	return [strike]
+
+
 ## El cubo puede librarse de un golpe que cae en `target` dentro de `time`
 ## segundos, y de los que ya tienen anunciados los demás, girando una vez (o
 ## ninguna) y sin pisar ningún hoyo.
 func _can_dodge(target: Vector2i, time: float) -> bool:
+	return _can_dodge_all([Vector3(target.x, target.y, time)])
+
+
+## Lo mismo para varios golpes a la vez (ver pending_strike).
+func _can_dodge_all(own: Array[Vector3]) -> bool:
 	var strikes := level.pending_strikes(self)
-	strikes.append(Vector3(target.x, target.y, time))
+	strikes.append_array(own)
 	var last := 0.0
 	for strike in strikes:
 		last = maxf(last, strike.z)

@@ -155,6 +155,7 @@ const IMMUNITY_HUM_FADE := 0.25
 var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
 var _in_boss_arena := false
+var _scene_background: Variant = null
 var _boss_arena := {}
 var _hint_tweens := {}
 var _encyclopedia: Encyclopedia
@@ -916,9 +917,19 @@ func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 	_in_boss_arena = true
 	_boss_arena = BossArena.ARENAS[arena]
 	level.configure(_boss_arena)
+	_set_background(_boss_arena)
 	_star_turns = _boss_arena["star_turns"]
 	_restart()
 	camera.frame_level(0.0, _boss_arena["whole_board"])
+
+
+## Color de lo que se ve fuera del tablero: el de "background" del nivel o, si
+## no lo trae, el de la escena.
+func _set_background(data: Dictionary) -> void:
+	var environment: Environment = $WorldEnvironment.environment
+	if not _scene_background is Color:
+		_scene_background = environment.background_color
+	environment.background_color = data.get("background", _scene_background)
 
 
 func _on_boss_hit(lives_left: int) -> void:
@@ -948,6 +959,7 @@ func _load_level(index: int) -> void:
 	GameState.current_level = current_level
 	var data := Levels.get_level(current_level)
 	level.configure(data)
+	_set_background(data)
 	_star_turns = Levels.star_turns(current_level)
 	Music.play(Music.track_for_level(current_level))
 	_restart()

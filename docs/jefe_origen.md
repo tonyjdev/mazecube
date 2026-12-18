@@ -1,0 +1,80 @@
+# El Origen — Jefe final (nivel 115)
+
+> **Estado** (2026-12-18): diseño acordado a grandes rasgos con el usuario. Primera versión del **exterior** en su arena de
+> pruebas (`origen`, **F5**), sin sonidos propios. El **interior** está por diseñar.
+
+## Idea
+
+La estructura que flota en lo alto del mapa de niveles (`ui/level_select/map.png`): una corona de cubos negros con brazos que
+lanza un rayo al suelo. Es el origen de todo: por el rayo llegan los enemigos. Unas **torres de energía** la mantienen en el aire.
+Al romperlas todas cae a la superficie y se abre una entrada junto al suelo. Dentro está el último nivel, que no sale en el mapa.
+
+Decidido por el usuario (2026-12-18):
+- Al principio solo se ve la base, por donde sale el rayo. Baja con cada golpe y asoma otra parte.
+- Suelta oleadas: uno o varios enemigos seguidos, no todos a la vez.
+- Mapa abierto y grande, con muros y zonas separadas por pasos estrechos. El jefe sigue al cubo a todas, con retraso.
+- Los enemigos son versiones de otros ya vistos, con el aspecto de La Hidra y baratos de dibujar.
+- De los enemigos se libra uno con las **habilidades** (dash, pisotón...): no se van solos.
+
+## Exterior (`OriginBoss`, `OriginTower`)
+
+```text
+Dormido → Sigue al cubo → Aviso → Rayo → Suelta enemigos → Sigue al cubo
+                          (última torre rota) → Cae en el pedestal → (el cubo se acerca) → Acople → Entrada abierta
+```
+
+- **Vidas = torres** (4). Cada una aguanta 3 choques de frente (también vale un dash o un
+  pisotón). Tras cada golpe se protege 6 s con un escudo azul, que baja según se acaba: hay que seguir moviéndose. Un cable de luz las une al jefe
+  y dice dónde están.
+- **Rayo:** la casilla donde estará el cubo si no gira se pone roja. Mata 0,45 s, solo en esa casilla. Nunca cae si no se puede
+  esquivar con un giro (`Enemy._can_dodge`). Después queda un rayo fino, inofensivo, por el que bajan los enemigos.
+- Los enemigos no hacen daño mientras bajan, y esperan si el cubo está cerca.
+- Es más lento que el cubo, pero acelera si lleva tiempo sin alcanzarlo.
+- Si tapa al cubo, se vuelve transparente.
+- Al morir el cubo, los enemigos revientan y el jefe espera. Las torres rotas no vuelven.
+
+| Torres rotas | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Aviso | 1,6 s | 1,5 s | 1,4 s | 1,3 s |
+| Descanso | 2,2 s | 1,9 s | 1,6 s | 1,3 s |
+| Enemigos por rayo, como mucho | 3 | 3 | 4 | 5 |
+| Enemigos a la vez, como mucho | 4 | 5 | 6 | 7 |
+| Tipos | centinela | + fragmento | + ariete | todos |
+
+### Acople (`OriginSpire`)
+
+Pedido por el usuario (2026-12-18), que se imaginaba al jefe más alto. Caído, espera a que el cubo se acerque por delante (6
+casillas). Entonces baja en 5,5 s una estructura enorme (18 casillas de alto; pidió el doble de la primera, que medía 9), encaja y 1,4 s después se abre la entrada. La cámara se inclina y se
+aleja para enseñarla (`Level.tall_focus`) y tiembla levemente de principio a fin (`Level.rumbling`). Sus seis luces se encienden
+y se apagan despacio, cada una a su aire. 1140 triángulos, 7 dibujos.
+
+Sin tienda: el usuario prefiere que quien la necesite vuelva a niveles anteriores.
+
+### Enemigos (no sueltan monedas)
+
+- **Centinela** (perseguidor): cubo negro con visor; azul cuando busca, rojo cuando persigue. Ve desde más lejos.
+- **Fragmento** (patrullero): los octaedros que flotan en la imagen. Va recto y cambia de rumbo al chocar.
+- **Ariete** (Embestidor pequeño): avisa marcando el carril, embiste y queda clavado en el muro, amarillo. Entonces se le puede
+  reventar también chocando de frente.
+
+Cada uno es **una malla de menos de 150 triángulos**, compartida, sin texturas ni luces reales (`BlockMesh`).
+
+## Interior
+
+Pedido por el usuario (2026-12-18); sin programar. En la arena, la entrada hace de meta.
+
+- Caótico y oscuro, con puntos de luz en las zonas estratégicas.
+- Mapa alargado: oleadas de enemigos según se avanza, hasta un puente.
+- Pasado el puente se cierra una puerta detrás y llega el último jefe, que está por elegir.
+
+## Pendiente
+
+- Que el usuario pruebe el exterior, en el PC y en el móvil (rendimiento sin medir).
+- Cae fuera de pantalla si el cubo está lejos: falta que la cámara lo enseñe.
+- Elegir el último jefe. Interior, sonidos propios, nivel 115 con su entrada, enciclopedia y consejo.
+
+## Comprobaciones
+
+`tools/boss_sim/run.sh origin [REACT] [SECS] [SEED] [ERR]` (también con `DAMAGE=3`): jugador automático que gira y usa el pisotón
+(`STOMP=0`: solo gira). `malos` debe ser 0. El 2026-12-18, con 0,4-0,5 s de reacción gana en 116-164 s con 0-3 muertes; sin
+pisotón, en 152-181 s con 2-5.

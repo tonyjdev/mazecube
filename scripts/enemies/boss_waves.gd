@@ -7,8 +7,9 @@ extends Node3D
 ##   la vez.
 ## - Van por oleadas, no sin parar: sale un número al azar entre la mitad del
 ##   máximo y el máximo, cada uno de una madriguera y con STAGGER segundos
-##   entre ellos. Hasta que no se han ido todos no empieza el descanso (de
-##   Boss.wave_rest() segundos) previo a la siguiente.
+##   entre ellos. Hasta que no se han ido todos (o no quedan más que
+##   Boss.wave_overlap()) no empieza el descanso, de Boss.wave_rest() segundos,
+##   previo a la siguiente.
 ## - Aviso: durante WARN_TIME segundos la boca de la madriguera se enciende y
 ##   asoman unos ojos. No sale nadie con el cubo a CUBE_CLEARANCE pasos o menos
 ##   (sigue avisando), ni mientras el jefe está aturdido o retirándose.
@@ -104,7 +105,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if not _pending.is_empty():
 		_update_pending(delta)
-	elif minions.is_empty() and boss.is_fighting():
+	elif minions.size() <= boss.wave_overlap() and boss.is_fighting():
 		_rest_left -= delta
 		if _rest_left <= 0.0:
 			_start_wave()
@@ -114,8 +115,8 @@ func _process(delta: float) -> void:
 func _start_wave() -> void:
 	_rest()
 	var sizes := boss.wave_sizes()
-	var most := mini(sizes[mini(boss.damage(), sizes.size() - 1)], burrows.size())
-	if most == 0:
+	var most := mini(sizes[mini(boss.damage(), sizes.size() - 1)], burrows.size()) - minions.size()
+	if most <= 0:
 		return
 	var chosen := burrows.duplicate()
 	chosen.shuffle()
@@ -128,10 +129,10 @@ func _update_pending(delta: float) -> void:
 		return
 	for burrow: Vector2i in _pending.keys():
 		_pending[burrow] -= delta
-		if _pending[burrow] > 0.0 or _near_cube(_fronts[burrow]):
+		if _pending[burrow] > 0.0 or _near_cube(_fronts[burrow]) or level.solid_enemy_at(_fronts[burrow]):
 			continue
 		_pending.erase(burrow)
-		var minion := BossMinion.new()
+		var minion := boss.make_minion()
 		minion.waves = self
 		level.add_enemy(minion, burrow)
 		minions.append(minion)
