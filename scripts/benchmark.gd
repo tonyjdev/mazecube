@@ -527,6 +527,7 @@ func _bench_why(number: int, game: Node) -> void:
 	var rid := viewport.get_viewport_rid()
 	var sun: DirectionalLight3D = game.get_node("Sun")
 	var scale := viewport.scaling_3d_scale
+	var sun_shadows := sun.shadow_enabled
 	cube.invincible = true
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	var glows: Array[Node] = []
@@ -540,7 +541,11 @@ func _bench_why(number: int, game: Node) -> void:
 	var same := func(_on: bool) -> void: pass
 	var setups := [
 		["normal", same],
-		["sin sombras", func(on: bool) -> void: sun.shadow_enabled = on],
+		["sin oscuridad", func(on: bool) -> void:
+			if level.darkness:
+				level.darkness.visible = on],
+		["con sombras del sol" if not sun.shadow_enabled else "sin sombras", func(on: bool) -> void:
+			sun.shadow_enabled = sun_shadows if on else not sun_shadows],
 		["3D al 50 %", func(on: bool) -> void: viewport.scaling_3d_scale = scale if on else 0.5],
 		["sin interfaz", func(on: bool) -> void: game.get_node("UI").visible = on],
 		["sin brillos del suelo", func(on: bool) -> void: show.call(glows, on)],

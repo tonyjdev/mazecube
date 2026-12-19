@@ -98,8 +98,9 @@ def distances(rows, sources, limit=None):
 def reachable(level):
     """(casilla, rumbo de llegada) de todos los estados alcanzables desde la
     salida sin pasar por la meta."""
-    board = Board(level["layout"], level["buttons"])
-    start = (board.start, level["heading"], None, 0, 0, board.initial_hits, 0, board.initial_wear)
+    board = Board(level["layout"], level["buttons"], level["torch_links"])
+    start = (board.start, level["heading"], None, 0, 0, board.initial_hits, 0, board.initial_wear,
+             board.initial_torch)
     seen = {start}
     queue = deque([(start, True)])
     pairs = set()
@@ -245,11 +246,11 @@ def place_chests(level, pairs, path_cells, routes, origins, blocked, turns, star
         c = best[1]
         pool = [p for p in pool if p[1] != c]
         trial = with_walls(rows, chosen + [c])
-        result = solve(trial, level["heading"], buttons=level["buttons"])
+        result = solve(trial, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"])
         if result is None or result[0] != turns:
             continue
         if level["collectible"] is not None:
-            result = solve(trial, level["heading"], buttons=level["buttons"], collectible=level["collectible"])
+            result = solve(trial, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"], collectible=level["collectible"])
             if result is None or result[0] != star_base:
                 continue
         chosen.append(c)
@@ -258,13 +259,13 @@ def place_chests(level, pairs, path_cells, routes, origins, blocked, turns, star
 
 def place(index, level):
     rows = level["layout"]
-    base = solve(rows, level["heading"], buttons=level["buttons"])
+    base = solve(rows, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"])
     if base is None:
         raise SystemExit(f"«{level['name']}» no tiene solución")
     turns, _, path = base
     star_base = None
     if level["collectible"] is not None:
-        star_base = solve(rows, level["heading"], buttons=level["buttons"],
+        star_base = solve(rows, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"],
                           collectible=level["collectible"])[0]
     board = Board(rows)
     path_cells = [c for c, _ in path] + [board.goal]

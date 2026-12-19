@@ -586,6 +586,17 @@ def main():
         siren.append(offset(tone(147, 0.65, "rich", attack=0.12, sweep_to=294, volume=0.8), k * 1.25))
         siren.append(offset(tone(294, 0.65, "rich", attack=0.03, decay=0.4, sweep_to=139, volume=0.8), 0.6 + k * 1.25))
     save_soft("escape_alarm", mix(*siren), peak=0.65)
+    # Antorchas: se coge (soplo de fuego corto), prende otra (llamarada con
+    # chisporroteo) y se gasta (siseo que se apaga).
+    save_soft("torch_pick", mix(noise(0.35, decay=0.11, lowpass=0.16, attack=0.05, volume=1.6),
+                          tone(196, 0.3, "triangle", attack=0.02, decay=0.1, sweep_to=262, volume=0.45)), peak=0.5)
+    embers = [noise(0.9, decay=0.26, lowpass=0.13, attack=0.07, volume=2.0),
+              tone(98, 0.7, "rich", attack=0.05, decay=0.22, sweep_to=147, volume=0.5)]
+    for k in range(7):
+        embers.append(offset(noise(0.03, decay=0.007, lowpass=0.45, volume=0.8 - k * 0.08), 0.2 + k * 0.085 + (k % 3) * 0.02))
+    save_soft("torch_light", mix(*embers), peak=0.65)
+    save_soft("torch_out", mix(noise(0.7, decay=0.22, lowpass=0.3, attack=0.02, volume=1.0),
+                         tone(165, 0.5, "triangle", decay=0.16, sweep_to=82, volume=0.5)), peak=0.45)
     print("Sonidos generados en", OUT)
 
 

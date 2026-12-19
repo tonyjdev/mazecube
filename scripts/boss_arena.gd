@@ -15,7 +15,7 @@ const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
 	KEY_F8: "gusano", KEY_F7: "plantas", KEY_F6: "hidra", KEY_F5: "origen",
-	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro"}
+	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "antorchas"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -195,6 +195,37 @@ const ARENAS := {
 		],
 		"collectible": Vector2i(7, 12),
 		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
+		"whole_board": false,
+	},
+	# Sala de las antorchas y la oscuridad (ver Darkness y WallTorch): dos abren los
+	# primeros barrotes y tres los segundos; la llave es para la última puerta.
+	"antorchas": {
+		"star_turns": 32,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"###Q#W#########W#########W#",
+			"#A..#.....#.......#.......#",
+			"#.#a#...#.#.###.#.#.#.###.#",
+			"#.#.....#.#...#...#.#.....#",
+			"#.###...#.#.#.#.#.#.###.#.#",
+			"#.#...#...#.y.....#...#.#.#",
+			"#.#.#.#.#####...#.#.###.#.#",
+			"W...#.#...#.....#...#.....W",
+			"#.###.#####.###.#####.###.#",
+			"#...#.#.....#.....#.#a#.#.#",
+			"###.#.#.#####.#.#.#.#.#.#D#",
+			"#.....#.#.....#.#x..#.#...#",
+			"#.###.#.###.###.#.#.#.#Y###",
+			"#...#.C.........#.#...#..B#",
+			"###########################",
+		],
+		"torch_links": {Vector2i(5, 0): "c", Vector2i(0, 7): "c", Vector2i(15, 0): "d",
+			Vector2i(25, 0): "d", Vector2i(26, 7): "d"},
+		"dark": {"ambient": 0.05},
+		"collectible": Vector2i(7, 11),
+		"theme": {"floor": "stone", "wall": "mossy_stone"},
+		"background": Color(0.02, 0.02, 0.04),
+		"sky_reflections": false,
 		"whole_board": false,
 	},
 	# Sala de los espejos y los rayos fijos (ver LightBeam). Al cambiarla,

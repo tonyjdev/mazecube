@@ -342,6 +342,13 @@ func _ready() -> void:
 		_pop_stat(gold_icon)
 		_update_stats())
 	cube.door_opened.connect(func(_color: String) -> void: Sfx.play("door"))
+	cube.torch_picked.connect(func() -> void: Sfx.play("torch_pick"))
+	cube.torch_lit.connect(func(_cell: Vector2i, opened: bool) -> void:
+		Sfx.play("torch_light", 0.05)
+		if opened:
+			Sfx.play("bars", 0.05)
+		GameState.vibrate(GameState.VIBRATION_BUTTON))
+	cube.torch_spent.connect(func() -> void: Sfx.play("torch_out"))
 	cube.immunity_started.connect(func(_duration: float) -> void:
 		Sfx.play("immunity")
 		GameState.vibrate(GameState.VIBRATION_DASH)
@@ -962,6 +969,10 @@ func _set_background(data: Dictionary) -> void:
 	if not _scene_ambient:
 		_scene_ambient = [environment.ambient_light_color, environment.ambient_light_energy]
 	var reflections: bool = data.get("sky_reflections", true) or not GameState.is_compatibility()
+	# A oscuras, el sol solo da volumen: sus sombras sobran, y en el móvil son de lo
+	# que más cuesta.
+	var dark: Dictionary = data.get("dark", {})
+	$Sun.shadow_enabled = GameState.shadows and (dark.is_empty() or dark.has("areas"))
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if reflections \
 		else Environment.REFLECTION_SOURCE_DISABLED
 	environment.ambient_light_color = _scene_ambient[0] if reflections else DULL_AMBIENT_COLOR

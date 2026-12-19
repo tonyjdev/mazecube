@@ -102,6 +102,11 @@ signal bounced(cell: Vector2i)
 signal rolled(cell: Vector2i)
 signal key_picked(color: String)
 signal door_opened(color: String)
+## Ha cogido una antorcha, ha encendido una de un muro (y si con eso se han
+## abierto barrotes) o se le ha gastado la que llevaba.
+signal torch_picked
+signal torch_lit(cell: Vector2i, opened: bool)
+signal torch_spent
 signal breakable_hit(cell: Vector2i, hits_left: int)
 signal button_pressed(cell: Vector2i)
 ## Ha chocado de frente con la tienda de esa casilla (ver Level.is_shop): rebota
@@ -176,6 +181,11 @@ const HELD_KEY_HEIGHT := 2.05
 ## Al coger una llave, lo que tarda en subir desde su sitio en el mapa hasta
 ## encima del cubo.
 const KEY_LIFT_TIME := 0.45
+## Altura de la antorcha que lleva y, si lleva también una llave, lo que se
+## separan a los lados.
+const HELD_TORCH_HEIGHT := 1.85
+const HELD_GAP := 0.3
+const HELD_TORCH_SCALE := 1.35
 ## Media vuelta: tiempo que el cubo se queda parado.
 const REVERSE_PAUSE := 0.2
 ## Humo de la media vuelta: bocanadas por cada lado de la base que salen hacia
@@ -251,6 +261,8 @@ var heading := Vector2i(1, 0)
 var is_finished := false
 ## Color de la llave que lleva el cubo ("" si no lleva ninguna).
 var held_key := ""
+## Usos de la antorcha que lleva (0 = no lleva ninguna).
+var torch_uses := 0
 
 ## Giro pendiente (TURN_LEFT, TURN_RIGHT o 0). Se aplica en el siguiente
 ## límite entre casillas si esa dirección está libre; la última pulsación
@@ -314,6 +326,12 @@ var _held_key_node: Node3D
 ## posición de la que sale.
 var _key_lift := 1.0
 var _key_lift_from := Vector3.ZERO
+## Antorcha que lleva, con su propia subida, y cuánto se aparta para dejar sitio
+## a la llave (0-1).
+var _torch: TorchVisual
+var _torch_lift := 1.0
+var _torch_lift_from := Vector3.ZERO
+var _beside := 0.0
 ## Power ups activos: id -> { "power_up": PowerUp, "stacks": int, "time_left": float }
 var _power_ups := {}
 
@@ -343,6 +361,7 @@ func reset(target_level: Level) -> void:
 	_stomping = false
 	_teleport_phase = 0
 	_drop_held_key()
+	_drop_torch()
 	_end_all_power_ups()
 	_rolling = false
 	_cooldown = 0.3
@@ -525,6 +544,15 @@ func _process(delta: float) -> void:
 			_key_lift = minf(_key_lift + delta / KEY_LIFT_TIME, 1.0)
 			if not _rolling:
 				_update_held_key(Vector3.ZERO)
+	if _torch:
+		_torch.rotate_y(Level.KEY_SPIN_SPEED * delta)
+		var moved := not is_equal_approx(_beside, float(_held_key_node != null))
+		_beside = move_toward(_beside, float(_held_key_node != null), delta * 4.0)
+		if _torch_lift < 1.0:
+			_torch_lift = minf(_torch_lift + delta / KEY_LIFT_TIME, 1.0)
+			moved = true
+		if moved and not _rolling:
+			_update_held_key(Vector3.ZERO)
 	if _teleport_phase != 0:
 		_process_teleport(delta)
 		return
@@ -610,6 +638,8 @@ func _try_advance() -> void:
 		elif level.is_button(ahead):
 			level.press_button(ahead)
 			button_pressed.emit(ahead)
+		elif torch_uses > 0 and level.has_unlit_torch(ahead):
+			_light_torch(ahead)
 		elif level.is_shop(ahead):
 			shop_reached.emit(ahead)
 		elif level.stunned_enemy_at(ahead):
@@ -768,6 +798,7 @@ func _fall_to(next: Vector2i) -> void:
 	_roll_target = next
 	_clear_pending()
 	_end_all_power_ups()
+	_drop_torch()
 	if _held_key_node:
 		_held_key_node.visible = false
 	var dir := Vector3(heading.x, 0, heading.y)
@@ -798,6 +829,7 @@ func drop() -> void:
 	_dashing = false
 	_stomping = false
 	_end_all_power_ups()
+	_drop_torch()
 	if _held_key_node:
 		_held_key_node.visible = false
 	var dir := Vector3(heading.x, 0, heading.y)
@@ -851,6 +883,8 @@ func _on_roll_finished(next: Vector2i) -> void:
 		_key_lift_from = from.origin
 		_key_lift = 0.0
 		key_picked.emit(held_key)
+	if torch_uses < TorchVisual.USES and level.has_torch(cell):
+		_pick_torch()
 	var power_up := level.take_power_up(cell)
 	if power_up:
 		_pick_power_up(power_up)
@@ -870,6 +904,8 @@ func _on_roll_finished(next: Vector2i) -> void:
 			_immunity_left = IMMUNITY_FADE
 		if _held_key_node:
 			_held_key_node.visible = false
+		if _torch:
+			_torch.visible = false
 		reached_goal.emit()
 	else:
 		_cooldown = pause_between_rolls / speed_multiplier()
@@ -913,6 +949,8 @@ func _process_teleport(delta: float) -> void:
 			_set_dissolve(smoothstep(0.0, 0.25, t), vanish)
 			if _held_key_node:
 				_held_key_node.scale = _teleport_key_scale * maxf(vanish, 0.001)
+			if _torch:
+				_torch.scale = Vector3.ONE * HELD_TORCH_SCALE * maxf(vanish, 0.001)
 			if t >= TELEPORT_OUT_TIME:
 				_teleport_phase = 2
 				_teleport_time = 0.0
@@ -940,6 +978,8 @@ func _process_teleport(delta: float) -> void:
 				appear)
 			if _held_key_node:
 				_held_key_node.scale = _teleport_key_scale * maxf(appear, 0.001)
+			if _torch:
+				_torch.scale = Vector3.ONE * HELD_TORCH_SCALE * maxf(appear, 0.001)
 			if t >= TELEPORT_IN_TIME + TELEPORT_FADE_TIME:
 				_teleport_phase = 0
 				_set_dissolve(0.0)
@@ -1044,6 +1084,7 @@ func _explode(on_floor: bool) -> void:
 		_spawn_dust(at)
 	_body.visible = false
 	_set_dissolve(0.0)
+	_drop_torch()
 	if _held_key_node:
 		_held_key_node.visible = false
 	died.emit(cell)
@@ -1174,6 +1215,54 @@ func _drop_held_key() -> void:
 		_held_key_node = null
 
 
+## Coge la antorcha de su casilla, que cambia por la que lleve ya gastada.
+func _pick_torch() -> void:
+	var from := level.torch_transform(cell)
+	level.take_torch(cell)
+	_drop_torch()
+	torch_uses = TorchVisual.USES
+	_torch = TorchVisual.new()
+	_torch.top_level = true
+	_torch.scale = Vector3.ONE * HELD_TORCH_SCALE
+	add_child(_torch)
+	_torch.global_position = from.origin
+	_torch_lift_from = from.origin
+	_torch_lift = 0.0
+	_beside = float(_held_key_node != null)
+	torch_picked.emit()
+
+
+## Enciende la antorcha del muro con el que choca: la suya se consume un poco y,
+## al acabarse, se queda sin ella.
+func _light_torch(ahead: Vector2i) -> void:
+	var opened := level.light_torch(ahead)
+	torch_uses -= 1
+	if torch_uses > 0:
+		_torch.set_uses(torch_uses)
+	else:
+		_spawn_torch_smoke(_torch.global_position)
+		_drop_torch()
+	torch_lit.emit(ahead, opened)
+	if torch_uses == 0:
+		torch_spent.emit()
+
+
+func _drop_torch() -> void:
+	torch_uses = 0
+	if _torch:
+		_torch.queue_free()
+		_torch = null
+
+
+func _spawn_torch_smoke(at: Vector3) -> void:
+	var smoke := MortarCannon.make_smoke(6, 0.8, Color(0.35, 0.33, 0.33), 0.5, Vector2.ONE, Vector2.ONE, 1.0)
+	smoke.top_level = true
+	add_child(smoke)
+	smoke.global_position = at
+	smoke.emitting = true
+	smoke.finished.connect(smoke.queue_free)
+
+
 ## Ráfaga de humo gris desde cada uno de los cuatro lados de la base.
 func _spawn_reverse_smoke() -> void:
 	for dir: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
@@ -1285,8 +1374,13 @@ static func _get_smoke_material() -> StandardMaterial3D:
 ## Coloca la llave que lleva el cubo sobre él (offset: desplazamiento del
 ## cuerpo durante el vuelco).
 func _update_held_key(offset: Vector3) -> void:
+	if _torch:
+		var place := global_position + offset + Vector3(-HELD_GAP * _beside, HELD_TORCH_HEIGHT, 0)
+		if _torch_lift < 1.0:
+			place = _torch_lift_from.lerp(place, 1.0 - pow(1.0 - _torch_lift, 3.0))
+		_torch.global_position = place
 	if _held_key_node:
-		var target := global_position + offset + Vector3(0, HELD_KEY_HEIGHT, 0)
+		var target := global_position + offset + Vector3(HELD_GAP * _beside if _torch else 0.0, HELD_KEY_HEIGHT, 0)
 		if _key_lift < 1.0:
 			var k := 1.0 - pow(1.0 - _key_lift, 3.0)
 			target = _key_lift_from.lerp(target, k)

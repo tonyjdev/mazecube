@@ -387,6 +387,13 @@ func _legend_entries() -> Array:
 	if not buttons.is_empty():
 		entries.append(["button", "MAP_LEGEND_BUTTON",
 			{"groups": buttons.values()[0]["groups"], "dir": Vector2i.DOWN}])
+	if not _data["torches"].is_empty():
+		entries.append(["torch", "MAP_LEGEND_TORCH", {}])
+	var wall_torches: Dictionary = _data["wall_torches"]
+	for lit: bool in [false, true]:
+		if wall_torches.values().any(func(item: Dictionary) -> bool: return item["lit"] == lit):
+			entries.append(["wall_torch", "MAP_LEGEND_TORCH_LIT" if lit else "MAP_LEGEND_TORCH_OFF",
+				{"lit": lit, "dir": Vector2i.DOWN}])
 	if not _data["bridges"].is_empty():
 		entries.append(["bridge", "ENC_BRIDGE_NAME", {"horizontal": true}])
 	var teleports: Dictionary = _data["teleports"]
@@ -449,6 +456,15 @@ static func draw_item(ci: CanvasItem, kind: String, o: Vector2, info: Dictionary
 			ci.draw_rect(Rect2(o + Vector2(0.44, 0.44), Vector2(0.44, 0.12)), key_color)
 			ci.draw_rect(Rect2(o + Vector2(0.66, 0.56), Vector2(0.08, 0.12)), key_color)
 			ci.draw_rect(Rect2(o + Vector2(0.8, 0.56), Vector2(0.08, 0.16)), key_color)
+		"torch", "wall_torch":
+			var lit: bool = info.get("lit", true)
+			var at := c + Vector2(info.get("dir", Vector2i.ZERO)) * 0.18
+			ci.draw_rect(Rect2(at + Vector2(-0.09, -0.02), Vector2(0.18, 0.38)), OUTLINE_COLOR)
+			ci.draw_rect(Rect2(at + Vector2(-0.05, 0.0), Vector2(0.1, 0.32)), TorchVisual.WOOD.lightened(0.25))
+			ci.draw_circle(at + Vector2(0, -0.12), 0.21, OUTLINE_COLOR)
+			ci.draw_circle(at + Vector2(0, -0.12), 0.16, TorchVisual.FLAME_OUTER if lit else Color(0.32, 0.32, 0.36))
+			if lit:
+				ci.draw_circle(at + Vector2(0, -0.09), 0.08, TorchVisual.FLAME_INNER)
 		"door":
 			var door_color: Color = Level.ITEM_COLORS.get(info.get("color", "y"), Color.WHITE)
 			var bar := Rect2(o + Vector2(0.0, 0.32), Vector2(1.0, 0.36)) if info.get("horizontal", true) \
@@ -629,6 +645,11 @@ void fragment() {
 		var keys: Dictionary = data["keys"]
 		for cell: Vector2i in keys:
 			PauseMap.draw_item(self, "key", Vector2(cell), {"color": keys[cell]})
+		for cell: Vector2i in data["torches"]:
+			PauseMap.draw_item(self, "torch", Vector2(cell), {})
+		var wall_torches: Dictionary = data["wall_torches"]
+		for cell: Vector2i in wall_torches:
+			PauseMap.draw_item(self, "wall_torch", Vector2(cell), wall_torches[cell])
 		var power_ups: Dictionary = data["power_ups"]
 		for cell: Vector2i in power_ups:
 			PauseMap.draw_item(self, "power_up", Vector2(cell), {})

@@ -9,7 +9,8 @@ extends RefCounted
 ## tools/make_sfx.py.
 ##
 ## Sonidos: roll (vuelco), bounce (rebote), reject (giro descartado), key,
-## door, crack (golpe a un muro destructible), break (muro roto), button,
+## door, torch_pick, torch_light y torch_out (antorcha cogida, encendida en un
+## muro y gastada), crack (golpe a un muro destructible), break (muro roto), button,
 ## bars, powerup, reverse (media vuelta), explode (muerte del cubo), goal,
 ## alert (un perseguidor ha visto al cubo), fall (caída al vacío), dash,
 ## stomp (pisotón), splat (perseguidor reventado), shatter (enemigo

@@ -134,7 +134,7 @@ class Context:
         self.start = self.find("A")
         self.goal = self.find("B")
         rows = with_chests(self.rows(), level["chests"])
-        result = solve(rows, level["heading"], buttons=level["buttons"])
+        result = solve(rows, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"])
         self.path = [c for c, _ in result[2]] + [self.goal] if result else []
         self.path_set = set(self.path)
         self.from_start = self.bfs([self.start], self.any_floor)
@@ -418,10 +418,10 @@ def place_mortars(ctx, rng, count):
 def solved(ctx):
     """(giros, giros con el cubito dorado) del mapa tal como está ahora."""
     rows = with_chests(ctx.rows(), ctx.level["chests"])
-    a = solve(rows, ctx.level["heading"], buttons=ctx.level["buttons"])
+    a = solve(rows, ctx.level["heading"], buttons=ctx.level["buttons"], torch_links=ctx.level["torch_links"])
     if a is None:
         return None
-    b = solve(rows, ctx.level["heading"], buttons=ctx.level["buttons"], collectible=ctx.level["collectible"]) \
+    b = solve(rows, ctx.level["heading"], buttons=ctx.level["buttons"], torch_links=ctx.level["torch_links"], collectible=ctx.level["collectible"]) \
         if ctx.level["collectible"] else (0,)
     return (a[0], b[0] if b else None)
 

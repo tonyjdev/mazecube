@@ -70,6 +70,13 @@ extends Node3D
 ##   receptor. Al encender todos los receptores se abren los grupos de barrotes
 ##   del campo "light_opens". Ver LightBeam, LightMirror y LightReceiver;
 ##   las salas se comprueban con tools/mirror_solver.py.
+##   Antorchas: 'a' = una que se coge (vuelve a salir TORCH_RESPAWN segundos
+##   después), 'W' = apagada en la cara de un muro y 'Q' = encendida. Al chocar de
+##   frente con una apagada llevando otra, se enciende para siempre y la del cubo
+##   se gasta un poco: da para TorchVisual.USES. El campo "torch_links"
+##   ({Vector2i(5, 0): "c"}) dice qué grupos de barrotes abre cada una: un grupo
+##   se abre cuando están encendidas todas las suyas. Ver WallTorch.
+## Oscuridad: campo "dark" (ver Darkness).
 ## Coleccionable: el campo "collectible" del nivel es la casilla del cubito
 ##   dorado (GoldenCube; lo colocan tools/place_collectibles.py). El cubo lo
 ##   coge al llegar a su casilla (take_collectible) y no vuelve a salir hasta
@@ -162,6 +169,13 @@ const MIRROR_CHAR := "N"
 const LIGHT_CHAR := "E"
 const RECEIVER_CHAR := "X"
 const LIGHT_MIRROR_CHARS := "SZ"
+## Antorchas: la que se coge y las de los muros, apagada y encendida.
+const TORCH_CHAR := "a"
+const UNLIT_CHAR := "W"
+const LIT_CHAR := "Q"
+const TORCH_WALLS := UNLIT_CHAR + LIT_CHAR
+const TORCH_RESPAWN := 5.0
+const TORCH_FLOAT_HEIGHT := 0.55
 const COLUMN_RADIUS := 0.4
 const COLUMN_HEIGHT := 0.9
 const COLUMN_COLOR := Color(0.80, 0.77, 0.70)
@@ -347,6 +361,16 @@ var _mirrors := {}
 var light_opens := ""
 var _light_mirrors := {}
 var _receivers := {}
+## Antorchas que se cogen (casilla -> { "node": TorchVisual, "left": segundos que
+## faltan para que vuelva }) y de los muros (casilla -> WallTorch). `torch_links`:
+## barrotes que abre cada una. `torch_version` cambia al cogerlas o encenderlas.
+var torch_links := {}
+var torch_version := 0
+var _torch_items := {}
+var _wall_torches := {}
+## Campo "dark" y lo que lo pinta (null si el nivel no tiene oscuridad).
+var dark_settings := {}
+var darkness: Darkness
 ## Columnas en pie (casilla -> MeshInstance3D) y casillas de las rotas.
 var _columns := {}
 var _broken_columns: Array[Vector2i] = []
@@ -498,6 +522,8 @@ func configure(data: Dictionary) -> void:
 	interior_settings = data.get("interior", {})
 	_shades.clear()
 	light_opens = data.get("light_opens", "")
+	torch_links = data.get("torch_links", {})
+	dark_settings = data.get("dark", {})
 	collectible_cell = data.get("collectible", NO_CELL)
 	var shop: Variant = data.get("shop", false)
 	has_shop = shop is Vector2i or shop == true
@@ -529,6 +555,10 @@ func build() -> void:
 	_mirrors.clear()
 	_light_mirrors.clear()
 	_receivers.clear()
+	_torch_items.clear()
+	_wall_torches.clear()
+	torch_version += 1
+	darkness = null
 	boss = null
 	interior = null
 	_collapsed.clear()
@@ -593,7 +623,7 @@ func build() -> void:
 				_add_cannon(cell)
 				continue
 			if symbol == "#" or BUTTON_CHARS.contains(symbol) or symbol == MORTAR_CHAR \
-					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR:
+					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or TORCH_WALLS.contains(symbol):
 				wall_cells.append(cell)
 				_group(wall_groups, _block_at(cell, "wall"), cell)
 				if symbol == MORTAR_CHAR:
@@ -602,6 +632,8 @@ func build() -> void:
 					add_child(LightBeam.create(self, cell, _free_side(cell)))
 				elif symbol == RECEIVER_CHAR:
 					_add_light_receiver(cell)
+				elif TORCH_WALLS.contains(symbol):
+					_add_wall_torch(cell, symbol == LIT_CHAR)
 				elif symbol != "#":
 					_add_button(cell, symbol)
 				continue
@@ -638,6 +670,8 @@ func build() -> void:
 				_group(floor_groups, "%s|%d" % [_block_at(cell, "floor"), (x + z) % 2], cell)
 			if KEY_CHARS.contains(symbol):
 				_add_key(cell, symbol)
+			elif symbol == TORCH_CHAR:
+				_add_torch(cell)
 			elif KEY_CHARS.to_upper().contains(symbol):
 				_add_door(cell, symbol.to_lower())
 			elif PowerUpCatalog.has_symbol(symbol):
@@ -677,6 +711,9 @@ func build() -> void:
 	add_child(_terrain)
 	_terrain_builder.build(_terrain)
 	_terrain_builder = null
+	if not dark_settings.is_empty():
+		darkness = Darkness.new(self, dark_settings)
+		add_child(darkness)
 	_add_bridges(bridge_cells)
 	_add_teleports(teleport_cells)
 	if _walkable.has(collectible_cell):
@@ -830,9 +867,12 @@ func _process(delta: float) -> void:
 			_pending_effects.pop_front().call()
 		_update_coins(delta)
 		_update_holes(delta)
+		_update_torches(delta)
 	_check_enemy_hits()
 	_check_spike_hits()
 	for item in _keys.values():
+		item["node"].rotate_y(KEY_SPIN_SPEED * delta)
+	for item in _torch_items.values():
 		item["node"].rotate_y(KEY_SPIN_SPEED * delta)
 	for item in _power_ups.values():
 		var power_up: PowerUp = item["power_up"]
@@ -1425,7 +1465,8 @@ func _free_side(cell: Vector2i) -> Vector2i:
 		if n.y >= 0 and n.y < layout.size() and n.x >= 0 and n.x < layout[n.y].length() \
 				and not "#~".contains(layout[n.y][n.x]) and not BUTTON_CHARS.contains(layout[n.y][n.x]) \
 				and layout[n.y][n.x] != LASER_CHAR and layout[n.y][n.x] != MORTAR_CHAR \
-				and layout[n.y][n.x] != LIGHT_CHAR and layout[n.y][n.x] != RECEIVER_CHAR:
+				and layout[n.y][n.x] != LIGHT_CHAR and layout[n.y][n.x] != RECEIVER_CHAR \
+				and not TORCH_WALLS.contains(layout[n.y][n.x]):
 			return dir
 	return Vector2i.ZERO
 
@@ -2380,6 +2421,101 @@ func take_key(cell: Vector2i) -> String:
 	return color
 
 
+func _add_torch(cell: Vector2i) -> void:
+	var torch := TorchVisual.new()
+	torch.scale = Vector3.ONE * KEY_SCALE
+	torch.position = Vector3(cell.x * CELL_SIZE, TORCH_FLOAT_HEIGHT, cell.y * CELL_SIZE)
+	add_child(torch)
+	_torch_items[cell] = {"node": torch, "left": 0.0}
+
+
+func _add_wall_torch(cell: Vector2i, lit: bool) -> void:
+	var facing := _free_side(cell)
+	var torch := WallTorch.new(lit)
+	torch.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
+	torch.rotation.y = atan2(facing.x, facing.y)
+	add_child(torch)
+	_wall_torches[cell] = torch
+
+
+## Hay una antorcha para coger en la casilla.
+func has_torch(cell: Vector2i) -> bool:
+	return _torch_items.has(cell) and _torch_items[cell]["left"] <= 0.0
+
+
+func torch_transform(cell: Vector2i) -> Transform3D:
+	return _torch_items[cell]["node"].global_transform
+
+
+## El cubo la coge: volverá a salir dentro de un rato.
+func take_torch(cell: Vector2i) -> void:
+	_torch_items[cell]["left"] = TORCH_RESPAWN
+	_torch_items[cell]["node"].visible = false
+	torch_version += 1
+
+
+func _update_torches(delta: float) -> void:
+	for cell: Vector2i in _torch_items:
+		var item: Dictionary = _torch_items[cell]
+		if item["left"] <= 0.0:
+			continue
+		item["left"] -= delta
+		if item["left"] > 0.0:
+			continue
+		if cube and cube.roll_target() == cell:
+			# Con el cubo encima, espera.
+			item["left"] = 0.2
+			continue
+		var node: TorchVisual = item["node"]
+		node.visible = true
+		node.scale = Vector3.ONE * 0.01
+		node.create_tween().tween_property(node, "scale", Vector3.ONE * KEY_SCALE, 0.35) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		torch_version += 1
+
+
+## Antorcha de muro apagada en la casilla.
+func has_unlit_torch(cell: Vector2i) -> bool:
+	return _wall_torches.has(cell) and not _wall_torches[cell].lit
+
+
+## El cubo enciende la antorcha de un muro: se queda así para siempre y, si es la
+## última de un grupo de barrotes, se abren. Devuelve si se ha abierto alguno.
+func light_torch(cell: Vector2i) -> bool:
+	_wall_torches[cell].light()
+	torch_version += 1
+	var opened := false
+	for group: String in str(torch_links.get(cell, "")):
+		var left := torch_links.keys().any(func(other: Vector2i) -> bool:
+			return torch_links[other].contains(group) and has_unlit_torch(other))
+		if left:
+			continue
+		for item in _bars.values():
+			if item["group"] == group:
+				item["node"].set_open(true)
+				opened = true
+	if opened:
+		_cells_changed(_bars.keys())
+	return opened
+
+
+## Luces de antorcha fijas: [casilla libre de la que sale, alcance].
+func torch_lights() -> Array:
+	var lights := []
+	for cell: Vector2i in _wall_torches:
+		if _wall_torches[cell].lit:
+			lights.append([cell + _free_side(cell), Darkness.WALL_RADIUS])
+	for cell: Vector2i in _torch_items:
+		if has_torch(cell):
+			lights.append([cell, Darkness.ITEM_RADIUS])
+	return lights
+
+
+## La luz de las antorchas no pasa de esta casilla.
+func blocks_light(cell: Vector2i) -> bool:
+	return _doors.has(cell) or _breakables.has(cell) or not (_walkable.has(cell) or _void.has(cell) or _columns.has(cell))
+
+
 ## Power up que hay en la casilla, o null si no hay.
 func power_up_at(cell: Vector2i) -> PowerUp:
 	return _power_ups[cell]["power_up"] if _power_ups.has(cell) else null
@@ -2522,7 +2658,8 @@ func map_snapshot() -> Dictionary:
 			var cell := Vector2i(x, z)
 			if not is_seen(cell) or not (symbol == "#" or symbol == LASER_CHAR \
 					or symbol == MORTAR_CHAR or _columns.has(cell) or _light_mirrors.has(cell) \
-					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or BUTTON_CHARS.contains(symbol)):
+					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or BUTTON_CHARS.contains(symbol) \
+					or TORCH_WALLS.contains(symbol)):
 				continue
 			var outline := false
 			for dz in range(-1, 2):
@@ -2594,10 +2731,21 @@ func map_snapshot() -> Dictionary:
 		"spikes": _spikes.keys().filter(is_seen),
 		"lasers": lasers,
 		"mortars": mortars,
+		"torches": _torch_items.keys().filter(is_seen),
+		"wall_torches": _seen_wall_torches(),
 		"alpha": _seen_alpha_image(),
 		"shop": shop_cell if shop_cell != NO_CELL and is_seen(shop_cell) else NO_CELL,
 		"shop_facing": shop_front - shop_cell,
 	}
+
+
+## Antorchas de los muros ya vistas: casilla -> { "lit", "dir" }.
+func _seen_wall_torches() -> Dictionary:
+	var found := {}
+	for cell: Vector2i in _wall_torches:
+		if is_seen(cell):
+			found[cell] = {"lit": _wall_torches[cell].lit, "dir": _free_side(cell)}
+	return found
 
 
 ## Casillas de inicio ya vistas: casilla -> activada.
@@ -3008,7 +3156,8 @@ func _add_button(cell: Vector2i, symbol: String) -> void:
 		var n := cell + dir
 		if n.y >= 0 and n.y < layout.size() and n.x >= 0 and n.x < layout[n.y].length() \
 				and not "#~".contains(layout[n.y][n.x]) and not BUTTON_CHARS.contains(layout[n.y][n.x]) \
-				and layout[n.y][n.x] != LASER_CHAR and layout[n.y][n.x] != MORTAR_CHAR:
+				and layout[n.y][n.x] != LASER_CHAR and layout[n.y][n.x] != MORTAR_CHAR \
+				and not TORCH_WALLS.contains(layout[n.y][n.x]):
 			facing = dir
 			break
 	if facing == Vector2i.ZERO:
@@ -3458,6 +3607,7 @@ func _is_wall(cell: Vector2i) -> bool:
 	return symbol == "#" or BREAKABLE_CHARS.contains(symbol) or BUTTON_CHARS.contains(symbol) \
 		or symbol == LASER_CHAR or symbol == MORTAR_CHAR or _columns.has(cell) \
 		or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or _light_mirrors.has(cell) \
+		or TORCH_WALLS.contains(symbol) \
 		or symbol == MIRROR_CHAR or (symbol == GUARDIAN_CHAR and boss != null)
 
 

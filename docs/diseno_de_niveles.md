@@ -58,6 +58,8 @@ apartado 4.
 |---|---|---|
 | `y o r u g` | Llaves: amarilla, naranja, roja, azul, verde | El cubo lleva **una sola llave a la vez** (si ya lleva una, la otra se queda en el mapa) |
 | `Y O R U G` | Puerta del color de su llave | Cerrada es un muro. Se abre al **chocar de frente** llevando su llave (el cubo rebota igualmente) |
+| `a` | Antorcha | Da para encender 3 de muro; se puede llevar junto a una llave. Ver [antorchas.md](antorchas.md) |
+| `W` `Q` | Muro con antorcha apagada / encendida | Una sola casilla libre al lado; a la apagada hay que llegar en línea recta |
 | `1`–`5` | Muro destructible: golpes que aguanta | Cada choque de frente le quita un golpe; al romperse queda libre |
 | `c d e f h` | Barrotes (grupo). Minúscula = empiezan **abiertos**; mayúscula = **cerrados** | Deben cerrar un pasillo (muro o borde a ambos lados) |
 | `p q t v w` | Botón: muro con botón en la cara que da a su casilla libre | **Exactamente una casilla libre al lado**. Al chocar de frente cambia sus grupos de barrotes (hay que decir cuáles, ver 4) |
