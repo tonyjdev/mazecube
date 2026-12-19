@@ -53,6 +53,9 @@ var _final_mode := false
 var _full_scale := false
 ## Con «diag», solo el combate de El Origen, quitando cosas de una en una.
 var _diag := false
+## Con «frozen», la vista congelada (ver _freeze_origin); «shots» la guarda.
+var _frozen := false
+var _shots := false
 ## Modo «bombs»: bombas encendidas y explosiones junto al cubo en cada nivel,
 ## y lo que cuesta cada explosión.
 var _bombs_mode := false
@@ -102,6 +105,11 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._why_mode = true
 		elif word.strip_edges() == "diag":
 			bench._diag = true
+		elif word.strip_edges() == "frozen":
+			bench._diag = true
+			bench._frozen = true
+		elif word.strip_edges() == "shots":
+			bench._shots = true
 		elif word.strip_edges() == "full":
 			bench._full_scale = true
 		elif word.strip_edges() == "leak":
@@ -318,6 +326,9 @@ func _bench_final() -> void:
 	while origin.towers.size() > 1:
 		_break_tower(origin)
 	await _until(func() -> bool: return origin._alive_minions().size() >= 6, 45.0)
+	if _frozen:
+		await _freeze_origin(game, origin)
+		return
 	if _diag:
 		await _diagnose_origin(game, origin)
 		return
@@ -390,9 +401,90 @@ func _diagnose_origin(game: Node, origin: OriginBoss) -> void:
 		setup[1].call(true)
 
 
+## La misma vista congelada, con el jefe delante y el 3D al 100 % para que la
+## GPU no llegue a 60 fps: milisegundos por fotograma quitando cosas de una en
+## una, en FROZEN_TURNS vueltas alternas (si no coinciden, es ruido).
+func _freeze_origin(game: Node, origin: OriginBoss) -> void:
+	var level: Level = game.level
+	_put(game, Vector2i(18, 10), Vector2i.RIGHT)
+	await _until(func() -> bool: return origin._spot.distance_to(Vector2(game.cube.cell)) < 4.0, 20.0)
+	# En pausa: el cubo y el nivel tienen su propio modo y no bastaría con parar
+	# el nodo del juego. La cámara sigue aunque haya pausa.
+	get_tree().paused = true
+	game.camera.process_mode = Node.PROCESS_MODE_DISABLED
+	var root := get_tree().root
+	var first: Image
+	_log("  jefe en %s, opacidad %.2f" % [origin._spot, origin._alpha])
+	root.scaling_3d_scale = 1.0
+	var sun: DirectionalLight3D = game.get_node("Sun")
+	var env: Environment = game.get_node("WorldEnvironment").environment
+	var refl := env.reflected_light_source
+	var tonemap := env.tonemap_mode
+	var quality: int = ProjectSettings.get_setting(
+		"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile")
+	var reflections := func(on: bool) -> void:
+		env.reflected_light_source = refl if on else Environment.REFLECTION_SOURCE_SKY
+	# El jefe, transparente como cuando tapa al cubo.
+	for part in origin._stages:
+		part.visible = true
+		part.position.y = 0.0
+	origin._alpha = OriginBoss.SEE_THROUGH
+	origin._apply_alpha()
+	var lit := func(on: bool) -> void:
+		for mat: StandardMaterial3D in [origin._hull_mat, origin._light_mat]:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	var filter := func(value: int) -> void: RenderingServer.directional_soft_shadow_filter_set_quality(value)
+	var setups := [
+		["REFERENCIA", func(_on: bool) -> void: pass],
+		["con reflejos del cielo", reflections],
+		["jefe transparente iluminado", lit],
+		["las dos cosas", func(on: bool) -> void:
+			reflections.call(on)
+			lit.call(on)],
+		["sombras, filtro 1", func(on: bool) -> void: filter.call(quality if on else 1)],
+		["sin sombras", func(on: bool) -> void: sun.shadow_enabled = on],
+		["sin jefe", func(on: bool) -> void: origin.visible = on],
+		["sin tonemap", func(on: bool) -> void: env.tonemap_mode = tonemap if on else Environment.TONE_MAPPER_LINEAR],
+		["sin terreno", func(on: bool) -> void: level._terrain.visible = on],
+	]
+	var results := {}
+	for turn in FROZEN_TURNS:
+		for setup: Array in setups:
+			setup[1].call(false)
+			# Que se preparen los materiales y se vacíe la cola de la pantalla.
+			await _wait(1.0 if turn == 0 else 0.4)
+			if turn == 0 and _shots:
+				root.get_texture().get_image().save_png("user://frozen_%02d.png" % setups.find(setup))
+			if setup[0] == "REFERENCIA":
+				var image := root.get_texture().get_image()
+				if first == null:
+					first = image
+				else:
+					_log("  vuelta %d, diferencia con la primera vista: %s" % [turn + 1,
+						first.compute_image_metrics(image, false)])
+			var start := Time.get_ticks_usec()
+			var frames := 0
+			while Time.get_ticks_usec() - start < 2500000:
+				await get_tree().process_frame
+				frames += 1
+			results.get_or_add(setup[0], []).append((Time.get_ticks_usec() - start) / 1000.0 / frames)
+			setup[1].call(true)
+	var base := 0.0
+	for setup: Array in setups:
+		var mean := 0.0
+		var text := ""
+		for ms: float in results[setup[0]]:
+			mean += ms / FROZEN_TURNS
+			text += " %5.1f" % ms
+		if setup[0] == "REFERENCIA":
+			base = mean
+		_log("  %-30s %5.1f ms (%+5.1f) |%s" % [setup[0], mean, mean - base, text])
+
+
 # --- Bombas ------------------------------------------------------------------
 
 const BOMB_EVERY := 1.5
+const FROZEN_TURNS := 4
 
 func _bench_bombs(number: int, game: Node) -> void:
 	if _full_scale:

@@ -7054,6 +7054,7 @@ const LIST: Array[Dictionary] = [
 			"towers": [Vector2i(4, 7), Vector2i(32, 7), Vector2i(12, 20), Vector2i(24, 20)]},
 		"theme": {"floor": "corrupted", "wall": "obsidian"},
 		"background": Color(0.07, 0.04, 0.12),
+		"sky_reflections": false,
 		"inside": ORIGIN_INSIDE,
 	},
 ]

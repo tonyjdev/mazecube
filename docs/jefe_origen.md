@@ -59,6 +59,13 @@ Sin tienda: el usuario prefiere que quien la necesite vuelva a niveles anteriore
 
 Cada uno es **una malla de menos de 150 triángulos**, compartida, sin texturas ni luces reales (`BlockMesh`).
 
+### Rendimiento en el móvil (2026-12-19)
+
+De 50 a 57-58 fps en el combate (Redmi Note 11S, 3D al 75 %). Dos causas, medidas con la vista congelada (`final frozen` en el
+banco de pruebas), de 25,1 a 19,3 ms por fotograma con el 3D al 100 %:
+- El jefe **transparente**: ahora se pinta sin iluminar mientras tapa al cubo (2,8 ms).
+- Los **reflejos del cielo** en los bloques: el nivel lleva `"sky_reflections": false` y una luz ambiente algo más fuerte (2,5 ms).
+
 ## Interior
 
 Pedido por el usuario (2026-12-18). En la arena del exterior, la entrada hace de meta.

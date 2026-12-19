@@ -421,7 +421,6 @@ func _release(kind: String) -> void:
 func _build_visual() -> Node3D:
 	var root := Node3D.new()
 	_hull_mat = _make_material(Color(0.10, 0.08, 0.16))
-	_hull_mat.metallic = 0.5
 	_hull_mat.roughness = 0.35
 	_light_mat = HydraHead._glow(SLEEP_COLOR)
 	_body = Node3D.new()
@@ -534,7 +533,9 @@ func _animate(delta: float) -> void:
 		tower.link(_body.position + position + Vector3.UP * 0.6)
 
 
-## Se vuelve transparente si tapa al cubo. La cámara está inclinada: lo que
+## Se vuelve transparente si tapa al cubo. Entonces se pinta sin iluminar: son
+## muchas capas unas sobre otras e iluminarlas costaba 3 ms por fotograma en el
+## móvil (con el 3D al 100 %). La cámara está inclinada: lo que
 ## está a `h` de altura tapa el suelo de más arriba en la pantalla.
 func _fade(delta: float) -> void:
 	var goal := 1.0
@@ -549,10 +550,16 @@ func _fade(delta: float) -> void:
 		if absf(offset.x) < reach and offset.y < -_height * 0.47 + reach and offset.y > -(_height + 2.5) * 0.6 - reach:
 			goal = SEE_THROUGH
 	_alpha = move_toward(_alpha, goal, delta * 4.0)
-	var mode := BaseMaterial3D.TRANSPARENCY_ALPHA if _alpha < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	_apply_alpha()
+
+
+func _apply_alpha() -> void:
+	var clear := _alpha < 1.0
+	var mode := BaseMaterial3D.TRANSPARENCY_ALPHA if clear else BaseMaterial3D.TRANSPARENCY_DISABLED
 	for mat: StandardMaterial3D in [_hull_mat, _light_mat]:
 		if mat.transparency != mode:
 			mat.transparency = mode
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if clear else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		mat.albedo_color.a = _alpha
 	if _spire:
 		_spire.set_alpha(_alpha)

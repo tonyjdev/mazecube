@@ -110,6 +110,9 @@ extends Node3D
 ## teclado), pero el tablero y el cubo se detienen en la pausa; la cámara
 ## solo se mueve en ella para explorar el mapa.
 
+## Luz ambiente de los niveles sin reflejos del cielo (ver _set_background).
+const DULL_AMBIENT_COLOR := Color(0.80, 0.93, 1.0)
+const DULL_AMBIENT_ENERGY := 0.32
 const HINT_IDLE_ALPHA := 0.45
 ## Pausa entre llegar a la meta y mostrar el menú de nivel completado.
 const COMPLETE_MENU_DELAY := 0.5
@@ -159,6 +162,8 @@ var current_level := 0
 var _in_boss_arena := false
 ## En la segunda parte del nivel (ver _enter_inside).
 var _inside := false
+## Luz ambiente de la escena: [color, intensidad] (ver _set_background).
+var _scene_ambient := []
 var _scene_background: Variant = null
 ## Luz normal del sol (-1 = sin apuntar todavía).
 var _sun_energy := -1.0
@@ -946,12 +951,21 @@ func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 
 
 ## Color de lo que se ve fuera del tablero: el de "background" del nivel o, si
-## no lo trae, el de la escena.
+## no lo trae, el de la escena. Con "sky_reflections": false, el cielo no se
+## refleja en los bloques (en el móvil cuesta un 10 % del fotograma) y lo suple
+## una luz ambiente algo más fuerte y azulada.
 func _set_background(data: Dictionary) -> void:
 	var environment: Environment = $WorldEnvironment.environment
 	if not _scene_background is Color:
 		_scene_background = environment.background_color
 	environment.background_color = data.get("background", _scene_background)
+	if not _scene_ambient:
+		_scene_ambient = [environment.ambient_light_color, environment.ambient_light_energy]
+	var reflections: bool = data.get("sky_reflections", true) or not GameState.is_compatibility()
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if reflections \
+		else Environment.REFLECTION_SOURCE_DISABLED
+	environment.ambient_light_color = _scene_ambient[0] if reflections else DULL_AMBIENT_COLOR
+	environment.ambient_light_energy = _scene_ambient[1] if reflections else DULL_AMBIENT_ENERGY
 
 
 ## El sol se apaga poco a poco (ver OriginInterior) o vuelve al momento.
