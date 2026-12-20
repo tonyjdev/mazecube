@@ -1,7 +1,7 @@
 # Antorchas y oscuridad
 
 > **Estado** (2026-12-20): aprobadas; **solo iluminan**, no abren nada (decisión del usuario). Son la mecánica de la zona de mazmorras, que irá
-> entre la III y la IV (tras el nivel 75). Su primer nivel está en la sala `antorchas` (**F2**), pendiente de que el usuario lo pruebe.
+> entre la III y la IV (tras el nivel 75). Su primer nivel, aprobado, es la arena `mazmorra1` (**F2**); ver `docs/zona_mazmorras.md`.
 
 ## Reglas (aprobadas por el usuario)
 

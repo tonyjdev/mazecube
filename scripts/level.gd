@@ -520,7 +520,7 @@ func configure(data: Dictionary) -> void:
 	spawner_settings = data.get("spawners", {})
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
-	scenery_zone = 0
+	scenery_zone = data.get("scenery", 0)
 	decor_settings = data.get("decor", [])
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})

@@ -31,6 +31,9 @@ const KINDS := {
 		"colors": [Color(0.62, 0.58, 0.58), Color(0.42, 0.39, 0.40)]},
 	"energy": {"count": 22, "box": Vector3(32, 3.6, 22), "y": 1.6, "fall": -0.4, "piece": Vector3.ONE * 0.085,
 		"sway": 0.25, "colors": [Color(0.36, 0.86, 1.0), Color(0.78, 0.97, 1.0)]},
+	# En las mazmorras, la oscuridad se pinta encima: solo se ven cerca de las antorchas.
+	"dust": {"count": 34, "box": Vector3(30, 3.0, 20), "y": 1.5, "fall": -0.07, "piece": Vector3.ONE * 0.055,
+		"sway": 0.6, "colors": [Color(0.80, 0.70, 0.52), Color(0.60, 0.55, 0.50)]},
 	# Las nubes van por debajo de las islas, en tonos cercanos al del fondo para que no
 	# parezcan suelo (el juego aclara los colores, menos el del fondo).
 	"clouds": {"count": 11, "box": Vector3(62, 3.0, 40), "y": -6.5, "fall": 0.0, "wind": Vector2(0.35, 0.0),
@@ -40,6 +43,7 @@ const KINDS := {
 	"smoke": {"like": "clouds", "colors": [Color(0.215, 0.14, 0.105), Color(0.245, 0.155, 0.11)]},
 	# Bandadas: "y" es la altura a la que vuelan.
 	"birds": {"count": 4, "y": 3.0, "colors": [Color(0.95, 0.96, 0.98), Color(0.95, 0.96, 0.98)]},
+	"bats": {"count": 5, "y": 2.3, "flap": 15.0, "colors": [Color(0.22, 0.17, 0.24), Color(0.22, 0.17, 0.24)]},
 	"birds_below": {"count": 4, "y": -2.6, "colors": [Color(0.80, 0.78, 0.74), Color(0.80, 0.78, 0.74)]},
 }
 
@@ -119,6 +123,7 @@ render_mode unshaded, shadows_disabled, cull_disabled;
 uniform vec3 center;
 uniform vec3 color_a : source_color;
 uniform float phase;
+uniform float flap;
 const vec2 GO = vec2(0.9285, -0.3714);
 const float LAP = 74.0;
 const float WIDE = 18.0;
@@ -128,7 +133,7 @@ void vertex() {
 	float row = ceil(id * 0.5);
 	float side = mod(id, 2.0) * 2.0 - 1.0;
 	tone = color_a * (abs(VERTEX.x) > 0.36 ? 0.1 : 1.0);
-	VERTEX.y += abs(VERTEX.x) * 0.75 * sin(TIME * 7.0 + id * 1.7);
+	VERTEX.y += abs(VERTEX.x) * 0.75 * sin(TIME * flap + id * 1.7);
 	vec2 across = vec2(-GO.y, GO.x);
 	float along_c = dot(center.xz, GO);
 	float across_c = dot(center.xz, across);
@@ -159,6 +164,7 @@ func _init(settings: Dictionary) -> void:
 	_material.set_shader_parameter("color_a", kind["colors"][0])
 	if birds:
 		_material.set_shader_parameter("phase", settings.get("phase", 20.0))
+		_material.set_shader_parameter("flap", kind.get("flap", 7.0))
 	else:
 		var wind: Vector2 = settings.get("wind", kind.get("wind", Vector2.ZERO))
 		_material.set_shader_parameter("color_b", kind["colors"][1])

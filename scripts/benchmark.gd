@@ -24,6 +24,8 @@ const SETTLE_TIME := 6.0
 const SAMPLE_TIME := 5.0
 
 var _levels: Array[int] = []
+## Con «pair», arenas de pruebas por su nombre ("pair mazmorra4").
+var _arenas: Array[String] = []
 ## Modo «frames»: juega cada nivel FRAMES_TIME segundos y apunta los
 ## fotogramas lentos (más de SLOW_FRAME_MS) con los disparos y explosiones.
 var _frames_mode := false
@@ -119,6 +121,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._leak_mode = true
 		elif word.strip_edges().is_valid_int():
 			bench._levels.append(int(word.strip_edges()))
+		elif BossArena.ARENAS.has(word.strip_edges()):
+			bench._arenas.append(word.strip_edges())
 	tree.root.add_child.call_deferred(bench)
 	return true
 
@@ -133,6 +137,14 @@ func _ready() -> void:
 		await _bench_final()
 	for level in _levels:
 		await _bench_level(level)
+	if not _arenas.is_empty():
+		await _open_level(1)
+	for arena in _arenas:
+		var game := get_tree().current_scene
+		game._load_boss_arena(arena)
+		await _wait(SETTLE_TIME)
+		_log("arena %s" % arena)
+		await _bench_pair(0, game)
 	var file := FileAccess.open(RESULT, FileAccess.WRITE)
 	if file:
 		file.store_string("\n".join(_lines) + "\n")

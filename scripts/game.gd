@@ -1085,6 +1085,8 @@ func _update_level_label(boss_lives := -1) -> void:
 
 func _next_level() -> void:
 	if _in_boss_arena:
+		if _boss_arena.has("next"):
+			_load_boss_arena(_boss_arena["next"])
 		return
 	if not _can_continue():
 		return
@@ -1123,10 +1125,10 @@ func _on_reached_goal() -> void:
 func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained: int) -> void:
 	var last := current_level >= Levels.count() - 1
 	complete_title.text = "COMPLETE_ALL" if last else "COMPLETE_TITLE"
-	next_button.visible = not last and not _in_boss_arena
+	next_button.visible = _boss_arena.has("next") if _in_boss_arena else not last
 	_reward_label.visible = not _in_boss_arena
 	_reward_gained_label.visible = not _in_boss_arena
-	next_button.disabled = not _can_continue()
+	next_button.disabled = not _in_boss_arena and not _can_continue()
 	%NoStarsLabel.visible = stars.count(true) == 0 and not _can_continue() and not _in_boss_arena
 	%RecordLabel.visible = false
 	var texts := [tr("STAR_NO_DEATH"), tr("STAR_TURNS") % [_run_turns, _star_turns], tr("STAR_GOLD")]

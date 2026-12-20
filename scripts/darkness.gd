@@ -11,7 +11,8 @@ extends MeshInstance3D
 ## mismo con una antorcha que con veinte.
 ##
 ## "dark": {"ambient": luz que queda sin ninguna antorcha (0-1), "areas": [Rect2i,
-## ...]}. Sin "areas", todo el nivel está a oscuras.
+## ...], "outside": luz fuera de ellas (1, de día; menos, penumbra)}. Sin "areas",
+## todo el nivel está a oscuras.
 
 const AMBIENT := 0.05
 ## Se pinta encima de todo menos de las llamas.
@@ -119,7 +120,7 @@ func _init(target: Level, settings: Dictionary) -> void:
 			for x in _width:
 				var cell := Vector2i(x - 1, z - 1)
 				if not areas.any(func(area: Rect2i) -> bool: return area.has_point(cell)):
-					_bytes[(z * _width + x) * 3 + 2] = 255
+					_bytes[(z * _width + x) * 3 + 2] = int(255 * clampf(settings.get("outside", 1.0), 0.0, 1.0))
 	_image = Image.create_from_data(_width, _height, false, Image.FORMAT_RGB8, _bytes)
 	_texture = ImageTexture.create_from_image(_image)
 	_material.set_shader_parameter("light", _texture)

@@ -15,7 +15,7 @@ const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
 	KEY_F8: "gusano", KEY_F7: "plantas", KEY_F6: "hidra", KEY_F5: "origen",
-	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "antorchas"}
+	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "mazmorra1"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -197,36 +197,12 @@ const ARENAS := {
 		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
 		"whole_board": false,
 	},
-	# Primer nivel con antorchas (ver Darkness y WallTorch). Enseña los hacheros sin
-	# decir nada: el cubo rebota entre el bloque que tapa la llave y el hachero de
-	# enfrente, y lo enciende solo mientras lo rompe.
-	"antorchas": {
-		"star_turns": 18,
-		"start_heading": Vector2i(1, 0),
-		"layout": [
-			"#########W#############",
-			"#A..a.........#########",
-			"#########.###.#########",
-			"#########.###Y#########",
-			"#########3#W#.#######W#",
-			"#B......#.#...#...a...#",
-			"#.#####.#.#.###.###.#.#",
-			"#.....#.#y#.#.....#...#",
-			"###.###.###.###.#.#.#.#",
-			"#...#.....#.....#.#.#.#",
-			"#.###.###.#######.#.#.#",
-			"#...#.......#.....#...#",
-			"#.#.#######.#.#######.#",
-			"#.........#...........#",
-			"###########W#########W#",
-		],
-		"dark": {"ambient": 0.05},
-		"collectible": Vector2i(13, 7),
-		"theme": {"floor": "stone", "wall": "mossy_stone"},
-		"background": Color(0.02, 0.02, 0.04),
-		"sky_reflections": false,
-		"whole_board": false,
-	},
+	# La zona de mazmorras, nivel a nivel ("next": el siguiente al completarlo).
+	"mazmorra1": DungeonLevels.LIST[0],
+	"mazmorra2": DungeonLevels.LIST[1],
+	"mazmorra3": DungeonLevels.LIST[2],
+	"mazmorra4": DungeonLevels.LIST[3],
+	"mazmorra5": DungeonLevels.LIST[4],
 	# Sala de los espejos y los rayos fijos (ver LightBeam). Al cambiarla,
 	# pasar python3 tools/mirror_solver.py.
 	"espejos": {

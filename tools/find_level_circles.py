@@ -54,6 +54,8 @@ RIM = 7
 # Un cartel empieza a contar ZONE_MARGIN píxeles por encima de su borde
 # superior (los círculos de su zona quedan algo por debajo de él).
 ZONE_MARGIN = 30
+# Niveles por zona del mapa de 200: si salen justo estos por cartel, la zona va por el número de nivel.
+PER_ZONE = 25
 # Ancho mínimo del tramo uniforme de un cartel y columna en la que se mide
 # (fracciones del ancho de la imagen).
 BANNER_MIN_WIDTH = 0.14
@@ -356,11 +358,12 @@ def main():
         print("No se encuentra la casilla de inicio (cubo azul) cerca del primer círculo")
         return 1
     banners = find_banners(img)
+    even = len(ordered) == PER_ZONE * len(banners)
     data = {
         "image": IMAGE.name,
         "size": list(img.size),
         "circles": [{"x": round(c["x"], 1), "y": round(c["y"], 1), "w": c["w"], "h": c["h"],
-                     "zone": zone_of(c, banners)} for c in ordered],
+                     "zone": i // PER_ZONE if even else zone_of(c, banners)} for i, c in enumerate(ordered)],
         "zones": [{"x": b["x"], "y": b["y"], "w": b["w"], "h": b["h"]} for b in banners],
         "start": start,
     }

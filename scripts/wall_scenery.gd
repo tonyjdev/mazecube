@@ -4,6 +4,7 @@ extends RefCounted
 ## zona I; ruinas con vegetación y, en la nieve, pinos y ríos helados en la II;
 ## dunas, cactus y cristales en la III; chimeneas, tuberías, árboles muertos, basalto y
 ## ríos de lava en la IV; pilares de energía y generadores en la V.
+## Columnas, estatuas, sarcófagos y barriles en las mazmorras.
 ## Solo cambia cómo se ven: en el mapa siguen siendo '#' y nada de lo que
 ## decide por dónde se pasa los mira.
 ##
@@ -19,6 +20,8 @@ extends RefCounted
 enum {TREE, BUSH, ROCK, RIVER, RUIN, DUNE}
 
 ## Altura del montículo que hace de base (la del río es la del agua).
+## Valor de Level.scenery_zone de las mazmorras.
+const DUNGEON := 6
 const BASE_HEIGHT := {TREE: 0.26, BUSH: 0.26, ROCK: 0.14, RIVER: -0.1, RUIN: 0.24, DUNE: 0.0}
 ## Suelos en los que hay figuras y bloque de sus montículos, siempre de hierba y más
 ## oscuro que el suelo, para que se vea que por ahí no se pasa.
@@ -56,6 +59,9 @@ const CACTUS: Array[Color] = [Color(0.20, 0.42, 0.25), Color(0.27, 0.52, 0.30), 
 const CACTUS_FLOWER := Color(0.93, 0.36, 0.50)
 const SANDSTONE: Array[Color] = [Color(0.62, 0.47, 0.32), Color(0.73, 0.57, 0.39), Color(0.82, 0.67, 0.48)]
 const CRYSTAL: Array[Color] = [Color(0.45, 0.30, 0.66), Color(0.60, 0.42, 0.82), Color(0.79, 0.66, 0.95)]
+const PLANK: Array[Color] = [Color(0.36, 0.24, 0.15), Color(0.50, 0.34, 0.21), Color(0.62, 0.44, 0.28)]
+const IRON := Color(0.30, 0.31, 0.36)
+const CARVED: Array[Color] = [Color(0.30, 0.30, 0.35), Color(0.41, 0.41, 0.46), Color(0.52, 0.51, 0.54)]
 const BRICK: Array[Color] = [Color(0.42, 0.24, 0.21), Color(0.55, 0.32, 0.27), Color(0.66, 0.42, 0.34)]
 ## Cobre oxidado: el nuevo se confundía con los cofres.
 const COPPER: Array[Color] = [Color(0.20, 0.37, 0.35), Color(0.31, 0.54, 0.49), Color(0.50, 0.72, 0.64)]
@@ -126,7 +132,8 @@ static func plan(level: Level) -> Dictionary:
 		if result.has(cell):
 			continue
 		if level.scenery_zone > 1:
-			var item := _dark_zones(level, cell, seed_value, base_floor) if level.scenery_zone > 3 \
+			var item := _dungeon(level, cell, seed_value) if level.scenery_zone == DUNGEON \
+				else _dark_zones(level, cell, seed_value, base_floor) if level.scenery_zone > 3 \
 				else _later_zones(level, cell, seed_value, base_floor)
 			if not item.is_empty():
 				result[cell] = item
@@ -197,6 +204,19 @@ static func _later_zones(level: Level, cell: Vector2i, seed_value: int, base_flo
 		id = ("rock%d" if low else "crag%d") % (dice % 2)
 	return {"kind": kind, "mesh": id, "turn": (dice / 16) % 4 * PI * 0.5,
 		"scale": 0.92 + (dice / 64) % 9 * 0.01, "mound": mound}
+
+
+## Mazmorras: columnas y estatuas donde no tapan; si no, sarcófagos, barriles y escombros.
+static func _dungeon(level: Level, cell: Vector2i, seed_value: int) -> Dictionary:
+	# Menos que en otras zonas: en los niveles grandes se notaba en el móvil.
+	var first := _noise(cell, seed_value) > FOREST_SHARE + 0.05
+	if not first and _noise(cell, seed_value + 977) <= ROCK_SHARE + 0.03:
+		return {}
+	var dice := _hash(cell, seed_value + 31)
+	var low := _is_open(level, cell + Vector2i.UP)
+	var id := ("tomb%d" if low else "column%d") if first else ("cask%d" if low else "statue%d")
+	return {"kind": BUSH if low else TREE, "mesh": id % (dice % 2), "turn": 0.0 if id.begins_with("statue") else (dice / 16) % 4 * PI * 0.5,
+		"scale": 0.96 + (dice / 64) % 5 * 0.01, "mound": level.block_theme.get("wall", "mossy_stone")}
 
 
 ## Zona IV: chimeneas y tuberías, y además árboles muertos y espinos en la tierra
@@ -578,6 +598,63 @@ static func _parts(id: String) -> Array:
 					part[0] += Vector3.UP * 0.02
 					part[1] += Vector3(0.10, 0.06, 0.10)
 			return parts
+		"column0":
+			return [[Vector3(0, 0.09, 0), Vector3(0.82, 0.20, 0.82), Vector3.ZERO, CARVED[0]],
+				[Vector3(0, 0.55, 0), Vector3(0.48, 0.76, 0.48), Vector3.ZERO, CARVED[1]],
+				[Vector3(0, 0.55, 0), Vector3(0.45, 0.76, 0.45), Vector3(0, PI * 0.25, 0), CARVED[2]],
+				[Vector3(0, 0.95, 0), Vector3(0.56, 0.10, 0.56), Vector3.ZERO, CARVED[0]],
+				[Vector3(0, 1.05, 0), Vector3(0.66, 0.11, 0.66), Vector3.ZERO, CARVED[1]]]
+		"column1":
+			# Rota, con un trozo caído.
+			return [[Vector3(0, 0.09, 0), Vector3(0.82, 0.20, 0.82), Vector3.ZERO, CARVED[0]],
+				[Vector3(-0.06, 0.40, -0.04), Vector3(0.46, 0.46, 0.46), Vector3.ZERO, CARVED[1]],
+				[Vector3(-0.06, 0.40, -0.04), Vector3(0.43, 0.46, 0.43), Vector3(0, PI * 0.25, 0), CARVED[2]],
+				[Vector3(-0.12, 0.70, -0.08), Vector3(0.30, 0.22, 0.34), Vector3(0.1, 0.2, 0.15), CARVED[1]],
+				[Vector3(0.26, 0.28, 0.26), Vector3(0.32, 0.26, 0.30), Vector3(0.3, 0.5, 0.4), CARVED[2]]]
+		"statue0":
+			# Caballero de piedra con la espada apoyada en el suelo.
+			return [[Vector3(0, 0.10, 0), Vector3(0.76, 0.22, 0.66), Vector3.ZERO, CARVED[0]],
+				[Vector3(0, 0.40, 0), Vector3(0.34, 0.42, 0.26), Vector3.ZERO, CARVED[1]],
+				[Vector3(0, 0.74, 0), Vector3(0.50, 0.32, 0.30), Vector3.ZERO, CARVED[2]],
+				[Vector3(0, 1.02, 0), Vector3(0.26, 0.26, 0.26), Vector3.ZERO, CARVED[1]],
+				[Vector3(0, 1.02, 0.12), Vector3(0.20, 0.05, 0.06), Vector3.ZERO, IRON],
+				[Vector3(0, 0.46, 0.24), Vector3(0.07, 0.56, 0.05), Vector3.ZERO, IRON],
+				[Vector3(0, 0.66, 0.24), Vector3(0.28, 0.06, 0.07), Vector3.ZERO, IRON]]
+		"statue1":
+			# Jaula colgada de un poste.
+			var parts := [[Vector3(0, 0.07, 0), Vector3(0.70, 0.16, 0.70), Vector3.ZERO, PLANK[0]],
+				[Vector3(0, 0.24, 0), Vector3(0.60, 0.07, 0.60), Vector3.ZERO, IRON],
+				[Vector3(0, 0.98, 0), Vector3(0.60, 0.07, 0.60), Vector3.ZERO, IRON],
+				[Vector3(0, 1.08, 0), Vector3(0.24, 0.14, 0.24), Vector3.ZERO, IRON]]
+			for x: float in [-0.25, 0.25]:
+				for z: float in [-0.25, 0.25]:
+					parts.append([Vector3(x, 0.61, z), Vector3(0.05, 0.70, 0.05), Vector3.ZERO, IRON])
+			return parts
+		"tomb0", "tomb1":
+			# Sarcófago, cerrado o con la losa corrida.
+			var open := id == "tomb1"
+			return [[Vector3(0, 0.15, 0), Vector3(0.58, 0.32, 0.92), Vector3.ZERO, CARVED[0]],
+				[Vector3(0, 0.315, 0), Vector3(0.44, 0.02, 0.78), Vector3.ZERO, Color(0.10, 0.10, 0.12)],
+				[Vector3(0.14 if open else 0.0, 0.37, 0.05 if open else 0.0), Vector3(0.64, 0.11, 0.94),
+					Vector3(0, 0.22 if open else 0.0, 0), CARVED[1]],
+				[Vector3(0.14 if open else 0.0, 0.45, 0.05 if open else 0.0), Vector3(0.14, 0.06, 0.62),
+					Vector3(0, 0.22 if open else 0.0, 0), CARVED[2]],
+				[Vector3(0.18 if open else 0.0, 0.45, -0.13 if open else -0.15), Vector3(0.38, 0.06, 0.14),
+					Vector3(0, 0.22 if open else 0.0, 0), CARVED[2]]]
+		"cask0":
+			# Barril tumbado y otro de pie.
+			return [[Vector3(-0.20, 0.27, -0.14), Vector3(0.42, 0.54, 0.42), Vector3.ZERO, PLANK[1]],
+				[Vector3(-0.20, 0.27, -0.14), Vector3(0.40, 0.56, 0.40), Vector3(0, PI * 0.25, 0), PLANK[2]],
+				[Vector3(-0.20, 0.14, -0.14), Vector3(0.47, 0.06, 0.47), Vector3.ZERO, IRON],
+				[Vector3(-0.20, 0.42, -0.14), Vector3(0.47, 0.06, 0.47), Vector3.ZERO, IRON],
+				[Vector3(0.16, 0.18, 0.26), Vector3(0.54, 0.34, 0.34), Vector3(0, 0.3, 0), PLANK[1]],
+				[Vector3(0.16, 0.18, 0.26), Vector3(0.07, 0.39, 0.39), Vector3(0, 0.3, 0), IRON]]
+		"cask1":
+			# Cajas.
+			return [[Vector3(-0.18, 0.23, -0.10), Vector3(0.48, 0.48, 0.48), Vector3(0, 0.15, 0), PLANK[1]],
+				[Vector3(-0.18, 0.48, -0.10), Vector3(0.52, 0.05, 0.12), Vector3(0, 0.15, 0), PLANK[0]],
+				[Vector3(0.26, 0.15, 0.18), Vector3(0.36, 0.32, 0.36), Vector3(0, -0.4, 0), PLANK[2]],
+				[Vector3(-0.16, 0.11, 0.34), Vector3(0.28, 0.22, 0.22), Vector3(0, 0.5, 0), PLANK[0]]]
 		"chimney0":
 			# Chimenea de ladrillo que se estrecha, con brasas en la boca.
 			return [[Vector3(0, 0.16, 0), Vector3(0.80, 0.34, 0.80), Vector3.ZERO, BRICK[0]],
