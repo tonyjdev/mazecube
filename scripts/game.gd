@@ -343,10 +343,8 @@ func _ready() -> void:
 		_update_stats())
 	cube.door_opened.connect(func(_color: String) -> void: Sfx.play("door"))
 	cube.torch_picked.connect(func() -> void: Sfx.play("torch_pick"))
-	cube.torch_lit.connect(func(_cell: Vector2i, opened: bool) -> void:
+	cube.torch_lit.connect(func(_cell: Vector2i) -> void:
 		Sfx.play("torch_light", 0.05)
-		if opened:
-			Sfx.play("bars", 0.05)
 		GameState.vibrate(GameState.VIBRATION_BUTTON))
 	cube.torch_spent.connect(func() -> void: Sfx.play("torch_out"))
 	cube.immunity_started.connect(func(_duration: float) -> void:

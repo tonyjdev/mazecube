@@ -70,14 +70,10 @@ Simula las reglas de scripts/rolling_cube.gd:
   "validate" comprueba que cada cañón tiene alguna casilla libre a su
   alcance (10 casillas en cualquier dirección, porque gira 360°, o lo que
   diga el campo "mortars" del nivel).
-- Antorchas ('a' = una que se coge, 'W' = apagada en un muro, 'Q' = encendida
-  en un muro). El cubo coge la antorcha de su casilla si no lleva ninguna o la
-  que lleva está gastada, y tiene TORCH_USES usos (en el mapa vuelve a salir un
-  rato después: para el resolvedor, siempre está). Al chocar de frente con una
-  apagada llevando otra, la enciende para siempre, gasta un uso y rebota. El
-  campo "torch_links" ({Vector2i(5, 0): "c"}) dice qué barrotes abre cada una:
-  un grupo se abre cuando están encendidas todas las suyas. La oscuridad
-  (campo "dark") no cambia las reglas.
+- Antorchas ('a' = una que se coge, 'W' = hachero apagado en un muro, 'Q' =
+  encendido). Solo iluminan: para el resolvedor, 'a' es suelo y los hacheros,
+  muro. "validate" comprueba que cada hachero se puede encender. La oscuridad
+  (campo "dark") tampoco cambia las reglas.
 - Cofres (campo "chests", los coloca place_extras.py): obstáculos que solo
   se abren con un dash o un pisotón; "validate" los trata como muros (el
   nivel debe poder resolverse sin abrirlos). La tienda ("shop") y las
@@ -138,7 +134,6 @@ COLUMN_CHAR = "I"
 TORCH_CHAR = "a"
 UNLIT_CHAR = "W"
 LIT_CHAR = "Q"
-TORCH_USES = 3
 CHARGER_CHAR = "J"
 # Alcance por defecto de los cañones de bombas (casillas en cualquier
 # dirección: giran 360°).
@@ -200,7 +195,7 @@ def parse_items(layout):
 class Board:
     """Mapa preparado para simular: casillas libres, llaves y puertas."""
 
-    def __init__(self, layout, buttons=None, torch_links=None):
+    def __init__(self, layout, buttons=None):
         self.free, self.start, self.goal = parse(layout)
         self.rows = layout
         buttons = buttons or {}
@@ -243,23 +238,6 @@ class Board:
         self.initial_wear = (BRIDGE_STABILITY,) * len(self.bridge_at)
         # Teletransporte: casilla -> casilla pareja.
         self.teleport_at = find_teleports(layout)
-        # Antorchas: las que se cogen, las apagadas (casilla -> índice) y, por
-        # grupo de barrotes, las que hay que encender para abrirlo.
-        self.torches = {(x, z) for z, row in enumerate(layout) for x, c in enumerate(row) if c == TORCH_CHAR}
-        self.unlit_at = {}
-        for z, row in enumerate(layout):
-            for x, c in enumerate(row):
-                if c == UNLIT_CHAR:
-                    self.unlit_at[(x, z)] = len(self.unlit_at)
-        self.torch_groups = {}
-        for cell, linked in (torch_links or {}).items():
-            for g in linked:
-                if g in group_bit and cell in self.unlit_at:
-                    bit = group_bit[g]
-                    self.torch_groups[bit] = self.torch_groups.get(bit, 0) | 1 << self.unlit_at[cell]
-        self.no_torches = False
-        # (usos de la antorcha que lleva, máscara de las encendidas)
-        self.initial_torch = (0, 0)
 
     def is_void(self, cell):
         """Casilla de vacío ('~' o fuera del mapa)."""
@@ -290,14 +268,13 @@ def step(board, state, turn):
     """Aplica una decisión (0, -1 izquierda, 1 derecha) y avanza una casilla.
 
     state = (casilla, rumbo, llave_llevada o None, puertas_abiertas, llaves_cogidas,
-             golpes_restantes, barrotes_conmutados, desgaste_de_puentes,
-             (usos_de_la_antorcha, antorchas_encendidas))
+             golpes_restantes, barrotes_conmutados, desgaste_de_puentes)
     (puertas_abiertas, llaves_cogidas y barrotes_conmutados son máscaras de
     bits; golpes_restantes es una tupla con los golpes que le quedan a cada
     muro destructible; desgaste_de_puentes, las salidas que le quedan a cada
     casilla de puente colgante). Devuelve None si el cubo cae al vacío.
     """
-    cell, heading, held, opened, taken, hits, flipped, wear, torch = state
+    cell, heading, held, opened, taken, hits, flipped, wear = state
 
     def void(c):
         return board.is_void(c) or board.fallen(c, wear)
@@ -321,18 +298,12 @@ def step(board, state, turn):
             hits = hits[:wall] + (hits[wall] - 1,) + hits[wall + 1:]
         elif button is not None and not board.no_buttons:
             flipped ^= button
-        elif nxt in board.unlit_at and torch[0] > 0 and not torch[1] >> board.unlit_at[nxt] & 1:
-            lit = torch[1] | 1 << board.unlit_at[nxt]
-            torch = (torch[0] - 1, lit)
-            for bit, needed in board.torch_groups.items():
-                if needed & lit == needed:
-                    flipped |= 1 << bit
         heading = (-heading[0], -heading[1])
         nxt = (cell[0] + heading[0], cell[1] + heading[1])
         if void(nxt):
             return None
         if not board.passable(nxt, opened, hits, flipped):
-            return cell, heading, held, opened, taken, hits, flipped, wear, torch
+            return cell, heading, held, opened, taken, hits, flipped, wear
     # Sale de una casilla de puente: pierde una salida y, si llega a 0, cae el
     # puente entero (y el cubo con él si la siguiente casilla es del puente).
     b = board.bridge_at.get(cell)
@@ -348,13 +319,11 @@ def step(board, state, turn):
     if key is not None and held is None and not taken >> key[0] & 1:
         held = key[1]
         taken |= 1 << key[0]
-    if nxt in board.torches and not board.no_torches:
-        torch = (TORCH_USES, torch[1])
-    return nxt, heading, held, opened, taken, hits, flipped, wear, torch
+    return nxt, heading, held, opened, taken, hits, flipped, wear
 
 
 def solve(layout, start_heading, doors_as_walls=False, breakables_as_walls=False,
-          buttons=None, no_buttons=False, collectible=None, torch_links=None, no_torches=False):
+          buttons=None, no_buttons=False, collectible=None):
     """Devuelve (giros_minimos, pasos, decisiones) o None si no tiene solución.
 
     Con collectible=(x, z) solo vale llegar a la meta habiendo pasado antes
@@ -364,12 +333,10 @@ def solve(layout, start_heading, doors_as_walls=False, breakables_as_walls=False
     Con doors_as_walls=True las puertas no se pueden abrir (sirve para
     comprobar que una puerta es imprescindible) y con breakables_as_walls=True
     los muros destructibles no se pueden romper. buttons es el campo "buttons"
-    del nivel y con no_buttons=True los botones no hacen nada. Igual con
-    torch_links y no_torches (no se pueden coger antorchas).
+    del nivel y con no_buttons=True los botones no hacen nada.
     """
-    board = Board(layout, buttons, torch_links)
+    board = Board(layout, buttons)
     board.no_buttons = no_buttons
-    board.no_torches = no_torches
     if board.start is None or board.goal is None:
         raise ValueError("El nivel necesita una casilla A y una casilla B")
     if doors_as_walls:
@@ -378,7 +345,7 @@ def solve(layout, start_heading, doors_as_walls=False, breakables_as_walls=False
         board.unbreakable = True
     # El último elemento del estado indica si ya se ha cogido el coleccionable.
     start = (board.start, start_heading, None, 0, 0, board.initial_hits, 0, board.initial_wear,
-             board.initial_torch, collectible is None)
+             collectible is None)
     best = {start: (0, 0)}
     prev = {}
     queue = deque([(0, 0, start)])
@@ -509,11 +476,6 @@ def read_levels(path=LEVELS_GD):
                 if number:
                     settings["range"] = int(number.group(1))
                 mortars[(int(mx), int(mz))] = settings
-        torch_links = {}
-        block = re.search(r'"torch_links":\s*\{(.*?)\}', extra, re.S)
-        if block:
-            torch_links = {(int(tx), int(tz)): g for tx, tz, g in
-                           re.findall(r'Vector2i\((\d+),\s*(\d+)\):\s*"(\w+)"', block.group(1))}
         # Coleccionable y giros de la estrella (ver place_collectibles.py).
         collectible = None
         found = re.search(r'"collectible":\s*Vector2i\((\d+),\s*(\d+)\)', extra)
@@ -541,7 +503,7 @@ def read_levels(path=LEVELS_GD):
                 rows = [row.replace(group.upper(), group) for row in rows]
         levels.append({"name": name, "boss": found is not None, "turns": int(turns),
                        "heading": (int(hx), int(hz)), "layout": rows, "buttons": buttons,
-                       "patrols": patrols, "mortars": mortars, "torch_links": torch_links, "collectible": collectible,
+                       "patrols": patrols, "mortars": mortars, "collectible": collectible,
                        "star_turns": star, "shop": shop, "chests": cells["chests"],
                        "checkpoints": cells["checkpoints"]})
     declared = len(re.findall(r'^\t\t"name":', source, re.M))
@@ -640,7 +602,7 @@ def find_teleports(rows):
     return pairs
 
 
-def check_torches(rows, torch_links, buttons=None):
+def check_torches(rows):
     """Problemas de las antorchas (lista de textos)."""
     problems = []
     free, _, _ = parse(rows)
@@ -655,14 +617,6 @@ def check_torches(rows, torch_links, buttons=None):
                     problems.append(f"la antorcha apagada de {(x, z)} no se puede encender: hay que llegar a ella en línea recta")
     if UNLIT_CHAR in used and TORCH_CHAR not in used:
         problems.append("hay antorchas apagadas y ninguna que coger")
-    for cell, linked in torch_links.items():
-        if cell[1] >= len(rows) or cell[0] >= len(rows[cell[1]]) or rows[cell[1]][cell[0]] != UNLIT_CHAR:
-            problems.append(f'"torch_links" habla de {cell}, que no es una antorcha apagada')
-        for g in linked:
-            if g in used or g.upper() not in used:
-                problems.append(f"los barrotes {g} de las antorchas deben estar en el mapa y empezar cerrados")
-            if any(g in groups for groups in (buttons or {}).values()):
-                problems.append(f"los barrotes {g} los mueven a la vez un botón y las antorchas")
     return problems
 
 
@@ -847,8 +801,7 @@ def check_collectible(lvl):
     x, z = cell
     if not (0 <= z < len(rows) and 0 <= x < len(rows[z])) or rows[z][x] != ".":
         return [f"el coleccionable {cell} no está en una casilla de suelo"]
-    result = solve(rows, lvl["heading"], buttons=lvl["buttons"], collectible=cell,
-                   torch_links=lvl["torch_links"])
+    result = solve(rows, lvl["heading"], buttons=lvl["buttons"], collectible=cell)
     if result is None:
         return [f"el coleccionable {cell} no se puede coger"]
     if lvl["boss"]:
@@ -909,13 +862,12 @@ def cmd_validate(_args):
         problems += check_teleports(rows)
         problems += check_lasers(rows)
         problems += check_mortars(rows, lvl["mortars"])
-        problems += check_torches(rows, lvl["torch_links"], lvl["buttons"])
+        problems += check_torches(rows)
         problems += check_extras(lvl)
         # Los cofres son obstáculos fijos (hasta que se abren): cuentan como muros.
         rows = with_chests(rows, lvl["chests"])
         lvl = dict(lvl, layout=rows)
-        result = None if problems else solve(rows, lvl["heading"], buttons=lvl["buttons"],
-                                                 torch_links=lvl["torch_links"])
+        result = None if problems else solve(rows, lvl["heading"], buttons=lvl["buttons"])
         if not problems and result is None:
             problems.append("sin solución")
         elif result and result[0] != lvl["turns"]:

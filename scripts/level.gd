@@ -73,9 +73,7 @@ extends Node3D
 ##   Antorchas: 'a' = una que se coge (vuelve a salir TORCH_RESPAWN segundos
 ##   después), 'W' = apagada en la cara de un muro y 'Q' = encendida. Al chocar de
 ##   frente con una apagada llevando otra, se enciende para siempre y la del cubo
-##   se gasta un poco: da para TorchVisual.USES. El campo "torch_links"
-##   ({Vector2i(5, 0): "c"}) dice qué grupos de barrotes abre cada una: un grupo
-##   se abre cuando están encendidas todas las suyas. Ver WallTorch.
+##   se gasta un poco: da para TorchVisual.USES. Solo iluminan. Ver WallTorch.
 ## Oscuridad: campo "dark" (ver Darkness).
 ## Coleccionable: el campo "collectible" del nivel es la casilla del cubito
 ##   dorado (GoldenCube; lo colocan tools/place_collectibles.py). El cubo lo
@@ -362,9 +360,8 @@ var light_opens := ""
 var _light_mirrors := {}
 var _receivers := {}
 ## Antorchas que se cogen (casilla -> { "node": TorchVisual, "left": segundos que
-## faltan para que vuelva }) y de los muros (casilla -> WallTorch). `torch_links`:
-## barrotes que abre cada una. `torch_version` cambia al cogerlas o encenderlas.
-var torch_links := {}
+## faltan para que vuelva }) y de los muros (casilla -> WallTorch). `torch_version`
+## cambia al cogerlas o encenderlas.
 var torch_version := 0
 var _torch_items := {}
 var _wall_torches := {}
@@ -522,7 +519,6 @@ func configure(data: Dictionary) -> void:
 	interior_settings = data.get("interior", {})
 	_shades.clear()
 	light_opens = data.get("light_opens", "")
-	torch_links = data.get("torch_links", {})
 	dark_settings = data.get("dark", {})
 	collectible_cell = data.get("collectible", NO_CELL)
 	var shop: Variant = data.get("shop", false)
@@ -2431,7 +2427,7 @@ func _add_torch(cell: Vector2i) -> void:
 
 func _add_wall_torch(cell: Vector2i, lit: bool) -> void:
 	var facing := _free_side(cell)
-	var torch := WallTorch.new(lit)
+	var torch := WallTorch.new(lit, _block_at(cell, "wall"))
 	torch.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
 	torch.rotation.y = atan2(facing.x, facing.y)
 	add_child(torch)
@@ -2479,24 +2475,10 @@ func has_unlit_torch(cell: Vector2i) -> bool:
 	return _wall_torches.has(cell) and not _wall_torches[cell].lit
 
 
-## El cubo enciende la antorcha de un muro: se queda así para siempre y, si es la
-## última de un grupo de barrotes, se abren. Devuelve si se ha abierto alguno.
-func light_torch(cell: Vector2i) -> bool:
+## El cubo enciende la antorcha de un muro: se queda así para siempre.
+func light_torch(cell: Vector2i) -> void:
 	_wall_torches[cell].light()
 	torch_version += 1
-	var opened := false
-	for group: String in str(torch_links.get(cell, "")):
-		var left := torch_links.keys().any(func(other: Vector2i) -> bool:
-			return torch_links[other].contains(group) and has_unlit_torch(other))
-		if left:
-			continue
-		for item in _bars.values():
-			if item["group"] == group:
-				item["node"].set_open(true)
-				opened = true
-	if opened:
-		_cells_changed(_bars.keys())
-	return opened
 
 
 ## Luces de antorcha fijas: [casilla libre de la que sale, alcance].

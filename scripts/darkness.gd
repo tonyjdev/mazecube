@@ -14,6 +14,8 @@ extends MeshInstance3D
 ## ...]}. Sin "areas", todo el nivel está a oscuras.
 
 const AMBIENT := 0.05
+## Se pinta encima de todo menos de las llamas.
+const PRIORITY := 126
 ## Alcance en casillas, andando, de cada luz. La del cubo depende de los usos que
 ## le quedan a su antorcha; la primera es la de no llevar ninguna.
 const HELD_RADIUS: Array[float] = [2.3, 4.2, 5.4, 6.6]
@@ -50,7 +52,10 @@ void vertex() {
 }
 void fragment() {
 	vec3 at = CAMERA_POSITION_WORLD + ray * ((0.3 - CAMERA_POSITION_WORLD.y) / ray.y);
-	vec3 l = texture(light, (at.xz + 1.5) / grid).rgb;
+	vec2 uv = (at.xz + 1.5) / grid;
+	// Fuera del mapa no llega la luz del borde (los niveles a oscuras por zonas sí se ven).
+	vec3 l = texture(light, uv).rgb;
+	l.rg *= step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
 	vec3 color = vec3(0.55, 0.72, 1.0) * max(ambient, l.g) + vec3(1.06, 0.76, 0.46) * l.r * sway;
 	ALBEDO = min(mix(color, vec3(1.0), l.b), vec3(1.0));
 }
@@ -90,7 +95,7 @@ func _init(target: Level, settings: Dictionary) -> void:
 		_shader.code = SHADER
 	_material = ShaderMaterial.new()
 	_material.shader = _shader
-	_material.render_priority = 127
+	_material.render_priority = PRIORITY
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
 	mesh = quad
@@ -265,4 +270,10 @@ func _spread(origin: Vector2i, radius: float, power: float) -> Dictionary:
 			var n: int = i + step[0] + step[1] * _width
 			if n >= 0 and n < _open.size() and _open[n] == 0:
 				result[n] = maxf(result.get(n, 0.0), value * WALL_SHARE)
+	# Los hacheros son altos: en pantalla, su remate cae sobre la casilla de detrás.
+	for cell: Vector2i in level._wall_torches:
+		var i := _index(cell)
+		var behind := i - _width
+		if result.has(i) and _open[behind] == 0:
+			result[behind] = maxf(result.get(behind, 0.0), result[i])
 	return result

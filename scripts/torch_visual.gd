@@ -11,7 +11,7 @@ const USES := 3
 const SEGMENT := 0.13
 const WOOD := Color(0.42, 0.26, 0.14)
 const WOOD_DARK := Color(0.30, 0.18, 0.10)
-const CHARRED := Color(0.10, 0.08, 0.08)
+const CHARRED := Color(0.20, 0.17, 0.16)
 const FLAME_OUTER := Color(1.0, 0.42, 0.06)
 const FLAME_INNER := Color(1.0, 0.86, 0.35)
 ## Tamaño de la llama con 1, 2 y 3 usos.
@@ -95,8 +95,12 @@ static func _make_flame() -> ArrayMesh:
 	return _flame_mesh
 
 
+## Se pinta después de la oscuridad (ver Darkness): una llama brilla siempre.
 static func _flame_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	mat.render_priority = Darkness.PRIORITY + 1
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = color
 	return mat

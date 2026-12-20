@@ -105,7 +105,7 @@ signal door_opened(color: String)
 ## Ha cogido una antorcha, ha encendido una de un muro (y si con eso se han
 ## abierto barrotes) o se le ha gastado la que llevaba.
 signal torch_picked
-signal torch_lit(cell: Vector2i, opened: bool)
+signal torch_lit(cell: Vector2i)
 signal torch_spent
 signal breakable_hit(cell: Vector2i, hits_left: int)
 signal button_pressed(cell: Vector2i)
@@ -1235,14 +1235,14 @@ func _pick_torch() -> void:
 ## Enciende la antorcha del muro con el que choca: la suya se consume un poco y,
 ## al acabarse, se queda sin ella.
 func _light_torch(ahead: Vector2i) -> void:
-	var opened := level.light_torch(ahead)
+	level.light_torch(ahead)
 	torch_uses -= 1
 	if torch_uses > 0:
 		_torch.set_uses(torch_uses)
 	else:
 		_spawn_torch_smoke(_torch.global_position)
 		_drop_torch()
-	torch_lit.emit(ahead, opened)
+	torch_lit.emit(ahead)
 	if torch_uses == 0:
 		torch_spent.emit()
 

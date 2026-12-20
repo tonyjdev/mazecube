@@ -1,12 +1,12 @@
 # Antorchas y oscuridad
 
-> **Estado** (2026-12-19): probadas y aprobadas en una sala de pruebas (`antorchas`, **F2**). Son la mecánica
-> de la zona de mazmorras, que irá entre la III y la IV (tras el nivel 75).
+> **Estado** (2026-12-20): aprobadas; **solo iluminan**, no abren nada (decisión del usuario). Son la mecánica de la zona de mazmorras, que irá
+> entre la III y la IV (tras el nivel 75). Su primer nivel está en la sala `antorchas` (**F2**), pendiente de que el usuario lo pruebe.
 
 ## Reglas (aprobadas por el usuario)
 
 - El cubo coge una antorcha al pasar por su casilla, y puede llevar a la vez una llave.
-- Al chocar de frente con una antorcha de muro apagada, la enciende y rebota. Se queda encendida, ilumina su zona y puede abrir barrotes.
+- Al chocar de frente con una antorcha de muro apagada, la enciende y rebota. Se queda encendida, ilumina su zona. Nada más.
 - Da para **3 usos**. Con cada uno alumbra menos (alcance: 6,6 → 5,4 → 4,2 casillas) y su palo se acorta. Al tercero se apaga.
 - Las que se cogen vuelven a salir a los 5 s en su sitio: no hay forma de quedarse atascado. Pasar por una con la tuya ya gastada la cambia por otra entera.
 - Al morir se pierde la que se lleva (la llave no). Las de muro siguen encendidas; solo se apagan al reiniciar.
@@ -18,13 +18,22 @@
 | `a` | Antorcha que se coge |
 | `W` | Muro con una antorcha apagada |
 | `Q` | Muro con una antorcha ya encendida |
-| `"torch_links": {Vector2i(5, 0): "c"}` | Barrotes que abre cada una. Un grupo se abre al encender **todas** las suyas |
 | `"dark": {"ambient": 0.05}` | Todo el nivel a oscuras |
 | `"dark": {"areas": [Rect2i(...)]}` | Solo esas partes |
 
 - Las de muro llevan **una sola casilla libre al lado**. Las apagadas, además, con otra libre detrás: el cubo no puede girar hacia un muro, así
   que hay que llegar a ellas en línea recta. Lo comprueba `tools/level_solver.py validate`.
-- Los barrotes de las antorchas empiezan cerrados (mayúscula) y no los mueve también un botón.
+
+## El hachero (`WallTorch`)
+
+El soporte fijo del muro: un pilar del mismo bloque que el muro y más alto que él, con flejes y cuenco de bronce y la antorcha encima. Se ve por
+delante y por detrás.
+
+## Cómo se enseña
+
+El primer nivel empieza con un pasillo con la antorcha. Cerca del final salen dos pasillos perpendiculares: uno con la llave, tapada por un
+bloque destructible de 3 golpes, y otro con la puerta. El hachero está en el muro de enfrente del bloque, con 3 casillas libres en medio: al
+romper el bloque, el cubo rebota contra el hachero y lo enciende sin buscarlo. El nivel no tiene enemigos.
 
 ## Cómo se pinta (`Darkness`)
 

@@ -41,8 +41,8 @@ MIN_TARGETS = 3
 
 def turns(rows, level):
     rows = with_chests(rows, level["chests"])
-    a = solve(rows, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"])
-    b = solve(rows, level["heading"], buttons=level["buttons"], torch_links=level["torch_links"], collectible=level["collectible"])
+    a = solve(rows, level["heading"], buttons=level["buttons"])
+    b = solve(rows, level["heading"], buttons=level["buttons"], collectible=level["collectible"])
     return a and a[0], b and b[0]
 
 
