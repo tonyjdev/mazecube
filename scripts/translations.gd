@@ -356,6 +356,7 @@ const MESSAGES := {
 		"El techo del mundo": "The Roof of the World",
 		"El Embestidor": "The Charger",
 		"El Yeti": "The Yeti",
+		"El Carcelero": "The Jailer",
 		"El Gusano de arena": "The Sandworm",
 		"La Hidra": "The Hydra",
 		"El Origen": "The Origin",

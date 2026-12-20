@@ -2,7 +2,7 @@ class_name Darkness
 extends MeshInstance3D
 ## La oscuridad de un nivel (campo "dark") y las luces que la rompen: la
 ## antorcha que lleva el cubo, las de los muros, las que se pueden coger, la
-## salida, la meta y, apenas, los enemigos, para que siempre se les vea venir.
+## salida y la meta. A los enemigos no se les ve a oscuras; solo a los jefes, apenas.
 ##
 ## No usa luces reales, que en el móvil se suman una a una. La luz se reparte por
 ## casillas (los muros la paran y dobla las esquinas) en una textura muy pequeña,
@@ -14,20 +14,20 @@ extends MeshInstance3D
 ## ...], "outside": luz fuera de ellas (1, de día; menos, penumbra)}. Sin "areas",
 ## todo el nivel está a oscuras.
 
-const AMBIENT := 0.05
+const AMBIENT := 0.0
 ## Se pinta encima de todo menos de las llamas.
 const PRIORITY := 126
 ## Alcance en casillas, andando, de cada luz. La del cubo depende de los usos que
 ## le quedan a su antorcha; la primera es la de no llevar ninguna.
-const HELD_RADIUS: Array[float] = [2.3, 4.2, 5.4, 6.6]
+const HELD_RADIUS: Array[float] = [2.1, 3.6, 4.6, 5.6]
 const HELD_POWER: Array[float] = [0.42, 0.85, 0.95, 1.0]
-const WALL_RADIUS := 5.5
-const ITEM_RADIUS := 2.8
+const WALL_RADIUS := 5.2
+const ITEM_RADIUS := 2.4
 const MARK_RADIUS := 2.6
 const MARK_POWER := 0.55
-const ENEMY_POWER := 0.38
-const ENEMY_RANGE := 11
-## Veces por segundo que se mira dónde están los enemigos.
+const BOSS_POWER := 0.38
+const BOSS_RANGE := 11
+## Veces por segundo que se mira dónde está el jefe.
 const ENEMY_RATE := 8.0
 ## Lo deprisa que cada casilla llega a su luz (por segundo).
 const EASE := 7.0
@@ -56,8 +56,10 @@ void fragment() {
 	vec2 uv = (at.xz + 1.5) / grid;
 	// Fuera del mapa no llega la luz del borde (los niveles a oscuras por zonas sí se ven).
 	vec3 l = texture(light, uv).rgb;
+	// Más contraste: la penumbra cae antes a negro y el centro sigue claro.
+	l.r = smoothstep(0.10, 0.80, l.r);
 	l.rg *= step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
-	vec3 color = vec3(0.55, 0.72, 1.0) * max(ambient, l.g) + vec3(1.06, 0.76, 0.46) * l.r * sway;
+	vec3 color = vec3(0.55, 0.72, 1.0) * max(ambient, l.g) + vec3(1.12, 0.82, 0.50) * l.r * sway;
 	ALBEDO = min(mix(color, vec3(1.0), l.b), vec3(1.0));
 }
 """
@@ -196,13 +198,13 @@ func _update_goals() -> void:
 	if cube:
 		_merge(warm if cube.torch_uses > 0 else cool, _held)
 		for enemy in level._enemies:
-			if not enemy.visible or enemy.cell.distance_squared_to(cube.cell) > ENEMY_RANGE * ENEMY_RANGE:
+			if not enemy is Boss or not enemy.visible or enemy.cell.distance_squared_to(cube.cell) > BOSS_RANGE * BOSS_RANGE:
 				continue
 			for dz in range(-1, 2):
 				for dx in range(-1, 2):
 					var i := _index(enemy.cell + Vector2i(dx, dz))
 					if i >= 0:
-						cool[i] = maxf(cool[i], ENEMY_POWER if dx == 0 and dz == 0 else ENEMY_POWER * 0.35)
+						cool[i] = maxf(cool[i], BOSS_POWER if dx == 0 and dz == 0 else BOSS_POWER * 0.35)
 	for i in warm.size():
 		if warm[i] != _warm_goal[i] or cool[i] != _cool_goal[i]:
 			_moving[i] = true

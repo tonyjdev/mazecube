@@ -17,6 +17,7 @@
 #   run.sh level N [REACT] [SECS] [SEED]        plantas del nivel N, SECS segundos junto a cada una (BLIND=1);
 #                                               guarda progreso: copiar antes progress.cfg
 #   run.sh hydra [REACT] [SECS] [SEED] [ERR]    La Hidra (también con DAMAGE=4; BLIND=1: sin esquivar)
+#   run.sh jailer [REACT] [SECS] [SEED] [ERR]   El Carcelero, solo girando (también con DAMAGE=4)
 #   run.sh origin [REACT] [SECS] [SEED] [ERR]   El Origen (también con DAMAGE=3; STOMP=0: solo gira)
 #   run.sh first [REACT] [SECS] [SEED] [ERR]    El Primer Cubo, solo girando
 #   run.sh interior [REACT] [SECS] [SEED] [ERR] Interior de El Origen, solo girando (HURT=1: el jefe cae solo)
@@ -36,10 +37,11 @@ worm_dodge) vars=(--env=MODE=dodge --env=DAMAGE="${2:-0}" --env=REACT="${3:-0.35
 plants) vars=(--env=ARENA=plantas --env=BLIND="$BLIND" --env=HUNT="$HUNT" --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
 hydra) vars=(--env=ARENA=hidra --env=BLIND="$BLIND" --env=HUNT=1 --env=REACT="${2:-0.45}" --env=SECS="${3:-300}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}"); set -- biters ;;
 origin) vars=(--env=STOMP="${STOMP:-1}" --env=REACT="${2:-0.4}" --env=SECS="${3:-600}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}") ;;
+jailer) vars=(--env=REACT="${2:-0.35}" --env=SECS="${3:-600}" --env=SEED="${4:-1}" --env=ERR="${5:-0}" --env=DAMAGE="${DAMAGE:-0}") ;;
 first) vars=(--env=REACT="${2:-0.4}" --env=SECS="${3:-600}" --env=SEED="${4:-1}" --env=ERR="${5:-0}") ;;
 interior) vars=(--env=HURT="$HURT" --env=REACT="${2:-0.4}" --env=SECS="${3:-600}" --env=SEED="${4:-1}" --env=ERR="${5:-0}") ;;
 level) LEVEL="$2"; vars=(--env=ARENA=nivel --env=BLIND="$BLIND" --env=REACT="${3:-0.45}" --env=SECS="${4:-40}" --env=SEED="${5:-1}" --env=ERR=0 --env=DAMAGE=0); set -- biters ;;
-*) sed -n '2,24p' "$0"; exit 1 ;;
+*) sed -n '2,25p' "$0"; exit 1 ;;
 esac
 timeout 600 flatpak run "${vars[@]}" --env=TR="$TR" --env=LEVEL="$LEVEL" org.godotengine.Godot --headless --fixed-fps 60 \
 	--path . "res://tools/boss_sim/$1.tscn" 2>&1 | grep -E 'RES|^ETAPA|^INT|^MALO|^TR|SCRIPT ERROR|Parse Error|   at: .*\.gd'

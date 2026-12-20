@@ -22,4 +22,6 @@ No dan recompensa ni tocan el progreso.
 **El Carcelero** (aprobado el 2026-12-20): caballero de cubos que apaga los hacheros a su paso. A oscuras no se le puede
 dañar: hay que encenderlos y atraerlo a la luz.
 
-Pendiente: el jefe, los otros 19 niveles, la entrada y la salida, la imagen y la música.
+Combate hecho, en la arena **F1**: ver `docs/jefe_carcelero.md`.
+
+Pendiente: el nivel del jefe, los otros 19 niveles, la entrada y la salida, la imagen y la música.

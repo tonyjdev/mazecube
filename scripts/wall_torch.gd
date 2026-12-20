@@ -2,7 +2,7 @@ class_name WallTorch
 extends Node3D
 ## Hachero: el soporte de piedra y bronce de una antorcha, que forma parte del
 ## muro, apagado o encendido. El cubo lo enciende al chocar de frente con él
-## llevando una antorcha (ver Level.light_torch) y ya no se apaga. Solo ilumina.
+## llevando una antorcha (ver Level.light_torch); solo la apaga El Carcelero. Solo ilumina.
 ##
 ## El nodo va en el centro del muro y su +Z local mira a la casilla libre. Es un
 ## pilar del mismo bloque que el muro, más alto que él, con la antorcha en un
@@ -47,6 +47,12 @@ func light() -> void:
 	lit = true
 	_torch.set_uses(TorchVisual.USES)
 	_torch.flare()
+
+
+## La apaga El Carcelero (ver JailerBoss).
+func put_out() -> void:
+	lit = false
+	_torch.set_uses(0)
 
 
 ## Dos flejes que abrazan el pilar, una placa delante y el cuenco de arriba.

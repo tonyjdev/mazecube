@@ -15,7 +15,7 @@ const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
 	KEY_F8: "gusano", KEY_F7: "plantas", KEY_F6: "hidra", KEY_F5: "origen",
-	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "mazmorra1"}
+	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "mazmorra1", KEY_F1: "carcelero"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -196,6 +196,32 @@ const ARENAS := {
 		"collectible": Vector2i(7, 12),
 		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
 		"whole_board": false,
+	},
+	"carcelero": {
+		"star_turns": 120,
+		"start_heading": Vector2i(0, 1),
+		"layout": [
+			"#######W#####W#######",
+			"##...............C..#",
+			"####.............##.#",
+			"####.a...........##.#",
+			"###W.............##.#",
+			"#A##......J......##B#",
+			"#.##.............W###",
+			"#a##...........a.####",
+			"#.##.............####",
+			"#................####",
+			"#######W#####W#######",
+		],
+		"boss": {"name": "El Carcelero", "type": "jailer", "area": Rect2i(4, 1, 13, 9), "opens": "c",
+			"burrows": [Vector2i(10, 0), Vector2i(10, 10), Vector2i(3, 6), Vector2i(17, 4)]},
+		"dark": {"ambient": 0.0},
+		"collectible": Vector2i(2, 1),
+		"checkpoints": [Vector2i(2, 9)],
+		"theme": {"floor": "stone", "wall": "stone_bricks"},
+		"background": Color(0.02, 0.02, 0.04),
+		"sky_reflections": false,
+		"whole_board": true,
 	},
 	# La zona de mazmorras, nivel a nivel ("next": el siguiente al completarlo).
 	"mazmorra1": DungeonLevels.LIST[0],

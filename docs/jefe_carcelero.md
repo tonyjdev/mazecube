@@ -1,0 +1,52 @@
+# El Carcelero — jefe de las mazmorras (zona IV)
+
+> **Estado** (2026-12-20): combate hecho en su arena de pruebas (**F1**, o `carcelero` en `user://boss_arena.txt`; también se
+> llega al completar `mazmorra5`). Aprobado por el usuario. Faltan los sonidos propios (usa los de otros jefes),
+> la música, la enciclopedia y su nivel (el 100).
+
+## Idea
+
+Un caballero de hierro con una bola encadenada y seis llaves en el cinturón, en una sala a oscuras con seis hacheros.
+**A oscuras no se le puede dañar.** Si falla su lanzamiento junto a un hachero encendido, la luz lo deslumbra y se le puede
+golpear chocando de frente. Se gana solo girando.
+
+## Combate
+
+1. Coger una antorcha y encender un hachero. Eso lo atrae: va a apagarlo.
+2. Por el camino, cuando ha descansado y tiene el cubo a tiro, lanza la bola. La casilla se marca en rojo. Si no le da
+   tiempo a lanzar, apaga el hachero y hay que encender otro.
+3. Esquivarla. Si ha lanzado desde la luz, el jefe se queda deslumbrado: penacho claro y destellos sobre la cabeza.
+4. Chocar con él de frente. Pierde una llave, apaga todos los hacheros y se retira.
+
+Si se recupera sin recibir el golpe, primero apaga ese hachero. Solo cuenta la luz de los hacheros, a 3 pasos o menos;
+no la de la antorcha del cubo ni la de las que están para coger.
+
+| Golpes recibidos | Bolas por tanda | Aviso | Deslumbrado | Perseguidores por oleada |
+|---|---|---|---|---|
+| 0-1 | 1 | 1,15 s | 5,0 s | 0 |
+| 2-3 | 2 | 1,00 s | 4,5 s | hasta 1 |
+| 4-5 | 3 | 0,95 s | 4,2 s | hasta 2 |
+
+Solo lanza si al cubo le da tiempo a apartarse girando una vez. El penacho y los ojos se ven siempre, también a oscuras:
+naranja, no se le puede dañar; claro, está en la luz. No parpadean.
+
+**Suelo roto** (pedido por el usuario): donde cae la bola, la casilla se hunde y vuelve a los 6 s. A oscuras
+los hoyos no se ven: hay que recordarlos o llevar luz. Nunca lanza si el hoyo dejaría un rincón aislado de menos de 14 casillas.
+
+**Mazazo**: tras dos golpes, una de cada tres tandas (una de cada dos tras cuatro) es un golpe que hunde 3×3 casillas. Avisa
+1,9 s, con las nueve marcadas y la bola más grande. Solo lo da si no quedan hoyos y a 3 casillas o más.
+
+**Oscuridad**: la sala es la más negra de la zona (`ambient` 0). Solo se ven sin luz el jefe y la marca
+roja de su golpe; ni los hoyos, ni los perseguidores, ni los hacheros apagados.
+
+## Pruebas
+
+`tools/boss_sim/run.sh jailer [reacción] [segundos] [semilla] [despistes]`, un jugador automático que solo gira. 900 s cada una:
+
+| Reacción | Despistes | Victorias | Segundos por victoria | Muertes |
+|---|---|---|---|---|
+| 0,35 s | 0 % | 4 | 181-201 | 3 (1 por la bola) |
+| 0,35 s | 10 % | 2 | 265-302 | 27 (16 por la bola) |
+| 0,45 s | 5 % | 3 | 153-204 | 19 (14 por la bola) |
+
+El jugador automático sabe dónde está todo aunque no haya luz: no mide lo que cuesta no ver los hoyos ni a los perseguidores.

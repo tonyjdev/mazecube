@@ -173,8 +173,7 @@ def look(theme, dark, number, last):
     decor = ['{"kind": "dust"}'] + (['{"kind": "bats"}'] if number % 2 == 0 else [])
     lines = [f'"dark": {dark}', f'"theme": {{"floor": "{theme["floor"]}", "wall": "{theme["wall"]}"}}', '"scenery": 6',
              f'"decor": [{", ".join(decor)}]', '"background": Color(0.02, 0.02, 0.04)', '"sky_reflections": false']
-    if not last:
-        lines.append(f'"next": "mazmorra{number + 1}"')
+    lines.append('"next": "carcelero"' if last else f'"next": "mazmorra{number + 1}"')
     return "".join(f"\t\t{line},\n" for line in lines) + "\t},\n"
 
 
@@ -186,10 +185,10 @@ def main():
         print(note)
     if any(r[1] is None for r in results):
         return 1
-    body = FIRST + look(CELLS, '{"ambient": 0.05}', 1, False)
+    body = FIRST + look(CELLS, '{"ambient": 0.0}', 1, False)
     for i, (text, area, spec), _ in results:
-        dark = '{"ambient": 0.05}' if spec["dark"] == "all" else \
-            '{"ambient": 0.05, "outside": 0.45, "areas": [Rect2i(%d, %d, %d, %d)]}' % area
+        dark = '{"ambient": 0.0}' if spec["dark"] == "all" else \
+            '{"ambient": 0.0, "outside": 0.14, "areas": [Rect2i(%d, %d, %d, %d)]}' % area
         body += text + look(spec["theme"], dark, i + 2, i == len(SPECS) - 1)
     OUTPUT.write_text('''class_name DungeonLevels
 extends RefCounted

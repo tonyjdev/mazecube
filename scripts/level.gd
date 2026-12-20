@@ -326,7 +326,7 @@ const REVEAL_FADE_TIME := 0.45
 @export var spawner_settings := {}
 @export var block_regions: Array = []
 ## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto,
-## "yeti", "guardian" o "worm"); "area", la zona de la que no sale; "opens", los grupos de barrotes
+## "yeti", "guardian", "worm", "jailer"...); "area", la zona de la que no sale; "opens", los grupos de barrotes
 ## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
 ## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
 ## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
@@ -2509,6 +2509,30 @@ func light_torch(cell: Vector2i) -> void:
 	torch_version += 1
 
 
+## El Carcelero apaga una antorcha de muro (ver JailerBoss).
+func snuff_torch(cell: Vector2i) -> void:
+	var torch: WallTorch = _wall_torches[cell]
+	torch.put_out()
+	torch_version += 1
+	Sfx.play("torch_out")
+	var smoke := MortarCannon.make_smoke(6, 0.8, Color(0.35, 0.33, 0.33), 0.5, Vector2.ONE, Vector2.ONE, 1.0)
+	add_child(smoke)
+	smoke.position = torch.position + Vector3.UP * 1.3
+
+
+func lit_torches() -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for cell: Vector2i in _wall_torches:
+		if _wall_torches[cell].lit:
+			found.append(cell)
+	return found
+
+
+## Casilla libre que hay delante de una antorcha de muro.
+func torch_front(cell: Vector2i) -> Vector2i:
+	return cell + _free_side(cell)
+
+
 ## Luces de antorcha fijas: [casilla libre de la que sale, alcance].
 func torch_lights() -> Array:
 	var lights := []
@@ -3266,6 +3290,8 @@ func _add_boss(cell: Vector2i) -> void:
 		boss = GuardianBoss.new()
 	elif type == "worm":
 		boss = WormBoss.new()
+	elif type == "jailer":
+		boss = JailerBoss.new()
 	elif type == "hydra":
 		var hydra := HydraBoss.new()
 		hydra.hatches = boss_settings["hatches"]
