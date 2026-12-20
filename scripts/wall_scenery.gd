@@ -2,7 +2,9 @@ class_name WallScenery
 extends RefCounted
 ## Muros con forma de otra cosa en lugar de bloques: árboles, rocas y ríos en la
 ## zona I; ruinas con vegetación y, en la nieve, pinos y ríos helados en la II;
-## dunas, cactus y cristales en la III. Solo cambia cómo se ven: en el mapa siguen siendo '#' y nada de lo que
+## dunas, cactus y cristales en la III; chimeneas, tuberías, árboles muertos, basalto y
+## ríos de lava en la IV; pilares de energía y generadores en la V.
+## Solo cambia cómo se ven: en el mapa siguen siendo '#' y nada de lo que
 ## decide por dónde se pasa los mira.
 ##
 ## plan() elige qué casillas cambian, siempre las mismas para un mismo mapa, por
@@ -26,11 +28,13 @@ const FLOORS := {"grass": "grass", "grass_flowers": "grass", "grass_dry": "grass
 	"stone": "grass", "wood_planks": "grass"}
 const MOUND_TINT := Color(0.70, 0.74, 0.70)
 ## Los de otros bloques.
-const MOUND_TINTS := {"snow": Color(0.74, 0.82, 0.94), "sand": Color(0.80, 0.66, 0.50), "crystal": Color(0.50, 0.46, 0.58)}
+const MOUND_TINTS := {"snow": Color(0.74, 0.82, 0.94), "sand": Color(0.80, 0.66, 0.50), "crystal": Color(0.50, 0.46, 0.58),
+	"obsidian": Color(0.80, 0.74, 0.86), "magma": Color(0.95, 0.90, 0.90), "metal": Color(0.62, 0.66, 0.74)}
 const FOREST_SHARE := 0.60
 const ROCK_SHARE := 0.64
 const PATCH := 3.5
 const RIVER_MIN := 5
+const LAVA_MIN := 3
 const RIVER_MAX := 16
 ## Un río por cada tantas casillas de mapa, hasta MAX_RIVERS.
 const RIVER_EVERY := 260
@@ -52,6 +56,15 @@ const CACTUS: Array[Color] = [Color(0.20, 0.42, 0.25), Color(0.27, 0.52, 0.30), 
 const CACTUS_FLOWER := Color(0.93, 0.36, 0.50)
 const SANDSTONE: Array[Color] = [Color(0.62, 0.47, 0.32), Color(0.73, 0.57, 0.39), Color(0.82, 0.67, 0.48)]
 const CRYSTAL: Array[Color] = [Color(0.45, 0.30, 0.66), Color(0.60, 0.42, 0.82), Color(0.79, 0.66, 0.95)]
+const BRICK: Array[Color] = [Color(0.42, 0.24, 0.21), Color(0.55, 0.32, 0.27), Color(0.66, 0.42, 0.34)]
+## Cobre oxidado: el nuevo se confundía con los cofres.
+const COPPER: Array[Color] = [Color(0.20, 0.37, 0.35), Color(0.31, 0.54, 0.49), Color(0.50, 0.72, 0.64)]
+const BASALT: Array[Color] = [Color(0.25, 0.23, 0.27), Color(0.34, 0.31, 0.36), Color(0.44, 0.40, 0.45)]
+const BARK: Array[Color] = [Color(0.34, 0.27, 0.35), Color(0.45, 0.37, 0.46), Color(0.56, 0.47, 0.56)]
+const THORN := Color(0.82, 0.30, 0.74)
+const EMBER := Color(1.0, 0.55, 0.16)
+const STEEL: Array[Color] = [Color(0.27, 0.30, 0.37), Color(0.42, 0.46, 0.55), Color(0.60, 0.65, 0.74)]
+const ENERGY: Array[Color] = [Color(0.25, 0.80, 0.95), Color(0.72, 0.97, 1.0)]
 const SAND_LOW := Color(0.74, 0.56, 0.35)
 const SAND_HIGH := Color(0.93, 0.79, 0.54)
 ## Dunas: parte de los muros que cubren, escalón del borde (para que se vea que no se
@@ -74,13 +87,26 @@ void fragment() {
 }
 """
 
+## Lava espesa: más lenta que el agua, con costra oscura.
+const LAVA_SHADER := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void fragment() {
+	float wave = sin(at.x * 4.0 + at.y * 2.3 + TIME * 0.45) + sin(at.y * 5.0 - at.x * 1.9 + TIME * 0.3);
+	ALBEDO = vec3(0.95, 0.38, 0.08) + vec3(0.05, 0.28, 0.14) * step(0.9, wave) - vec3(0.45, 0.22, 0.04) * step(wave, -1.1);
+}
+"""
+
 static var _meshes := {}
 static var _material: StandardMaterial3D
 static var _water: ShaderMaterial
+static var _lava: ShaderMaterial
 
 
 ## Casilla -> { "kind", "mesh" (clave de mesh()), "turn", "scale", "mound" (bloque
-## de su base), "ice" (río helado) }.
+## de su base), "ice" (río helado), "lava" }.
 static func plan(level: Level) -> Dictionary:
 	# La tienda sin sitio fijo se elige después y podría caer en cualquier muro.
 	if level.has_shop and level._shop_config == Level.NO_CELL:
@@ -100,7 +126,8 @@ static func plan(level: Level) -> Dictionary:
 		if result.has(cell):
 			continue
 		if level.scenery_zone > 1:
-			var item := _later_zones(level, cell, seed_value, base_floor)
+			var item := _dark_zones(level, cell, seed_value, base_floor) if level.scenery_zone > 3 \
+				else _later_zones(level, cell, seed_value, base_floor)
 			if not item.is_empty():
 				result[cell] = item
 			continue
@@ -172,6 +199,33 @@ static func _later_zones(level: Level, cell: Vector2i, seed_value: int, base_flo
 		"scale": 0.92 + (dice / 64) % 9 * 0.01, "mound": mound}
 
 
+## Zona IV: chimeneas y tuberías, y además árboles muertos y espinos en la tierra
+## corrompida o basalto en la volcánica. Zona V: pilares de energía y generadores.
+static func _dark_zones(level: Level, cell: Vector2i, seed_value: int, base_floor: String) -> Dictionary:
+	var first := _noise(cell, seed_value) > FOREST_SHARE
+	if not first and _noise(cell, seed_value + 977) <= ROCK_SHARE - 0.04:
+		return {}
+	var dice := _hash(cell, seed_value + 31)
+	var low := _is_open(level, cell + Vector2i.UP)
+	var id := ""
+	var mound := "obsidian"
+	if level.scenery_zone == 5:
+		id = ("generator%d" if low else "pillar%d") if first else ("pipe%d" if low else "tank%d")
+		if base_floor == "obsidian":
+			mound = "metal"
+	else:
+		if base_floor == "obsidian":
+			mound = "magma"
+		if first:
+			id = "pipe%d" if low else "chimney%d"
+		elif base_floor == "obsidian":
+			id = "basaltlow%d" if low else "basalt%d"
+		else:
+			id = "thorn%d" if low else "deadtree%d"
+	return {"kind": BUSH if low else TREE, "mesh": id % (dice % 2), "turn": (dice / 16) % 4 * PI * 0.5,
+		"scale": 0.92 + (dice / 64) % 9 * 0.01, "mound": mound}
+
+
 static func _is_snowy(floor_block: String) -> bool:
 	return floor_block == "snow" or floor_block == "ice_floor"
 
@@ -226,20 +280,41 @@ static func _is_open(level: Level, cell: Vector2i) -> bool:
 		+ Level.MORTAR_CHAR + Level.COLUMN_CHAR + Level.LIGHT_CHAR + Level.RECEIVER_CHAR + Level.TORCH_WALLS).contains(symbol)
 
 
+## Muros en los que puede dar un disparo recto.
+static func _shot_walls(level: Level) -> Dictionary:
+	var hit := {}
+	for z in level.layout.size():
+		for x in level.layout[z].length():
+			if not [Level.TURRET_CHAR, Level.LASER_CHAR].has(level.layout[z][x]):
+				continue
+			for dir: Vector2i in Level.DIRECTIONS:
+				var cell := Vector2i(x, z) + dir
+				while _symbol(level, cell) != "" and _symbol(level, cell) != "#":
+					cell += dir
+				hit[cell] = true
+	return hit
+
+
 ## Ríos: caminos por muros con paso a los dos lados, sin tocarse a sí mismos. Nunca
-## en niveles con disparos, que parecería que deben pasar por encima del agua.
+## donde dé un disparo, que parecería que debe pasar por encima: en las zonas I y II no
+## los hay en niveles con disparos, y en la IV se evitan esos muros.
 static func _plan_rivers(level: Level, usable: Dictionary, seed_value: int, result: Dictionary) -> void:
-	# En el desierto y en las cuevas no hay agua.
-	if level.scenery_zone == 3:
+	# Solo hay agua en las zonas I y II, y lava en la parte volcánica de la IV.
+	var lava: bool = level.scenery_zone == 4 and level.block_theme.get("floor", "") == "obsidian"
+	if level.scenery_zone > 2 and not lava:
 		return
 	var grid := level.get_grid_size()
-	for row in level.layout:
-		for symbol: String in [Level.TURRET_CHAR, Level.LASER_CHAR, Level.MORTAR_CHAR]:
-			if row.contains(symbol):
-				return
+	if not lava:
+		for row in level.layout:
+			for symbol: String in [Level.TURRET_CHAR, Level.LASER_CHAR, Level.MORTAR_CHAR]:
+				if row.contains(symbol):
+					return
+	var shot := _shot_walls(level) if lava else {}
 	var bed := {}
 	var ice: bool = level.scenery_zone > 1 and _is_snowy(level.block_theme.get("floor", ""))
 	for cell: Vector2i in usable:
+		if shot.has(cell):
+			continue
 		var sides := 0
 		for dir: Vector2i in Level.DIRECTIONS:
 			sides += int(_is_open(level, cell + dir))
@@ -253,10 +328,10 @@ static func _plan_rivers(level: Level, usable: Dictionary, seed_value: int, resu
 			var river := _flow(bed, start, seed_value + n)
 			if river.size() > best.size():
 				best = river
-		if best.size() < RIVER_MIN:
+		if best.size() < (LAVA_MIN if lava else RIVER_MIN):
 			return
 		for cell in best:
-			result[cell] = {"kind": RIVER, "mesh": "", "turn": 0.0, "scale": 1.0, "ice": ice}
+			result[cell] = {"kind": RIVER, "mesh": "", "turn": 0.0, "scale": 1.0, "ice": ice, "lava": lava}
 		# El siguiente, lejos de este.
 		for cell in best:
 			for dz in range(-3, 4):
@@ -320,7 +395,8 @@ static func bank_mesh(cell: Vector2i, planned: Dictionary) -> ArrayMesh:
 	for dir: Vector2i in Level.DIRECTIONS:
 		open += str(int(planned.has(cell + dir) and planned[cell + dir]["kind"] == RIVER))
 	var ice: bool = planned[cell]["ice"]
-	var id := ("icebank" if ice else "bank") + open
+	var stones: Array[Color] = BASALT if planned[cell]["lava"] else STONE
+	var id := ("icebank" if ice else "lavabank" if planned[cell]["lava"] else "bank") + open
 	if not _meshes.has(id):
 		var parts := []
 		var depth := BANK_TOP + 0.3
@@ -333,7 +409,7 @@ static func bank_mesh(cell: Vector2i, planned: Dictionary) -> ArrayMesh:
 			for k in 3:
 				var rise := [0.0, -0.035, 0.02][(k + i) % 3] as float
 				parts.append([dir * (0.5 - BANK * 0.5) + along * (k - 1) * 0.333 + Vector3.UP * (BANK_TOP + rise - depth * 0.5),
-					along * 0.333 + dir.abs() * (BANK + 0.02 * (k % 2)) + Vector3.UP * depth, Vector3.ZERO, STONE[(k + i) % 3]])
+					along * 0.333 + dir.abs() * (BANK + 0.02 * (k % 2)) + Vector3.UP * depth, Vector3.ZERO, stones[(k + i) % 3]])
 				if ice:
 					parts.append([dir * (0.5 - BANK * 0.5) + along * (k - 1) * 0.333 + Vector3.UP * (BANK_TOP + rise + 0.02),
 						along * 0.30 + dir.abs() * (BANK + 0.05) + Vector3.UP * 0.05, Vector3.ZERO, SNOW])
@@ -359,6 +435,7 @@ static func _make_material() -> StandardMaterial3D:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX  # ver TerrainBuilder._material
 	return mat
 
 
@@ -369,6 +446,21 @@ static func water_material() -> ShaderMaterial:
 		_water = ShaderMaterial.new()
 		_water.shader = shader
 	return _water
+
+
+static func lava_material() -> ShaderMaterial:
+	if _lava == null:
+		var shader := Shader.new()
+		shader.code = LAVA_SHADER
+		_lava = ShaderMaterial.new()
+		_lava.shader = shader
+	return _lava
+
+
+static func lava_mesh() -> ArrayMesh:
+	if not _meshes.has("lava"):
+		_meshes["lava"] = _bake([[Vector3(0, BASE_HEIGHT[RIVER] - 0.05, 0), Vector3(1, 0.1, 1), Vector3.ZERO, EMBER]], true)
+	return _meshes["lava"]
 
 
 static func water_mesh() -> ArrayMesh:
@@ -486,6 +578,121 @@ static func _parts(id: String) -> Array:
 					part[0] += Vector3.UP * 0.02
 					part[1] += Vector3(0.10, 0.06, 0.10)
 			return parts
+		"chimney0":
+			# Chimenea de ladrillo que se estrecha, con brasas en la boca.
+			return [[Vector3(0, 0.16, 0), Vector3(0.80, 0.34, 0.80), Vector3.ZERO, BRICK[0]],
+				[Vector3(0, 0.55, 0), Vector3(0.60, 0.50, 0.60), Vector3.ZERO, BRICK[1]],
+				[Vector3(0, 0.95, 0), Vector3(0.46, 0.36, 0.46), Vector3.ZERO, BRICK[2]],
+				[Vector3(0, 1.17, 0), Vector3(0.60, 0.12, 0.60), Vector3.ZERO, BRICK[0]],
+				[Vector3(0, 1.22, 0), Vector3(0.34, 0.05, 0.34), Vector3.ZERO, EMBER]]
+		"chimney1":
+			# Dos chimeneas finas unidas por un tubo.
+			return [[Vector3(0, 0.12, 0), Vector3(0.88, 0.26, 0.62), Vector3.ZERO, BRICK[0]],
+				[Vector3(-0.22, 0.66, 0), Vector3(0.34, 0.92, 0.34), Vector3.ZERO, BRICK[1]],
+				[Vector3(0.24, 0.48, 0), Vector3(0.32, 0.58, 0.32), Vector3.ZERO, BRICK[2]],
+				[Vector3(0, 0.52, 0), Vector3(0.30, 0.13, 0.13), Vector3.ZERO, COPPER[1]],
+				[Vector3(-0.22, 1.14, 0), Vector3(0.44, 0.10, 0.44), Vector3.ZERO, BRICK[0]],
+				[Vector3(0.24, 0.80, 0), Vector3(0.42, 0.10, 0.42), Vector3.ZERO, BRICK[0]],
+				[Vector3(-0.22, 1.18, 0), Vector3(0.24, 0.05, 0.24), Vector3.ZERO, EMBER],
+				[Vector3(0.24, 0.84, 0), Vector3(0.22, 0.05, 0.22), Vector3.ZERO, EMBER]]
+		"pipe0":
+			# Dos tuberías paralelas con bridas.
+			var parts := []
+			for side: float in [-1.0, 1.0]:
+				parts.append([Vector3(0, 0.22, side * 0.22), Vector3(0.98, 0.24, 0.24), Vector3.ZERO, COPPER[1]])
+				for x: float in [-0.36, 0.12]:
+					parts.append([Vector3(x + side * 0.12, 0.22, side * 0.22), Vector3(0.09, 0.34, 0.34), Vector3.ZERO, COPPER[0]])
+			parts.append([Vector3(0, 0.05, 0), Vector3(0.24, 0.12, 0.84), Vector3.ZERO, COPPER[0]])
+			return parts
+		"pipe1":
+			# Codo con una válvula encima.
+			return [[Vector3(-0.22, 0.20, 0.10), Vector3(0.52, 0.28, 0.28), Vector3.ZERO, COPPER[1]],
+				[Vector3(0.14, 0.20, -0.12), Vector3(0.28, 0.28, 0.72), Vector3.ZERO, COPPER[1]],
+				[Vector3(0.14, 0.20, 0.12), Vector3(0.38, 0.38, 0.38), Vector3.ZERO, COPPER[0]],
+				[Vector3(0.14, 0.43, 0.12), Vector3(0.10, 0.12, 0.10), Vector3.ZERO, COPPER[0]],
+				[Vector3(0.14, 0.50, 0.12), Vector3(0.32, 0.06, 0.32), Vector3(0, 0.5, 0), COPPER[2]],
+				[Vector3(-0.42, 0.20, 0.10), Vector3(0.10, 0.38, 0.38), Vector3.ZERO, COPPER[0]]]
+		"deadtree0":
+			return [[Vector3(0, 0.46, 0), Vector3(0.24, 0.94, 0.24), Vector3(0.04, 0.3, 0.06), BARK[1]],
+				[Vector3(0.20, 0.78, 0.02), Vector3(0.46, 0.13, 0.14), Vector3(0, 0.2, 0.6), BARK[2]],
+				[Vector3(-0.19, 0.60, 0.06), Vector3(0.42, 0.13, 0.13), Vector3(0, 0.4, -0.7), BARK[2]],
+				[Vector3(0.02, 1.02, -0.10), Vector3(0.13, 0.40, 0.13), Vector3(-0.5, 0, 0), BARK[2]],
+				[Vector3(0, 0.07, 0), Vector3(0.52, 0.16, 0.44), Vector3(0, 0.5, 0), BARK[0]]]
+		"deadtree1":
+			# Tronco roto y hueco con espinas.
+			return [[Vector3(0, 0.34, 0), Vector3(0.44, 0.70, 0.44), Vector3(0, 0.2, 0.05), BARK[1]],
+				[Vector3(-0.12, 0.80, -0.08), Vector3(0.18, 0.40, 0.22), Vector3(0, 0.2, 0.12), BARK[2]],
+				[Vector3(0.26, 0.52, 0.10), Vector3(0.38, 0.14, 0.14), Vector3(0, 0.3, 0.5), BARK[0]],
+				[Vector3(0.06, 0.08, 0.24), Vector3(0.62, 0.18, 0.24), Vector3(0, 0.4, 0), BARK[0]],
+				[Vector3(-0.12, 1.04, -0.08), Vector3(0.11, 0.16, 0.11), Vector3(0.2, 0.6, 0), THORN],
+				[Vector3(0.40, 0.66, 0.06), Vector3(0.10, 0.14, 0.10), Vector3(0, 0.6, 0.3), THORN]]
+		"thorn0":
+			return [[Vector3(-0.10, 0.20, 0.04), Vector3(0.72, 0.17, 0.17), Vector3(0, 0.5, 0.45), BARK[1]],
+				[Vector3(0.10, 0.20, -0.06), Vector3(0.72, 0.16, 0.16), Vector3(0, -0.7, 0.4), BARK[2]],
+				[Vector3(0, 0.10, 0.10), Vector3(0.66, 0.20, 0.50), Vector3(0, 0.2, 0), BARK[0]],
+				[Vector3(0.18, 0.38, -0.14), Vector3(0.11, 0.18, 0.11), Vector3(0.2, 0.6, 0), THORN],
+				[Vector3(-0.22, 0.32, 0.22), Vector3(0.11, 0.18, 0.11), Vector3(0, 0.3, 0.3), THORN],
+				[Vector3(0.28, 0.26, 0.26), Vector3(0.10, 0.16, 0.10), Vector3(0.3, 0.1, 0), THORN]]
+		"thorn1":
+			return [[Vector3(0, 0.18, 0), Vector3(0.50, 0.38, 0.50), Vector3(0, 0.3, 0), BARK[1]],
+				[Vector3(0, 0.38, 0), Vector3(0.36, 0.05, 0.36), Vector3(0, 0.3, 0), BARK[2]],
+				[Vector3(0.28, 0.08, 0.24), Vector3(0.40, 0.17, 0.18), Vector3(0, -0.7, 0), BARK[0]],
+				[Vector3(-0.28, 0.08, -0.22), Vector3(0.40, 0.17, 0.18), Vector3(0, -0.7, 0), BARK[0]],
+				[Vector3(-0.22, 0.22, 0.26), Vector3(0.12, 0.28, 0.12), Vector3(0.3, 0.5, 0.2), THORN],
+				[Vector3(0.24, 0.22, -0.24), Vector3(0.12, 0.30, 0.12), Vector3(-0.3, 0.2, -0.2), THORN]]
+		"basalt0", "basalt1", "basaltlow0", "basaltlow1":
+			# Columnas de distinta altura, alguna con la punta al rojo.
+			var top := 0.46 if id.begins_with("basaltlow") else 1.0
+			var order := [0, 1, 2, 3] if id.ends_with("0") else [2, 0, 3, 1]
+			var parts := []
+			for i in 4:
+				var tall: float = top * [1.0, 0.72, 0.84, 0.50][order[i]]
+				var at: Vector3 = [Vector3(-0.21, 0, -0.21), Vector3(0.21, 0, -0.17), Vector3(-0.17, 0, 0.21), Vector3(0.21, 0, 0.23)][i]
+				parts.append([at + Vector3.UP * tall * 0.5, Vector3(0.40, tall, 0.40), Vector3(0, 0.12 * (i - 1), 0), BASALT[i % 3]])
+				if order[i] == 1 or order[i] == 3:
+					parts.append([at + Vector3.UP * (tall + 0.015), Vector3(0.26, 0.04, 0.26), Vector3(0, 0.12 * (i - 1), 0), EMBER])
+			return parts
+		"pillar0":
+			# Núcleo de energía entre dos piezas de acero.
+			return [[Vector3(0, 0.12, 0), Vector3(0.78, 0.26, 0.78), Vector3.ZERO, STEEL[0]],
+				[Vector3(0, 0.60, 0), Vector3(0.34, 0.74, 0.34), Vector3.ZERO, ENERGY[0]],
+				[Vector3(0, 0.60, 0), Vector3(0.27, 0.74, 0.27), Vector3(0, PI * 0.25, 0), ENERGY[1]],
+				[Vector3(0, 0.60, 0), Vector3(0.50, 0.08, 0.50), Vector3.ZERO, STEEL[2]],
+				[Vector3(0, 1.04, 0), Vector3(0.62, 0.18, 0.62), Vector3.ZERO, STEEL[1]],
+				[Vector3(0, 1.15, 0), Vector3(0.30, 0.06, 0.30), Vector3.ZERO, ENERGY[1]]]
+		"pillar1":
+			# Torre de acero con una franja de energía en cada cara.
+			return [[Vector3(0, 0.55, 0), Vector3(0.54, 1.12, 0.54), Vector3.ZERO, STEEL[1]],
+				[Vector3(0, 0.58, 0), Vector3(0.14, 0.78, 0.58), Vector3.ZERO, ENERGY[0]],
+				[Vector3(0, 0.58, 0), Vector3(0.58, 0.78, 0.14), Vector3.ZERO, ENERGY[0]],
+				[Vector3(0, 0.08, 0), Vector3(0.80, 0.18, 0.80), Vector3.ZERO, STEEL[0]],
+				[Vector3(0, 1.14, 0), Vector3(0.66, 0.10, 0.66), Vector3.ZERO, STEEL[2]],
+				[Vector3(0, 1.20, 0), Vector3(0.24, 0.05, 0.24), Vector3.ZERO, ENERGY[1]]]
+		"generator0":
+			return [[Vector3(0, 0.17, 0), Vector3(0.84, 0.36, 0.70), Vector3.ZERO, STEEL[1]],
+				[Vector3(0, 0.20, 0), Vector3(0.60, 0.10, 0.74), Vector3.ZERO, ENERGY[0]],
+				[Vector3(-0.22, 0.40, 0), Vector3(0.24, 0.12, 0.46), Vector3.ZERO, STEEL[0]],
+				[Vector3(0.16, 0.39, 0), Vector3(0.34, 0.08, 0.34), Vector3.ZERO, STEEL[2]],
+				[Vector3(0.16, 0.44, 0), Vector3(0.18, 0.05, 0.18), Vector3.ZERO, ENERGY[1]]]
+		"generator1":
+			return [[Vector3(0, 0.10, 0), Vector3(0.82, 0.22, 0.82), Vector3.ZERO, STEEL[0]],
+				[Vector3(0, 0.29, 0), Vector3(0.44, 0.22, 0.44), Vector3.ZERO, ENERGY[0]],
+				[Vector3(0, 0.44, 0), Vector3(0.60, 0.10, 0.60), Vector3.ZERO, STEEL[2]],
+				[Vector3(0.30, 0.25, 0.30), Vector3(0.12, 0.32, 0.12), Vector3.ZERO, STEEL[1]],
+				[Vector3(-0.30, 0.25, -0.30), Vector3(0.12, 0.32, 0.12), Vector3.ZERO, STEEL[1]]]
+		"tank0", "tank1":
+			# Depósito de acero con visor, o dos más finos.
+			if id == "tank0":
+				return [[Vector3(0, 0.48, 0), Vector3(0.66, 0.92, 0.66), Vector3.ZERO, STEEL[1]],
+					[Vector3(0, 0.48, 0), Vector3(0.56, 0.96, 0.56), Vector3(0, PI * 0.25, 0), STEEL[2]],
+					[Vector3(0, 0.26, 0), Vector3(0.74, 0.08, 0.74), Vector3.ZERO, STEEL[0]],
+					[Vector3(0, 0.74, 0), Vector3(0.74, 0.08, 0.74), Vector3.ZERO, STEEL[0]],
+					[Vector3(0, 1.00, 0), Vector3(0.26, 0.10, 0.26), Vector3.ZERO, COPPER[1]]]
+			return [[Vector3(-0.22, 0.48, 0), Vector3(0.38, 0.94, 0.42), Vector3.ZERO, STEEL[2]],
+				[Vector3(0.24, 0.36, 0), Vector3(0.38, 0.70, 0.42), Vector3.ZERO, STEEL[1]],
+				[Vector3(0, 0.50, 0), Vector3(0.14, 0.12, 0.12), Vector3.ZERO, COPPER[1]],
+				[Vector3(-0.22, 0.98, 0), Vector3(0.22, 0.08, 0.22), Vector3.ZERO, ENERGY[0]],
+				[Vector3(0, 0.07, 0), Vector3(0.90, 0.16, 0.62), Vector3.ZERO, STEEL[0]]]
 		"cactus0":
 			# Saguaro con dos brazos.
 			return [[Vector3(0, 0.58, 0), Vector3(0.32, 1.18, 0.32), Vector3.ZERO, CACTUS[1]],
@@ -643,10 +850,42 @@ static func _bake(parts: Array, only_top := false) -> ArrayMesh:
 	return result
 
 
+## La figura sin las caras que, ya girada, miran justo al norte: la cámara (ver
+## FollowCamera) y el sol están siempre al sur, así que ni se ven ni dan sombra.
+static func _seen_mesh(item: Dictionary) -> ArrayMesh:
+	var whole := mesh(item["mesh"])
+	var quarter := roundi(item["turn"] / (PI * 0.5))
+	if not is_equal_approx(item["turn"], quarter * PI * 0.5):
+		return whole
+	var id := "%s|%d" % [item["mesh"], posmod(quarter, 4)]
+	if not _meshes.has(id):
+		var turn := Basis(Vector3.UP, item["turn"])
+		var from := whole.surface_get_arrays(0)
+		var positions := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var colors := PackedColorArray()
+		for i in from[Mesh.ARRAY_VERTEX].size():
+			if (turn * from[Mesh.ARRAY_NORMAL][i]).z < -0.9995:
+				continue
+			positions.append(from[Mesh.ARRAY_VERTEX][i])
+			normals.append(from[Mesh.ARRAY_NORMAL][i])
+			colors.append(from[Mesh.ARRAY_COLOR][i])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = positions
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var result := ArrayMesh.new()
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_meshes[id] = result
+	return _meshes[id]
+
+
 ## Figuras de la partida, juntas por trozos, dentro de `parent`.
 static func build(parent: Node3D, planned: Dictionary) -> void:
 	var solid := {}
 	var water := {}
+	var has_lava := false
 	for cell: Vector2i in planned:
 		var chunk := Vector2i(cell.x / TerrainBuilder.CHUNK, cell.y / TerrainBuilder.CHUNK)
 		var item: Dictionary = planned[cell]
@@ -654,15 +893,16 @@ static func build(parent: Node3D, planned: Dictionary) -> void:
 		var is_river: bool = item["kind"] == RIVER
 		if not solid.has(chunk):
 			solid[chunk] = _new_surface()
-		(solid[chunk] as SurfaceTool).append_from(bank_mesh(cell, planned) if is_river else mesh(item["mesh"]), 0, at)
+		(solid[chunk] as SurfaceTool).append_from(bank_mesh(cell, planned) if is_river else _seen_mesh(item), 0, at)
 		if is_river and not item["ice"]:
 			if not water.has(chunk):
 				water[chunk] = _new_surface()
+			has_lava = item["lava"]
 			(water[chunk] as SurfaceTool).append_from(water_mesh(), 0, at)
 	for chunk: Vector2i in solid:
 		_add_chunk(parent, solid[chunk], material(), true)
 	for chunk: Vector2i in water:
-		_add_chunk(parent, water[chunk], water_material(), false)
+		_add_chunk(parent, water[chunk], lava_material() if has_lava else water_material(), false)
 
 
 static func _new_surface() -> SurfaceTool:
@@ -673,6 +913,7 @@ static func _new_surface() -> SurfaceTool:
 
 static func _add_chunk(parent: Node3D, surface: SurfaceTool, mat: Material, shadow: bool) -> void:
 	var instance := MeshInstance3D.new()
+	surface.index()
 	instance.mesh = surface.commit()
 	instance.material_override = mat
 	instance.add_to_group("wall_scenery")
@@ -689,7 +930,7 @@ static func reveal_entries(planned: Dictionary) -> Array[Dictionary]:
 		var item: Dictionary = planned[cell]
 		var meshes: Array = [mesh(item["mesh"])] if item["kind"] != RIVER else [bank_mesh(cell, planned)]
 		if item["kind"] == RIVER and not item["ice"]:
-			meshes.append(water_mesh())
+			meshes.append(lava_mesh() if item["lava"] else water_mesh())
 		for one: ArrayMesh in meshes:
 			if not groups.has(one):
 				groups[one] = []

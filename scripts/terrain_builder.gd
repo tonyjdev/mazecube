@@ -106,7 +106,11 @@ func build(parent: Node3D) -> void:
 func _material(block: String, face: String, tint: Color) -> Material:
 	var key := "%s|%s|%s" % [block, face, tint.to_html()]
 	if not _materials.has(key):
-		_materials[key] = BlockCatalog.material(block, face, tint)
+		var mat := BlockCatalog.material(block, face, tint)
+		# La luz se calcula en los vértices: en caras planas se ve igual y en el móvil
+		# da entre 2 y 3 fps en los niveles grandes.
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		_materials[key] = mat
 	return _materials[key]
 
 

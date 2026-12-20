@@ -67,6 +67,7 @@ var _who_mode := false
 ## Modo «why»: anota qué pasa en cada tirón y repite el mismo recorrido
 ## quitando cosas de una en una.
 var _why_mode := false
+var _pair_mode := false
 const LEAK_PHASE := 15.0
 const FRAMES_TIME := 40.0
 const SLOW_FRAME_MS := 25.0
@@ -103,6 +104,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._who_mode = true
 		elif word.strip_edges() == "why":
 			bench._why_mode = true
+		elif word.strip_edges() == "pair":
+			bench._pair_mode = true
 		elif word.strip_edges() == "diag":
 			bench._diag = true
 		elif word.strip_edges() == "frozen":
@@ -167,6 +170,9 @@ func _bench_level(number: int) -> void:
 		return
 	if _why_mode:
 		await _bench_why(number, game)
+		return
+	if _pair_mode:
+		await _bench_pair(number, game)
 		return
 	if _who_mode:
 		await _bench_who(number, game)
@@ -594,6 +600,54 @@ func _bench_why(number: int, game: Node) -> void:
 			return false)
 		_log("      tirones %d; dibujar en CPU: media %.1f ms, peor %.1f ms" % [state["slow"], cpu[0] / cpu[2], cpu[1]])
 		setup[1].call(true)
+
+
+## Figuras de los muros y forma de iluminarlas, alternando el orden (el calor del
+## móvil afecta por igual a todos los casos). "pair 70" en benchmark.txt.
+func _bench_pair(number: int, game: Node) -> void:
+	var level: Level = game.level
+	game.cube.invincible = true
+	var names := ["normal", "luz por píxel (como antes)", "sin figuras"]
+	var times: Array[PackedFloat32Array] = []
+	for which in names.size():
+		times.append(PackedFloat32Array())
+	var triangles := [0, 0, 0]
+	var lit := {WallScenery.material(): true}
+	for node in level._terrain.get_children():
+		if node is MeshInstance3D and not node.is_in_group("wall_scenery"):
+			for surface in (node as MeshInstance3D).mesh.get_surface_count():
+				lit[(node as MeshInstance3D).mesh.surface_get_material(surface)] = true
+	_log("nivel %d: figuras, alternando" % number)
+	for turn in 12:
+		var order: Array = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]][turn / 3]
+		var which: int = order[turn % 3]
+		for node: GeometryInstance3D in get_tree().get_nodes_in_group("wall_scenery"):
+			node.visible = which != 2
+		for mat: StandardMaterial3D in lit:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if which == 1 else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		_put(game, level.start_cell, level.start_heading)
+		await _wait(1.0)
+		var begin := Time.get_ticks_usec()
+		var last := begin
+		var part := PackedFloat32Array()
+		while last - begin < 8000000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			part.append((now - last) / 1000.0)
+			last = now
+			triangles[which] = maxi(triangles[which], int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		times[which].append_array(part)
+		_log("  %s: %.1f fps" % [names[which], part.size() * 1000000.0 / (last - begin)])
+	for which in names.size():
+		var all: PackedFloat32Array = times[which]
+		all.sort()
+		var total := 0.0
+		var slow := 0
+		for ms in all:
+			total += ms
+			slow += int(ms > 20.0)
+		_log("  TOTAL %s: %.1f fps | p95 %.1f p99 %.1f ms | >20 ms %.1f %% | tris máx %d" % [names[which], all.size() * 1000.0 / total,
+			all[int(all.size() * 0.95)], all[int(all.size() * 0.99)], 100.0 * slow / all.size(), triangles[which]])
 
 
 ## Los _process se apagan y se llaman desde aquí, en el mismo orden.

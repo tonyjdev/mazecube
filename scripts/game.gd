@@ -160,7 +160,7 @@ const IMMUNITY_HUM_FADE := 0.25
 var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
 ## Primer nivel (índice) después de cada zona que tiene muros propios (ver WallScenery).
-const SCENERY_ENDS: Array[int] = [34, 60, 75]
+const SCENERY_ENDS: Array[int] = [34, 60, 75, 100, 114]
 
 var _in_boss_arena := false
 ## En la segunda parte del nivel (ver _enter_inside).
