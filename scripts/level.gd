@@ -491,6 +491,10 @@ var _terrain: Node3D
 static var _warmed := {}
 var _terrain_builder: TerrainBuilder
 var _wall_set := {}
+## Los muros de este nivel pueden tener forma de árbol, de roca o de río (lo pide
+## Game antes de construirlo) y los que la tienen (ver WallScenery.plan).
+var has_scenery := false
+var _scenery := {}
 ## Casillas ya exploradas (las que han estado cerca del cubo, ver
 ## mark_seen_around): el mapa de la pausa solo enseña esas. Se mantienen al
 ## morir y se borran al reiniciar. casilla -> distancia más corta a la que ha
@@ -514,6 +518,7 @@ func configure(data: Dictionary) -> void:
 	spawner_settings = data.get("spawners", {})
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
+	has_scenery = false
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
 	interior_settings = data.get("interior", {})
@@ -597,6 +602,7 @@ func build() -> void:
 	if not interior_settings.is_empty():
 		_terrain_builder.shade = _shade_at
 	_wall_set.clear()
+	_scenery = WallScenery.plan(self) if has_scenery else {}
 	var goal_mat := _make_material(GOAL_COLOR)
 	# Muros y baldosas normales se dibujan con MultiMesh (una llamada de dibujo
 	# por tipo de bloque): los mapas grandes tienen miles de casillas.
@@ -604,6 +610,8 @@ func build() -> void:
 	## "bloque" -> casillas; las del suelo, "bloque|0" y "bloque|1" (ajedrezado).
 	var wall_groups := {}
 	var floor_groups := {}
+	## "bloque|figura" -> casillas de los muros con forma de otra cosa.
+	var mound_groups := {}
 
 	for z in layout.size():
 		var row: String = layout[z]
@@ -621,6 +629,12 @@ func build() -> void:
 			if symbol == "#" or BUTTON_CHARS.contains(symbol) or symbol == MORTAR_CHAR \
 					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or TORCH_WALLS.contains(symbol):
 				wall_cells.append(cell)
+				if _scenery.has(cell):
+					# La base es un montículo del bloque del suelo; el río no lleva.
+					var kind: int = _scenery[cell]["kind"]
+					if kind != WallScenery.RIVER:
+						_group(mound_groups, "%s|%d" % [WallScenery.FLOORS[_block_at(cell, "floor")], kind], cell)
+					continue
 				_group(wall_groups, _block_at(cell, "wall"), cell)
 				if symbol == MORTAR_CHAR:
 					mortar_cells.append(cell)
@@ -693,6 +707,11 @@ func build() -> void:
 	for id: String in wall_groups:
 		_add_multimesh(wall_groups[id], id, Vector3(CELL_SIZE, WALL_HEIGHT, CELL_SIZE),
 			WALL_HEIGHT * 0.5, Color.WHITE, TERRAIN_WALL)
+	for key: String in mound_groups:
+		var parts := key.split("|")
+		var height: float = WallScenery.BASE_HEIGHT[int(parts[1])]
+		_add_multimesh(mound_groups[key], parts[0], Vector3(CELL_SIZE, height, CELL_SIZE), height * 0.5,
+			WallScenery.MOUND_TINT, TERRAIN_WALL)
 	var tile_size := Vector3(CELL_SIZE * 0.96, FLOOR_THICKNESS, CELL_SIZE * 0.96)
 	for key: String in floor_groups:
 		var parts := key.split("|")
@@ -706,6 +725,11 @@ func build() -> void:
 	_terrain.visible = false
 	add_child(_terrain)
 	_terrain_builder.build(_terrain)
+	if not _scenery.is_empty():
+		WallScenery.build(_terrain, _scenery)
+		for entry in WallScenery.reveal_entries(_scenery):
+			add_child(entry["instance"])
+			_reveal_multimeshes.append(entry)
 	_terrain_builder = null
 	if not dark_settings.is_empty():
 		darkness = Darkness.new(self, dark_settings)
@@ -2961,10 +2985,15 @@ func _add_terrain_box(cell: Vector2i, block: String, size: Vector3, y: float, ti
 		if kind == TERRAIN_FOUNDATION:
 			sides.append(is_void(other) or bridge_cell(other))
 		else:
-			sides.append(not _wall_set.has(other))
+			# Un muro tapa el lado de otro si es igual de alto o más.
+			sides.append(not _wall_set.has(other) or (kind == TERRAIN_WALL and _wall_top(other) < y + size.y * 0.5 - 0.001))
 	var top := kind != TERRAIN_FOUNDATION or not _wall_set.has(cell)
 	_terrain_builder.add_box(cell, Vector3(cell.x * CELL_SIZE, y, cell.y * CELL_SIZE), size,
 		block, tint, top, sides, turns, kind == TERRAIN_WALL)
+
+
+func _wall_top(cell: Vector2i) -> float:
+	return WallScenery.height(_scenery[cell]) if _scenery.has(cell) else WALL_HEIGHT
 
 
 static func _cell_hash(cell: Vector2i) -> int:

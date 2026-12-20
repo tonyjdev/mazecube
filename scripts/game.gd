@@ -159,6 +159,9 @@ const IMMUNITY_HUM_FADE := 0.25
 
 var current_level := 0
 ## Se está jugando la arena de pruebas del jefe en lugar del nivel.
+## Niveles (los primeros) cuyos muros pueden ser árboles, rocas o ríos (ver WallScenery).
+const SCENERY_LEVELS := 34
+
 var _in_boss_arena := false
 ## En la segunda parte del nivel (ver _enter_inside).
 var _inside := false
@@ -1019,6 +1022,7 @@ func _load_level(index: int) -> void:
 	GameState.current_level = current_level
 	var data := Levels.get_level(current_level)
 	level.configure(data)
+	level.has_scenery = current_level < SCENERY_LEVELS and not data.has("boss")
 	_set_background(data)
 	_star_turns = Levels.star_turns(current_level)
 	Music.play(Music.track_for_level(current_level))
