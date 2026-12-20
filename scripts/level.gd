@@ -495,6 +495,9 @@ var _wall_set := {}
 ## Game antes de construirlo) y los que la tienen (ver WallScenery.plan).
 var scenery_zone := 0
 var _scenery := {}
+## Entradas y salidas de mazmorra (campo "gates", ver Gateway) y las casillas de muro que tapan.
+var gates: Array = []
+var gate_cells := {}
 ## Decorado sin función: nubes, hojas, chispas... (ver AirDecor).
 var decor_settings := []
 ## Casillas ya exploradas (las que han estado cerca del cubo, ver
@@ -522,6 +525,8 @@ func configure(data: Dictionary) -> void:
 	block_regions = data.get("theme_regions", [])
 	scenery_zone = data.get("scenery", 0)
 	decor_settings = data.get("decor", [])
+	gates = data.get("gates", [])
+	gate_cells = Gateway.cells_of(gates)
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
 	interior_settings = data.get("interior", {})
@@ -632,6 +637,8 @@ func build() -> void:
 			if symbol == "#" or BUTTON_CHARS.contains(symbol) or symbol == MORTAR_CHAR \
 					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or TORCH_WALLS.contains(symbol):
 				wall_cells.append(cell)
+				if gate_cells.has(cell):
+					continue
 				if _scenery.has(cell):
 					# La base es un montículo; los ríos y las dunas no lo llevan.
 					if _scenery[cell].has("mound"):
@@ -733,6 +740,10 @@ func build() -> void:
 			add_child(entry["instance"])
 			_reveal_multimeshes.append(entry)
 	_terrain_builder = null
+	for gate: Dictionary in gates:
+		var gateway := Gateway.new(gate["kind"])
+		gateway.position = Vector3(gate["cell"].x * CELL_SIZE, 0.0, gate["cell"].y * CELL_SIZE)
+		add_child(gateway)
 	for settings: Dictionary in decor_settings:
 		add_child(AirDecor.new(settings))
 	if not dark_settings.is_empty():
@@ -3031,6 +3042,8 @@ func _add_terrain_box(cell: Vector2i, block: String, size: Vector3, y: float, ti
 
 
 func _wall_top(cell: Vector2i) -> float:
+	if gate_cells.has(cell):
+		return 0.0
 	return WallScenery.height(_scenery[cell]) if _scenery.has(cell) else WALL_HEIGHT
 
 

@@ -272,6 +272,8 @@ static func _join_dunes(level: Level, planned: Dictionary) -> void:
 ## Muro corriente que no sujeta nada, con alguna casilla de paso cerca (lo que
 ## queda en medio de un macizo no se cambia: no se ve y solo costaría).
 static func _usable(level: Level, cell: Vector2i) -> bool:
+	if level.gate_cells.has(cell) or level.gate_cells.has(cell + Vector2i.UP) or level.gate_cells.has(cell + Vector2i.DOWN):
+		return false
 	if not level._is_plain_wall(cell) or cell == level._shop_config \
 			or (level.scenery_zone == 1 and not FLOORS.has(level._block_at(cell, "floor"))):
 		return false

@@ -70,6 +70,8 @@ var _who_mode := false
 ## quitando cosas de una en una.
 var _why_mode := false
 var _pair_mode := false
+## Modo «gate»: con y sin la escalinata de la mazmorra (ver Gateway), con el cubo parado a su lado.
+var _gate_mode := false
 const LEAK_PHASE := 15.0
 const FRAMES_TIME := 40.0
 const SLOW_FRAME_MS := 25.0
@@ -108,6 +110,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._why_mode = true
 		elif word.strip_edges() == "pair":
 			bench._pair_mode = true
+		elif word.strip_edges() == "gate":
+			bench._gate_mode = true
 		elif word.strip_edges() == "diag":
 			bench._diag = true
 		elif word.strip_edges() == "frozen":
@@ -185,6 +189,9 @@ func _bench_level(number: int) -> void:
 		return
 	if _pair_mode:
 		await _bench_pair(number, game)
+		return
+	if _gate_mode:
+		await _bench_gate(number, game)
 		return
 	if _who_mode:
 		await _bench_who(number, game)
@@ -655,6 +662,41 @@ func _bench_pair(number: int, game: Node) -> void:
 			slow += int(ms > 20.0)
 		_log("  TOTAL %s: %.1f fps | p95 %.1f p99 %.1f ms | >20 ms %.1f %% | tris máx %d" % [names[which], all.size() * 1000.0 / total,
 			all[int(all.size() * 0.95)], all[int(all.size() * 0.99)], 100.0 * slow / all.size(), triangles[which]])
+
+
+func _bench_gate(number: int, game: Node) -> void:
+	var level: Level = game.level
+	game.cube.invincible = true
+	var gates := level.get_children().filter(func(node: Node) -> bool: return node is Gateway)
+	var cell: Vector2i = level.gates[0]["cell"]
+	_put(game, cell if cell == level.start_cell else cell + Vector2i.UP, level.start_heading)
+	game.cube.set_process(false)
+	_log("nivel %d: escalinata en %s, cubo en %s" % [number, cell, game.cube.cell])
+	await _wait(3.0)
+	var times: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+	for turn in 8:
+		var which: int = [0, 1, 1, 0][turn % 4]
+		for gate: Node3D in gates:
+			gate.visible = which == 0
+		await _wait(1.0)
+		var begin := Time.get_ticks_usec()
+		var last := begin
+		while last - begin < 8000000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			times[which].append((now - last) / 1000.0)
+			last = now
+	for which in 2:
+		var all := times[which]
+		all.sort()
+		var total := 0.0
+		var slow := 0
+		for ms in all:
+			total += ms
+			slow += int(ms > 20.0)
+		_log("  TOTAL %s: %.1f fps | p95 %.1f p99 %.1f ms | >20 ms %.1f %%" % [["con", "sin"][which], all.size() * 1000.0 / total,
+			all[int(all.size() * 0.95)], all[int(all.size() * 0.99)], 100.0 * slow / all.size()])
+	game.cube.set_process(true)
 
 
 ## Los _process se apagan y se llaman desde aquí, en el mismo orden.

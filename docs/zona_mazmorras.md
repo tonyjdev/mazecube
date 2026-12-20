@@ -48,4 +48,16 @@ Comprobado el 2026-12-20 con un bot que recorre en el juego el camino del resolv
 Medido en el móvil (Redmi Note 11S, 2026-12-20, cubo rodando cerca de la salida): niveles 89, 90, 96, 98 y 99 a 60 fps, con entre un
 0,4 % y un 3 % de fotogramas de más de 20 ms.
 
-Pendiente: la entrada y la salida con estructura, y la música.
+## Entrada y salida
+
+Campo `"gates"` del nivel: `[{"kind": tipo, "cell": casilla de la salida o la meta}]`, dibujado por `scripts/gateway.gd`. Solo se ve:
+ocupa casillas que siguen siendo muro, así que ni el recorrido ni los choques cambian.
+
+- `down` (meta del 75): escalera que baja a oscuras bajo un torreón, con dos antorchas.
+- `arrival` (salida del 76): la escalera por la que se ha bajado, con el arco y la arena del desierto arriba.
+- `up` (meta del 100): escalinata hasta un arco con hierba, flores y un cerezo al otro lado.
+
+En los niveles a oscuras entra por ellas luz del día (`Gateway.DAYLIGHT`), que no llega a la arena de El Carcelero. La cámara mira
+desde el sur: lo alto va al sur de la casilla para no taparla.
+
+Pendiente: la salida del 101 (cuando exista) y la música.

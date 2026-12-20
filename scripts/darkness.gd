@@ -123,6 +123,10 @@ func _init(target: Level, settings: Dictionary) -> void:
 				var cell := Vector2i(x - 1, z - 1)
 				if not areas.any(func(area: Rect2i) -> bool: return area.has_point(cell)):
 					_bytes[(z * _width + x) * 3 + 2] = int(255 * clampf(settings.get("outside", 1.0), 0.0, 1.0))
+	var daylight := Gateway.daylight_of(level.gates)
+	for cell: Vector2i in daylight:
+		if _index(cell) >= 0:
+			_bytes[_index(cell) * 3 + 2] = int(255 * float(daylight[cell]))
 	_image = Image.create_from_data(_width, _height, false, Image.FORMAT_RGB8, _bytes)
 	_texture = ImageTexture.create_from_image(_image)
 	_material.set_shader_parameter("light", _texture)

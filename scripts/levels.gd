@@ -106,6 +106,9 @@ extends RefCounted
 ## start_heading es el rumbo inicial en casillas (x, z): (1, 0) derecha,
 ## (-1, 0) izquierda, (0, 1) abajo, (0, -1) arriba.
 ##
+## "gates" (opcional): escalinatas de entrada y salida de las mazmorras junto a
+## la salida o la meta; solo se ven (ver Gateway).
+##
 ## "turns" es el mínimo de giros necesarios para resolver el nivel con las
 ## reglas del juego (rebote, giros descartados hacia muros y puertas, sin giro
 ## en la casilla de salida, una sola llave a la vez), sin contar perseguidores
@@ -3032,6 +3035,7 @@ const LIST: Array[Dictionary] = [
 		"shop_front": Vector2i(4, 1),
 		"chests": [Vector2i(7, 8)],
 		"checkpoints": [Vector2i(11, 9)],
+		"gates": [{"kind": "down", "cell": Vector2i(28, 5)}],
 		"theme": {"floor": "sand", "wall": "sandstone"},
 		"theme_regions": [
 			{"rect": Rect2i(0, 0, 12, 6), "floor": "stone", "wall": "crystal"},
@@ -3064,6 +3068,7 @@ const LIST: Array[Dictionary] = [
 		"collectible": Vector2i(13, 7),
 		"star_turns": 24,
 		"dark": {"ambient": 0.0},
+		"gates": [{"kind": "arrival", "cell": Vector2i(1, 1)}],
 		"theme": {"floor": "stone", "wall": "mossy_stone"},
 		"scenery": 6,
 		"decor": [{"kind": "dust"}],
@@ -4143,6 +4148,7 @@ const LIST: Array[Dictionary] = [
 			"burrows": [Vector2i(10, 0), Vector2i(10, 10), Vector2i(3, 6), Vector2i(17, 4)]},
 		"dark": {"ambient": 0.0},
 		"checkpoints": [Vector2i(2, 9)],
+		"gates": [{"kind": "up", "cell": Vector2i(19, 5)}],
 		"theme": {"floor": "stone", "wall": "stone_bricks"},
 		"background": Color(0.02, 0.02, 0.04),
 		"sky_reflections": false,
