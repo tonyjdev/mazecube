@@ -60,6 +60,8 @@ static var _tile_meshes := {}
 
 ## Quién la ha agrietado (para limitar cuántas tiene cada plantador).
 var source: Node = null
+## No suena al romperse (ver Level.crack_floor).
+var silent := false
 var phase := Phase.CRACKING
 
 var _crack_time := CRACK_TIME

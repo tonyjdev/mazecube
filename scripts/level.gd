@@ -986,18 +986,20 @@ func can_crack(cell: Vector2i) -> bool:
 
 
 ## Agrieta la baldosa de `cell` (ver FloorHole); `source` es el plantador y
-## `crack_time`, lo que tarda en hundirse.
-func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIME) -> bool:
+## `crack_time`, lo que tarda en hundirse; con `silent`, el ruido lo pone quien la
+## rompe (nueve a la vez saturan).
+func crack_floor(cell: Vector2i, source: Node, crack_time := FloorHole.CRACK_TIME, silent := false) -> bool:
 	if not can_crack(cell):
 		return false
 	var hole := _make_hole(cell)
 	hole.source = source
+	hole.silent = silent
 	hole.set_crack_time(crack_time)
 	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
 	add_child(hole)
 	_holes[cell] = hole
 	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
-	if not is_nan(volume):
+	if not silent and not is_nan(volume):
 		Sfx.play("crack", 0.15, volume - 4.0)
 	return true
 
@@ -1056,7 +1058,7 @@ func _update_holes(delta: float) -> void:
 				_cells_changed([cell], true)
 				_solid_dirty = true
 				var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
-				if not is_nan(volume):
+				if not hole.silent and not is_nan(volume):
 					Sfx.play("collapse", 0.1, volume - 6.0)
 				_drop_cube_if_over(cell)
 			FloorHole.Event.CLOSED:

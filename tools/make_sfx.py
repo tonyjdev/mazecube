@@ -99,6 +99,76 @@ def save_soft(name, track, peak=0.85, fade=0.12):
     save(name, [v if i < start else v * (len(track) - 1 - i) / n for i, v in enumerate(track)], peak)
 
 
+def iron(freq, seconds, decay, volume=1.0):
+    """Hierro grueso: parciales graves que no son armónicos y se apagan antes cuanto más altos."""
+    return [v * volume for v in mix(*[tone(freq * k, seconds, "triangle", attack=0.002, decay=decay / (1 + i * 0.6), volume=1.0 / (1 + i))
+                                      for i, k in enumerate((1.0, 1.58, 2.24, 2.92))])]
+
+
+def chain(count, gap, volume=0.5, freq=230):
+    """Eslabones que chocan, uno tras otro."""
+    return mix(*[offset(mix(iron(freq * (1 + 0.13 * (k * 5 % 4)), 0.12, 0.03, volume),
+                            noise(0.03, decay=0.008, lowpass=0.35, volume=volume * 0.7)), k * gap + (k % 3) * gap * 0.18)
+                 for k in range(count)])
+
+
+def make_jailer():
+    """El Carcelero: hierro, cadenas y voz hueca dentro del yelmo. Nada agudo."""
+    # Despierta: las cadenas se arrastran y un bramido hueco llena la sala.
+    save_soft("jailer_wake", mix(chain(9, 0.11, 0.45), offset(mix(
+        tone(58, 1.2, "rich", attack=0.2, decay=0.6, sweep_to=84, vibrato=0.04),
+        tone(87, 1.2, "triangle", attack=0.25, decay=0.55, sweep_to=118, vibrato=0.06, volume=0.6),
+        noise(1.2, decay=0.6, lowpass=0.09, attack=0.25, volume=1.8)), 0.35)), peak=0.75)
+    # Un paso: bota de hierro en la losa y un eslabón.
+    save_soft("jailer_step", mix(tone(88, 0.16, decay=0.04, sweep_to=48), iron(150, 0.14, 0.03, 0.4),
+                                 offset(iron(260, 0.1, 0.02, 0.22), 0.07)), peak=0.5, fade=0.04)
+    # Voltea la bola: soplidos cada vez más rápidos y la cadena tensa.
+    whirl, at = [chain(8, 0.1, 0.22)], 0.0
+    for k in range(4):
+        whirl.append(offset(noise(0.34, decay=0.11, lowpass=0.13, attack=0.1, volume=1.5 + k * 0.35), at))
+        whirl.append(offset(tone(78 + k * 9, 0.28, "rich", attack=0.1, decay=0.09, volume=0.4), at))
+        at += 0.27 - k * 0.03
+    save_soft("jailer_whirl", mix(*whirl), peak=0.55)
+    # El mazazo: voltea despacio, más hondo, y coge aire dentro del yelmo.
+    heavy = [chain(11, 0.15, 0.25, 170), tone(44, 1.7, "rich", attack=1.2, sweep_to=82, volume=0.7)]
+    for k in range(4):
+        heavy.append(offset(noise(0.5, decay=0.16, lowpass=0.09, attack=0.16, volume=2.0 + k * 0.6), k * 0.4))
+        heavy.append(offset(tone(54 + k * 8, 0.45, "rich", attack=0.15, decay=0.14, volume=0.5), k * 0.4))
+    save_soft("jailer_slam_warn", mix(*heavy), peak=0.7)
+    # La suelta: la cadena corre detrás.
+    save_soft("jailer_throw", mix(noise(0.32, decay=0.12, lowpass=0.18, attack=0.05, volume=1.4), chain(5, 0.045, 0.35),
+                                  tone(120, 0.28, "rich", attack=0.03, decay=0.1, sweep_to=70, volume=0.4)), peak=0.55)
+
+    def rubble(count, gap, start):
+        return [offset(noise(0.12, decay=0.032, lowpass=0.26, volume=0.8 * (1 - k / count)), start + k * gap + (k % 3) * 0.018)
+                for k in range(count)]
+    # Cae y rompe la baldosa: porrazo, hierro y cascotes al pozo.
+    save_soft("jailer_hit", mix(tone(92, 0.4, decay=0.1, sweep_to=38, volume=1.3), iron(132, 0.35, 0.08, 0.5),
+                                noise(0.14, decay=0.035, lowpass=0.3, volume=1.0), *rubble(6, 0.065, 0.08)), peak=0.75)
+    # El mazazo hunde nueve: más hondo y una caída larga de piedra.
+    save_soft("jailer_slam", mix(tone(70, 0.9, decay=0.24, sweep_to=28, volume=1.6), iron(98, 0.7, 0.16, 0.55),
+                                 noise(0.3, decay=0.08, lowpass=0.24, volume=1.3), noise(1.2, decay=0.45, lowpass=0.07, attack=0.06, volume=1.8),
+                                 *rubble(13, 0.075, 0.1)), peak=0.9)
+    # Deslumbrado: gruñido de sorpresa que cae y la armadura que se tambalea.
+    save_soft("jailer_dazed", mix(tone(165, 0.55, "rich", attack=0.03, decay=0.25, sweep_to=82, vibrato=0.1, volume=0.9),
+                                  noise(0.5, decay=0.2, lowpass=0.12, attack=0.04, volume=0.8),
+                                  *[offset(iron(170 - k * 12, 0.2, 0.045, 0.45 - k * 0.07), 0.2 + k * 0.17) for k in range(4)]), peak=0.65)
+    # Lo golpean: peto abollado, quejido hueco y la llave que cae.
+    save_soft("jailer_hurt", mix(iron(118, 0.6, 0.15, 1.0), tone(80, 0.3, decay=0.08, sweep_to=42, volume=1.1),
+                                 noise(0.1, decay=0.025, lowpass=0.35, volume=0.8),
+                                 offset(tone(185, 0.6, "rich", attack=0.03, decay=0.26, sweep_to=68, vibrato=0.08, volume=0.7), 0.06),
+                                 *[offset(iron(390, 0.16, 0.035, v), t) for t, v in ((0.62, 0.3), (0.76, 0.2), (0.84, 0.12))]), peak=0.75)
+    # Va a apagar un hachero: gruñido bajo mientras levanta la bola.
+    save_soft("jailer_snuff", mix(tone(66, 0.8, "rich", attack=0.2, decay=0.5, sweep_to=98, vibrato=0.08),
+                                  noise(0.8, decay=0.45, lowpass=0.1, attack=0.25, volume=1.3), chain(5, 0.13, 0.22)), peak=0.55)
+    # Cae derrotado: la armadura vacía se desarma pieza a pieza.
+    fall = [tone(72, 0.8, decay=0.2, sweep_to=32, volume=1.2), noise(0.3, decay=0.08, lowpass=0.28, volume=1.0),
+            tone(150, 1.1, "rich", attack=0.04, decay=0.5, sweep_to=44, vibrato=0.06, volume=0.6)]
+    for k in range(8):
+        fall.append(offset(iron(205 - k * 13, 0.35, 0.08, 0.7 - k * 0.06), 0.12 + k * 0.13 + (k % 2) * 0.05))
+    save_soft("jailer_break", mix(*fall), peak=0.85)
+
+
 def main():
     # Vuelco del cubo: golpe sordo y corto sobre el suelo.
     save("roll", mix(tone(95, 0.12, decay=0.03, sweep_to=70), noise(0.06, decay=0.012, lowpass=0.25, volume=0.5)),
@@ -597,6 +667,7 @@ def main():
     save_soft("torch_light", mix(*embers), peak=0.65)
     save_soft("torch_out", mix(noise(0.7, decay=0.22, lowpass=0.3, attack=0.02, volume=1.0),
                          tone(165, 0.5, "triangle", decay=0.16, sweep_to=82, volume=0.5)), peak=0.45)
+    make_jailer()
     print("Sonidos generados en", OUT)
 
 

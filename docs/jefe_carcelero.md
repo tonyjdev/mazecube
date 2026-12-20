@@ -1,7 +1,7 @@
 # El Carcelero — jefe de las mazmorras (zona IV)
 
 > **Estado** (2026-12-20): combate hecho en su arena de pruebas (**F1**, o `carcelero` en `user://boss_arena.txt`; también se
-> llega al completar `mazmorra5`). Aprobado por el usuario. Faltan los sonidos propios (usa los de otros jefes),
+> llega al completar `mazmorra5`). Aprobado por el usuario. Sonidos propios hechos. Faltan
 > la música, la enciclopedia y su nivel (el 100).
 
 ## Idea
@@ -38,6 +38,13 @@ los hoyos no se ven: hay que recordarlos o llevar luz. Nunca lanza si el hoyo de
 
 **Oscuridad**: la sala es la más negra de la zona (`ambient` 0). Solo se ven sin luz el jefe y la marca
 roja de su golpe; ni los hoyos, ni los perseguidores, ni los hacheros apagados.
+
+## Sonidos
+
+Hierro, cadenas y una voz hueca dentro del yelmo, todo grave (`make_jailer` en `tools/make_sfx.py`): despierta, pasos (se oyen
+a 9 casillas o menos), voltea la bola, la suelta, rompe la baldosa, prepara el mazazo, lo da, queda deslumbrado, recibe un
+golpe, va a apagar un hachero y se desarma al caer. Sus hoyos no usan el ruido común de baldosa rota ni su golpe el pisotón
+de los demás jefes: sumados, saturaban.
 
 ## Pruebas
 

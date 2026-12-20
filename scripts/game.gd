@@ -275,7 +275,9 @@ func _ready() -> void:
 			camera.shake()
 			GameState.vibrate(GameState.VIBRATION_BOMB))
 	level.boss_crashed.connect(func(_cell: Vector2i) -> void:
-		Sfx.play("stomp", 0.05)
+		# El Carcelero trae su propio golpe: los dos juntos saturan.
+		if not level.boss is JailerBoss:
+			Sfx.play("stomp", 0.05)
 		camera.shake()
 		GameState.vibrate(GameState.VIBRATION_STOMP))
 	level.boss_hit.connect(_on_boss_hit)

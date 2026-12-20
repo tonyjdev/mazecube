@@ -35,6 +35,9 @@ const PULL_TIME := 0.45
 const CHAIN_GAP := 0.3
 const CHAIN_PATIENCE := 1.6
 const DAZE_TIME := 0.5
+## Hasta dónde se oyen sus pasos y cuántos dB pierden por casilla.
+const STEP_RADIUS := 9.0
+const STEP_FALLOFF := 1.5
 ## Mazazo: aviso, distancia mínima (para no hundir su propia casilla) y tamaño de la bola.
 const SLAM_WARN := 1.9
 const SLAM_DISTANCE := 3.0
@@ -95,6 +98,9 @@ var _hot_left := 0.0
 var _blast: Array[Vector2i] = []
 var _slam := false
 var _tandas := 0
+## Ya ha soltado la bola (para el sonido), y la casilla en la que sonó su último paso.
+var _released := false
+var _step_from := Vector2i.MAX
 ## Casillas golpeadas que aún no se han podido romper -> segundos que quedan para intentarlo.
 var _breaking := {}
 ## Vuelta de la bola: lo que falta y desde dónde (en coordenadas del tablero).
@@ -176,7 +182,7 @@ func take_hit() -> void:
 	_squash = 1.0
 	_drop_key()
 	if _lose_life():
-		Sfx.play("charger_hurt", 0.05, 0.0, 0.8)
+		Sfx.play("jailer_hurt", 0.05)
 		Sfx.play("birds", 0.0, -6.0)
 		for torch: Vector2i in level.lit_torches():
 			level.snuff_torch(torch)
@@ -188,7 +194,7 @@ func take_stomp() -> void:
 		take_hit()
 	elif state == State.THROW or state == State.GAP or state == State.SNUFF:
 		_squash = 1.0
-		Sfx.play("charger_hurt", 0.05, -5.0, 0.95)
+		Sfx.play("jailer_hurt", 0.05, -5.0, 1.15)
 		_finish_throws(false)
 
 
@@ -242,10 +248,13 @@ func _process(delta: float) -> void:
 			if not _sees_cube():
 				_state_left = WAKE_TIME
 			elif _state_left <= 0.0:
-				Sfx.play("charger_roar", 0.0, 0.0, 0.75)
+				Sfx.play("jailer_wake")
 				_rest_left = 1.0
 				_enter(State.STALK, 0.0)
 		State.THROW:
+			if not _released and _state_left <= FLIGHT_TIME:
+				_released = true
+				Sfx.play("jailer_throw", 0.05)
 			if _state_left <= 0.0:
 				_land()
 		State.GAP:
@@ -323,7 +332,7 @@ func _choose_next() -> Vector2i:
 	for torch in torches:
 		var front := level.torch_front(torch)
 		if front == cell:
-			Sfx.play("charger_growl", 0.05, -4.0, 0.8)
+			Sfx.play("jailer_snuff", 0.05)
 			_enter(State.SNUFF, phase()["snuff"])
 			return cell
 		if dist.has(front) and dist[front] < best:
@@ -367,7 +376,8 @@ func _try_throw() -> bool:
 	for mark: Node3D in [_mark, _big_mark]:
 		mark.position = Vector3(_target.x, 0.025, _target.y) * Level.CELL_SIZE
 	_throws_left -= 1
-	Sfx.play("worm_rumble", 0.05, 0.0 if _slam else -3.0, 0.8 if _slam else 1.25)
+	Sfx.play("jailer_slam_warn" if _slam else "jailer_whirl", 0.04)
+	_released = false
 	_enter(State.THROW, aim["time"])
 	return true
 
@@ -394,7 +404,7 @@ func _leaves_room(blast: Array[Vector2i]) -> bool:
 func _break_floor(delta: float) -> void:
 	for c: Vector2i in _breaking.keys():
 		_breaking[c] -= delta
-		if _breaking[c] <= 0.0 or level.crack_floor(c, self, BREAK_TIME):
+		if _breaking[c] <= 0.0 or level.crack_floor(c, self, BREAK_TIME, true):
 			_breaking.erase(c)
 
 
@@ -405,7 +415,7 @@ func _land() -> void:
 			_breaking[c] = BREAK_PATIENCE
 	_pull_left = PULL_TIME
 	_pull_from = Vector3(_target.x, 0.2, _target.y) * Level.CELL_SIZE
-	Sfx.play("stomp", 0.05, 2.0 if _slam else -2.0, 0.65 if _slam else 0.85)
+	Sfx.play("jailer_slam" if _slam else "jailer_hit", 0.05, -1.5 if _slam else -2.5)
 	level.boss_crashed.emit(_target)
 	waves.crush(Vector2(_target), 1.9 if _slam else HIT_DISTANCE)
 	if _throws_left > 0:
@@ -421,7 +431,7 @@ func _finish_throws(can_stun: bool) -> void:
 		if cube and cube.is_alive() and cube.occupies(cell):
 			cube.die()
 			return
-		Sfx.play("charger_growl", 0.05, 0.0, 1.1)
+		Sfx.play("jailer_dazed", 0.05)
 		_enter(State.STUN, phase()["stun"])
 	else:
 		_enter(State.DAZE, DAZE_TIME)
@@ -574,11 +584,16 @@ func _add_debris(debris: EnemyDebris, center: Vector3) -> void:
 
 
 func _destroy_sound() -> String:
-	return "shatter"
+	return "jailer_break"
 
 
 func _animate(delta: float) -> void:
 	_time += delta
+	if _moving and _step_from != _from:
+		_step_from = _from
+		var volume := level.sound_volume(cell, STEP_RADIUS, STEP_FALLOFF)
+		if not is_nan(volume):
+			Sfx.play("jailer_step", 0.08, volume - 5.0)
 	var asleep := state == State.SLEEP
 	var stunned := state == State.STUN
 	var lit := not asleep and in_light(cell)
