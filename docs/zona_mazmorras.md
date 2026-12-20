@@ -1,15 +1,34 @@
 # Zona de mazmorras
 
-Zona IV del mapa (76-100, ver `docs/plan_200_niveles.md`). Están hechos los cinco primeros y el del jefe, El Carcelero (100). En
+Zona IV del mapa (76-100, ver `docs/plan_200_niveles.md`). Están hechos los 25; el último es el del jefe, El Carcelero (100). En
 depuración, F2 abre el 76 como arena y F1 el del jefe (sin recompensa ni progreso).
 
-| Nivel | Nombre | Oscuridad |
-|---|---|---|
-| 76 | Primeras antorchas | Entera. Enseña los hacheros |
-| 77 | Los calabozos | Entera |
-| 78 | La bodega | Entera |
-| 79 | Las criptas | Entera |
-| 80 | El cuerpo de guardia | Media; la otra mitad, en penumbra |
+| Nivel | Nombre | Oscuridad | Giros | Idea |
+|---|---|---|---|---|
+| 76 | Primeras antorchas | Entera. Enseña los hacheros | 16 | |
+| 77 | Los calabozos | Entera | 20 | |
+| 78 | La bodega | Entera | 27 | |
+| 79 | Las criptas | Entera | 30 | |
+| 80 | El cuerpo de guardia | Media; la otra mitad, en penumbra | 37 | |
+| 81 | El pozo | Entera | 30 | Laberinto con pinchos y un perseguidor |
+| 82 | La armería | Entera | 33 | Láseres y patrulleros entre muros que se rompen |
+| 83 | Los grilletes | Entera | 35 | Dos barrotes y una puerta |
+| 84 | El osario | Entera | 36 | Laberinto con portales de atajo y pinchos |
+| 85 | El foso | El tercio central; el resto, en penumbra | 33 | Islas sobre el vacío y un puente colgante |
+| 86 | El archivo | Entera | 38 | Salas de madera con un obstáculo móvil |
+| 87 | Las despensas | Entera | 39 | Laberinto de madera con dos perseguidores |
+| 88 | Los pasadizos | Entera | 40 | Los portales cortan el camino |
+| 89 | La guardia nocturna | La mitad derecha; la otra, en penumbra | 38 | Cuatro patrulleros y láseres |
+| 90 | La capilla | Entera | 34 | Salas grandes con muchos hacheros. Tienda |
+| 91 | El corredor de las sombras | Entera | 42 | Laberinto con láseres |
+| 92 | El doble fondo | Entera | 43 | Portales que cortan y portales de atajo |
+| 93 | El puente de los condenados | La mitad izquierda; la otra, en penumbra | 40 | Islas y dos puentes colgantes |
+| 94 | La cámara de los cerrojos | Entera | 45 | Dos barrotes y dos puertas |
+| 95 | Los olvidados | Entera | 46 | Laberinto con pinchos, perseguidores y obstáculo |
+| 96 | El mausoleo | Entera | 43 | Tres patrulleros, láseres y portales |
+| 97 | El laberinto ciego | Entera | 48 | El laberinto más grande, partido por portales |
+| 98 | El abismo sin fondo | El centro; el resto, en penumbra | 45 | El archipiélago más grande |
+| 99 | La puerta del carcelero | Entera | 50 | Lo junta casi todo, antes del jefe |
 
 - **Niveles**: los genera `python3 tools/build_dungeons.py` (es determinista) para pegar en su hueco de `Levels.LIST`.
   Las antorchas no cambian los giros mínimos.
@@ -22,4 +41,11 @@ dañar: hay que encenderlos y atraerlo a la luz.
 
 Combate: ver `docs/jefe_carcelero.md`.
 
-Pendiente: los otros 19 niveles (81-99), la entrada y la salida, la imagen y la música.
+Los niveles con foso (85, 93 y 98) nunca están del todo a oscuras: en penumbra se ve el borde del vacío.
+
+Comprobado el 2026-12-20 con un bot que recorre en el juego el camino del resolvedor: los 19 nuevos se completan.
+
+Medido en el móvil (Redmi Note 11S, 2026-12-20, cubo rodando cerca de la salida): niveles 89, 90, 96, 98 y 99 a 60 fps, con entre un
+0,4 % y un 3 % de fotogramas de más de 20 ms.
+
+Pendiente: la entrada y la salida con estructura, y la música.

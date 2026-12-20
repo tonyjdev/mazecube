@@ -422,7 +422,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 
 ### 6.1. Progresión
 
-- El juego tendrá **200 niveles** de **dificultad creciente**, 25 por cada una de las **ocho zonas** del mapa de niveles (apartado 7.2 y [`plan_200_niveles.md`](plan_200_niveles.md)). Ahora hay **121**; los que faltan (48-50, 56-60, 81-99, 101-125, 133-149 y 190-199) son huecos: en el mapa salen en gris, no se pueden pulsar y se pasa de largo al nivel siguiente que exista. El número de un nivel no cambia al rellenar huecos, porque las partidas guardadas van por él. Las partidas de la numeración anterior (115 niveles) se convierten solas la primera vez, y queda una copia en `progress_115.cfg`.
+- El juego tendrá **200 niveles** de **dificultad creciente**, 25 por cada una de las **ocho zonas** del mapa de niveles (apartado 7.2 y [`plan_200_niveles.md`](plan_200_niveles.md)). Ahora hay **140**; los que faltan (48-50, 56-60, 101-125, 133-149 y 190-199) son huecos: en el mapa salen en gris, no se pueden pulsar y se pasa de largo al nivel siguiente que exista. El número de un nivel no cambia al rellenar huecos, porque las partidas guardadas van por él. Las partidas de la numeración anterior (115 niveles) se convierten solas la primera vez, y queda una copia en `progress_115.cfg`.
 - Los niveles se eligen en el **selector de niveles** (apartado 7.2). Solo se puede entrar en los **completados** y en los **desbloqueados**: el nivel 1 está siempre desbloqueado, y completar un nivel con **al menos una estrella** (apartado 2.21) lo marca como completado y desbloquea el siguiente. Llegar a la meta sin ninguna estrella no lo completa.
 - **Pantalla de nivel completado:** al llegar a la meta se muestra «¡Nivel completado!».
   - Las **tres estrellas** aparecen una a una. Cada una crece con un pequeño rebote; las conseguidas son amarillas, con un destello en anillo y una campanada que sube de tono, y las no conseguidas son huecas y oscuras, con un golpe apagado. Debajo de cada una está su reto: «Sin morir», «Giros: 15/14» (los usados y el límite) y «Cubito dorado».
@@ -485,7 +485,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
   - **69-74** (final de la zona III): junta todo lo de la zona, de **36 a 48 giros**. El desierto de arena y arenisca (69-71) y, del 72 al 74, las **cuevas de cristal** (suelo de piedra y muros de cristal). Laberintos y salas.
   - **151-174** (zona VII, *Los territorios corrompidos*): sobre todo **archipiélagos** que se deshacen sobre el abismo, con algún laberinto y salas, de **45 a 75 giros**. La **corrupción** se extiende sobre la piedra (151-158, con los puentes de piedra y las islas amuralladas de sillería), después la tierra volcánica de **obsidiana y muros de magma** (159-166, puentes de magma) y al final la corrupción total sobre obsidiana (167-174).
   - **176-189** (zona VIII, *El núcleo enemigo*): la **fortaleza** de metal y obsidiana (176-183 con suelo de metal, 184-189 con suelo de obsidiana y muros de metal). Salas y pasillos, unos con salas grandes y pasillos largos y otros con salas pequeñas y muy juntas, vigilados por muchos cañones, con portales imprescindibles y más enemigos, de **62 a 114 giros**; el 115 es el más grande (108×58).
-- Los niveles **76 a 80** y el **100** (zona IV, *Las catacumbas sin luz*) son mazmorras a oscuras con antorchas; el 100 («La última celda», 21×11) es el del jefe **El Carcelero**. Detalles en [`zona_mazmorras.md`](zona_mazmorras.md) y [`jefe_carcelero.md`](jefe_carcelero.md).
+- Los niveles **76 a 100** (zona IV, *Las catacumbas sin luz*) son mazmorras a oscuras con antorchas, de **16 a 50 giros**; el 100 («La última celda», 21×11) es el del jefe **El Carcelero**. Detalles en [`zona_mazmorras.md`](zona_mazmorras.md) y [`jefe_carcelero.md`](jefe_carcelero.md).
 
 | Nivel | Nombre | Tamaño | Forma | Parejas llave/puerta | Muros destructibles | Power ups | Botones y barrotes | Giros mínimos |
 |---|---|---|---|---|---|---|---|---|
@@ -561,6 +561,25 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 | 78 | La bodega | 25×17 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 27 |
 | 79 | Las criptas | 31×28 | casi cuadrado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 30 |
 | 80 | El cuerpo de guardia | 42×25 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 37 |
+| 81 | El pozo | 27×19 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 30 |
+| 82 | La armería | 42×18 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 33 |
+| 83 | Los grilletes | 31×28 | casi cuadrado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 35 |
+| 84 | El osario | 31×21 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 36 |
+| 85 | El foso | 34×31 | casi cuadrado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 33 |
+| 86 | El archivo | 42×25 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 38 |
+| 87 | Las despensas | 33×21 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 39 |
+| 88 | Los pasadizos | 42×28 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 40 |
+| 89 | La guardia nocturna | 58×18 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 38 |
+| 90 | La capilla | 37×31 | casi cuadrado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 34 |
+| 91 | El corredor de las sombras | 37×19 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 42 |
+| 92 | El doble fondo | 42×28 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 43 |
+| 93 | El puente de los condenados | 52×23 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 40 |
+| 94 | La cámara de los cerrojos | 42×28 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 45 |
+| 95 | Los olvidados | 37×25 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 46 |
+| 96 | El mausoleo | 46×31 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 43 |
+| 97 | El laberinto ciego | 41×25 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 48 |
+| 98 | El abismo sin fondo | 46×31 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 45 |
+| 99 | La puerta del carcelero | 53×28 | apaisado, a oscuras (ver [`zona_mazmorras.md`](zona_mazmorras.md)) | | | | | 50 |
 | 100 | La última celda | 21×11 | sala del jefe El Carcelero, a oscuras | — | — | — | 1 barrote que abre su derrota | 4, sin contar el combate (jefe) |
 | 126 | Primeras nieves | 67×49 | islas flotantes, 2 puentes colgantes | amarilla, naranja, azul | 1 (4 golpes) | 1 velocidad | 1 botón, 1 barrote cerrado | 59 (2 perseguidores, 2 patrulleros, 1 obstáculo) |
 | 127 | El refugio | 76×42 | islas flotantes, 3 puentes colgantes | amarilla, naranja, azul | — | 2 velocidad | 2 botones, 2 barrotes cerrados | 60 (1 perseguidor, 3 patrulleros, 1 obstáculo) |

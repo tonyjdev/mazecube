@@ -57,7 +57,7 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
 DEBUG = False
 # Los que ya están hechos y aprobados (el reparto depende del número de nivel y
 # saldría otro): solo se reparte en los nuevos que se quiten de aquí.
-FIXED = set(range(1, 48)) | set(range(51, 56)) | set(range(61, 81)) | set(range(126, 133)) | set(range(150, 190)) | {100, 200}
+FIXED = set(range(1, 48)) | set(range(51, 56)) | set(range(61, 101)) | set(range(126, 133)) | set(range(150, 190)) | {200}
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
          "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}

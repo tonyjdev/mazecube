@@ -39,4 +39,4 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos (79)**: 48-50, 56-60, 81-99, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.
+**Huecos (60)**: 48-50, 56-60, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.
