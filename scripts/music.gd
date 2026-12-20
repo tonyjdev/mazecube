@@ -6,8 +6,8 @@ extends RefCounted
 ## pasar a otro nivel del mismo tramo).
 ##
 ## Temas (los compone tools/make_music.py, de unos 2 minutos cada uno): menu
-## y, para los niveles, cuatro en la zona I (la que más niveles tiene) y tres
-## en cada una de las demás; cada uno suena en un tramo de niveles (TRACKS).
+## y, para los niveles, cuatro en la zona I (la que más niveles tiene), tres
+## en cada una de las demás y dos en las mazmorras; cada uno suena en un tramo de niveles (TRACKS).
 ## Cada uno tiene una intro que suena solo al empezar: el bucle vuelve al
 ## punto que indica audio/music/loops.json.
 ##
@@ -32,7 +32,8 @@ const FADE_TIME := 1.5
 ## grandes travesías, 32-34 vacío y puentes colgantes, 35-42 islas flotantes,
 ## 43-50 el valle y el bosque; III: 51-60 montaña, 61-68 portales, pinchos,
 ## láseres y bombas, 69-71 desierto, 72-75 cuevas de cristal; IV (mazmorras):
-## de momento, el de las cuevas; VI: hielo; VII: 151-158 tierra corrompida,
+## 76-90 primeras salas, 91-100 lo más hondo y El Carcelero; V: de momento, el de
+## las cuevas; VI: hielo; VII: 151-158 tierra corrompida,
 ## 159-166 volcán y obsidiana, 167-175 la plaga y el abismo; VIII: 176-179 la
 ## fortaleza, 180-183 la fundición y el arsenal, 184-200 el final. Los nombres de
 ## los temas son los de las cinco zonas de antes.
@@ -40,6 +41,7 @@ const TRACKS := [
 	[0, "zone1a"], [13, "zone1b"], [24, "zone1d"],
 	[25, "zone1c"], [31, "zone1d"], [34, "zone2a"], [42, "zone2c"],
 	[51, "zone2b"], [60, "zone3a"], [68, "zone3b"], [71, "zone3c"],
+	[75, "dungeon1"], [90, "dungeon2"], [100, "zone3c"],
 	[125, "zone2b"],
 	[150, "zone4a"], [158, "zone4b"], [166, "zone4c"],
 	[175, "zone5a"], [179, "zone5c"], [183, "zone5b"],

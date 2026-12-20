@@ -60,4 +60,10 @@ ocupa casillas que siguen siendo muro, así que ni el recorrido ni los choques c
 En los niveles a oscuras entra por ellas luz del día (`Gateway.DAYLIGHT`), que no llega a la arena de El Carcelero. La cámara mira
 desde el sur: lo alto va al sur de la casilla para no taparla.
 
-Pendiente: la salida del 101 (cuando exista) y la música.
+## Música
+
+Dos temas propios (`tools/make_music.py`): `dungeon1` en los niveles 76-90 (dórico a 76 ppm: gotas de marimba grave con eco y un
+latido de bombo) y `dungeon2` en los 91-100 (menor armónica a 70 ppm, toms de marcha y voz grave). Lentos, graves y con muy pocos
+agudos.
+
+Pendiente: la salida del 101 (cuando exista).

@@ -17,6 +17,9 @@ grabaciones ni muestras externas. Cada tema es un bucle sin cortes:
      escala exótica; c: cuevas de cristal, lento y brillante).
   4. Los territorios corrompidos: tenso, sierras desafinadas y pulso grave
      (b: volcán, más pesado; c: la plaga y el abismo, lento y oscuro).
+  Mazmorras (dungeon1, dungeon2): piedra húmeda y eco, lento y grave, sin agudos
+     (1: gotas de marimba grave y latido de bombo; 2: lo más hondo, hasta El
+     Carcelero, con toms de marcha y una voz grave).
   5. El núcleo enemigo: intenso, rápido y con arpegios de semicorcheas (b: el
      final, aún más rápido; c: la fundición y el arsenal, mecánico).
 
@@ -953,9 +956,48 @@ def song_zone5c():
     return s
 
 
+def song_dungeon1():
+    prog_a = [0, 0, 5, 5, 3, 3, 4, 4]     # i VI iv v (dórico, las mazmorras)
+    prog_b = [3, 3, 0, 0, 6, 6, 4, 4]
+    s = Song("dungeon1", 76, 50 - 12, "dorian", [("I", [0, 0, 5, 5]), ("A", prog_a), ("B", prog_b), ("A", prog_a)],
+             seed=81)
+    s.add(airpad, s.pad_layer("IAB", octave=-1, size=3, bars_per_chord=2), gain=0.75, reverb=0.6)
+    # Gotas: notas sueltas de marimba grave con mucho eco.
+    s.add(marimba, s.arp_layer("IAB", [0, 2, 1, 10], step=1.0, octave=0, dur=0.6, vel=0.32, size=3), pan=-0.3,
+          gain=0.6, reverb=0.55, echo=0.5)
+    s.add(bass, s.bass_layer("AB", [(0, 1.8, 0, 0.85), (2.5, 1.3, 4, 0.55)]), gain=0.8, reverb=0.1)
+    s.add(flute, s.melody_layer("A", R_CALM, octave=0, seed=111), pan=0.2, gain=0.65, reverb=0.6, echo=0.35)
+    s.add(pluck, s.melody_layer("B", R_CALM, octave=0, seed=113), pan=-0.15, gain=0.75, reverb=0.5, echo=0.4)
+    drums = {"B": "X..x............", "t": "..........x.....", "r": "............x..."}
+    s.add("drums", s.drum_layer("AB", drums, fill={**drums, "t": "..........x.t.t."}),
+          gain={"B": 0.8, "t": 0.6, "r": 0.4}, pan={"t": -0.3, "r": 0.3}, reverb=0.5)
+    s.add("drums", s.drum_layer("I", {"B": "X..x............"}), gain=0.6, reverb=0.5)
+    return s
+
+
+def song_dungeon2():
+    prog_a = [0, 0, 1, 1, 0, 0, 6, 4]     # i bII i VII V (menor armónica, lo más hondo)
+    prog_b = [5, 5, 3, 3, 1, 1, 4, 4]
+    s = Song("dungeon2", 70, 45 - 12, "harmonic",
+             [("I", [0, 0, 1, 0]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [3, 1, 3, 4])], seed=83)
+    s.add(airpad, s.pad_layer("IABC", octave=-1, size=3, bars_per_chord=2), gain=0.8, reverb=0.6)
+    s.add(bass, s.bass_layer("IABC", [(0, 0.9, 0, 0.9), (1, 0.9, 0, 0.6), (2, 0.9, 1, 0.7), (3, 0.9, 0, 0.6)]),
+          gain=0.8, reverb=0.08)
+    s.add(marimba, s.arp_layer("ABC", [0, 1, 2, 1], step=1.0, octave=0, dur=0.7, vel=0.3, size=3), pan=0.3,
+          gain=0.55, reverb=0.5, echo=0.45)
+    s.add(lead, s.melody_layer("AB", R_CALM, octave=0, seed=117), pan=-0.15, gain=0.6, reverb=0.55, echo=0.3)
+    s.add(flute, s.melody_layer("C", R_CALM, octave=0, seed=119), pan=0.2, gain=0.6, reverb=0.6, echo=0.35)
+    drums = {"B": "X.......X.......", "t": "....x.......x...", "r": "..............x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "t": "....x...t.t.t.T."}),
+          gain={"B": 0.85, "t": 0.65, "T": 0.6, "r": 0.4}, pan={"t": -0.25, "T": 0.25, "r": 0.3}, reverb=0.45)
+    s.add("drums", s.drum_layer("I", {"B": "X.......X......."}), gain=0.65, reverb=0.5)
+    return s
+
+
 SONGS = {f.__name__[5:]: f for f in (song_menu, song_zone1a, song_zone1b, song_zone1c, song_zone1d, song_zone2a,
                                      song_zone2b, song_zone2c, song_zone3a, song_zone3b, song_zone3c, song_zone4a,
-                                     song_zone4b, song_zone4c, song_zone5a, song_zone5b, song_zone5c)}
+                                     song_zone4b, song_zone4c, song_zone5a, song_zone5b, song_zone5c,
+                                     song_dungeon1, song_dungeon2)}
 
 
 if __name__ == "__main__":
