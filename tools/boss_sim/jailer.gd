@@ -6,8 +6,12 @@ extends Node
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE")); var shots := OS.get_environment("SHOTS")
 var g; var boss; var t := 0.0; var t0 := 0.0; var last := -1; var since := 0.0; var deaths := 0; var won := false
+## Lo que se acerca al jefe despierto: con NEAR=0.95 pasa por su lado y prueba la espada.
+var near := float(OS.get_environment("NEAR")) if OS.has_environment("NEAR") else 1.3
+## BLIND=1: no esquiva la espada.
+var blind := OS.get_environment("BLIND") == "1"
 var decided := []; var skip := false; var next_plan := 0.0; var seen := {}; var calm := 0.0; var fell := false
-var st := {"bolas": 0, "mazazos": 0, "max_hoyos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "malos": 0, "lanza": [0, 0], "encendidos": 0, "apagados": 0, "perdidos": 0, "max_espera": 0.0, "max_enemigos": 0}
+var st := {"bolas": 0, "mazazos": 0, "tajos": 0, "max_hoyos": 0, "golpes": 0, "t_golpe": [], "muertes": {}, "victorias": [], "malos": 0, "lanza": [0, 0], "encendidos": 0, "apagados": 0, "perdidos": 0, "max_espera": 0.0, "max_enemigos": 0}
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
@@ -18,9 +22,10 @@ func _ready():
 		deaths += 1; set_deferred("fell", false)
 		var k = "PERSEGUIDOR"
 		if fell: k = "HOYO"
-		elif boss and boss._hot_left > 0.0 and boss._blast.any(func(b): return Vector2(b).distance_to(cubepos()) < 0.75): k = "MAZAZO" if boss._slam else "BOLA"
+		elif boss and boss._hot_left > 0.0 and boss._blast.any(func(b): return Vector2(b).distance_to(cubepos()) < 0.75): k = "ESPADA" if last == JailerBoss.State.SWORD or last == JailerBoss.State.RECOVER else "MAZAZO" if boss._slam else "BOLA"
 		elif boss and boss.board_position().distance_to(cubepos()) < 0.85: k = "CUERPO_" + JailerBoss.State.keys()[boss.state]
 		st.muertes[k] = st.muertes.get(k, 0) + 1)
+	g.cube.respawned.connect(func(): shot("REAPARECE", 0.6))
 	g.cube.fell.connect(func(_c): fell = true)
 	g.cube.torch_lit.connect(func(_c): st.encendidos += 1; shot("ENCIENDE", 0.4))
 	g.level.boss_hit.connect(func(l):
@@ -54,6 +59,9 @@ func _process(d):
 					if boss._slam: st.mazazos += 1; shot("MAZAZO1", 1.0); shot("MAZAZO2", 1.7); shot("MAZAZO3", 2.6)
 					else: st.bolas += 1; shot("AVISO", 0.5); shot("VUELA", 0.95); shot("HOYO", 2.0)
 					if not boss.in_territory(boss._target): malo("bola a %s" % boss._target)
+				JailerBoss.State.SWORD:
+					since = t; st.tajos += 1; shot("ESPADA1", 0.55); shot("ESPADA2", boss._state_left + 0.1)
+					if (boss._target - boss.cell).length_squared() != 1: malo("tajo a %s" % boss._target)
 				JailerBoss.State.SNUFF: shot("APAGA", 0.8)
 				JailerBoss.State.STUN:
 					st.lanza[0] += 1; since = t; shot("DESLUMBRADO", 0.6)
@@ -107,8 +115,8 @@ func plan(c):
 			if boss and not fight and boss.in_territory(x): return first
 			if boss and c.torch_uses == 0 and lv.has_torch(x) and fight: return first
 			if n[3] == 5 and boss:
-				# Cerca del jefe, pero no encima.
-				var v = -absf(Vector2(x - boss.cell).length() - 4.0)
+				# Cerca del jefe, pero no encima (con NEAR < 1, a su lado).
+				var v = -absf(Vector2(x - boss.cell).length() - (4.0 if near > 1.0 else 1.0))
 				if v > best_v: best_v = v; best = first
 			var k = [x, h, n[3]]
 			if not vis.has(k): vis[k] = true; q.append([x, h, first, n[3] + 1])
@@ -119,10 +127,10 @@ func plan(c):
 func danger(p, x, time):
 	if g.level.is_void(x) or g.level.has_hole(x): return true
 	if boss == null: return false
-	if boss.state == JailerBoss.State.THROW and t - since >= react:
+	if (boss.state == JailerBoss.State.THROW or (boss.state == JailerBoss.State.SWORD and not blind)) and t - since >= react:
 		var land = t + boss._state_left
 		if (boss._blast.has(x) or boss._blast.has(p) and time < land + 0.2) and time + 0.4 > land: return true
-	if boss.lethal and time - t < 1.6 and minf(Vector2(x).distance_to(boss.board_position()), Vector2(x).distance_to(Vector2(boss._to))) < 1.3: return true
+	if boss.lethal and time - t < 1.6 and minf(Vector2(x).distance_to(boss.board_position()), Vector2(x).distance_to(Vector2(boss._to))) < near: return true
 	for m in boss.waves.minions:
 		if m.lethal and m.board_position().distance_to(Vector2(x)) < 1.7 - minf((time - t) * 0.3, 0.8): return true
 	return false

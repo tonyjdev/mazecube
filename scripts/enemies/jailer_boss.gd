@@ -13,6 +13,8 @@ extends Boss
 ##   el cubo a tiro, lanza la bola: es el momento de deslumbrarlo. Si se recupera sin que le den, lo primero es apagar el hachero.
 ## - Donde cae la bola se rompe el suelo, que vuelve a los FloorHole.OPEN_TIME segundos. A oscuras
 ##   los hoyos no se ven. Nunca deja al cubo encerrado (ver _leaves_room).
+## - Espada: si el cubo va a pasar por una casilla pegada a la suya, la marca en rojo y da un tajo. Como la
+##   bola, solo si da tiempo a apartarse. No rompe el suelo ni lo deja deslumbrado.
 ## - Desde la segunda fase, una de cada `slam` tandas es un mazazo: avisa más tiempo y hunde 3×3 casillas.
 ## - Con cada golpe se le cae una llave del cinturón, apaga todos los hacheros y se retira, inofensivo.
 ## - Despierto, un dash contra él rebota y un pisotón le corta el lanzamiento.
@@ -42,6 +44,11 @@ const STEP_FALLOFF := 1.5
 const SLAM_WARN := 1.9
 const SLAM_DISTANCE := 3.0
 const SLAM_BALL := 1.8
+## Espada: avisos que prueba (de menos a más, hasta dar con el paso del cubo), lo que se queda quieto después y lo que tarda en poder dar otro tajo.
+const SWORD_WARN: Array[float] = [0.7, 0.9, 1.1]
+const SWORD_RECOVER := 0.35
+const SWORD_REST := 1.4
+const SLASH_TIME := 0.22
 ## Lo que tarda el suelo en hundirse tras el golpe, y lo que espera a que el cubo salga de la casilla.
 const BREAK_TIME := 0.05
 const BREAK_PATIENCE := 0.6
@@ -62,6 +69,7 @@ const PHASES: Array[Dictionary] = [
 const WAVE_SIZES: Array[int] = [0, 0, 1, 1, 2, 2]
 
 const STEEL: Array[Color] = [Color(0.17, 0.18, 0.23), Color(0.31, 0.33, 0.40), Color(0.47, 0.50, 0.58)]
+const BLADE := Color(0.80, 0.84, 0.92)
 const CLOTH := Color(0.45, 0.06, 0.10)
 const LEATHER := Color(0.28, 0.17, 0.10)
 const GOLD := Color(1.0, 0.76, 0.22)
@@ -75,13 +83,16 @@ const TURN_SPEED := 10.0
 const SIZE := 1.25
 ## Deslumbrado, unos destellos dan vueltas sobre su cabeza.
 const STARS := 4
+## Giro de la hoja respecto al brazo cuando la lleva en alto, en reposo.
+const BLADE_REST := 2.75
 
-enum State { SLEEP, STALK, THROW, GAP, DAZE, STUN, SNUFF, RETREAT, RETURN }
+enum State { SLEEP, STALK, THROW, GAP, DAZE, STUN, SNUFF, RETREAT, RETURN, SWORD, RECOVER }
 
 static var _body_mesh: ArrayMesh
 static var _helmet_mesh: ArrayMesh
 static var _arm_mesh: ArrayMesh
 static var _ball_mesh: ArrayMesh
+static var _blade_mesh: ArrayMesh
 static var _key_mesh: ArrayMesh
 
 var state := State.SLEEP
@@ -94,6 +105,8 @@ var _throws_left := 0
 var _wary := false
 var _target := Vector2i.ZERO
 var _hot_left := 0.0
+var _sword_rest := 0.0
+var _slash_left := 0.0
 ## Casillas que golpea el lanzamiento en curso, y si es un mazazo.
 var _blast: Array[Vector2i] = []
 var _slam := false
@@ -114,6 +127,8 @@ var _squash := 0.0
 var _body: Node3D
 var _arm: Node3D
 var _helmet: Node3D
+var _sword_arm: Node3D
+var _blade: MeshInstance3D
 var _ball: MeshInstance3D
 var _links: Array[MeshInstance3D] = []
 var _keys: Array[MeshInstance3D] = []
@@ -150,7 +165,7 @@ func wave_sizes() -> Array[int]:
 
 
 func is_fighting() -> bool:
-	return [State.STALK, State.THROW, State.GAP, State.DAZE, State.SNUFF].has(state) and _sees_cube()
+	return [State.STALK, State.THROW, State.GAP, State.DAZE, State.SNUFF, State.SWORD, State.RECOVER].has(state) and _sees_cube()
 
 
 func touches_cube(cube_pos: Vector2) -> bool:
@@ -162,7 +177,7 @@ func touches_cube(cube_pos: Vector2) -> bool:
 
 
 func pending_strikes() -> Array[Vector3]:
-	return _strikes(_blast, _state_left) if state == State.THROW else [] as Array[Vector3]
+	return _strikes(_blast, _state_left) if state == State.THROW or state == State.SWORD else [] as Array[Vector3]
 
 
 static func _strikes(cells: Array[Vector2i], time: float) -> Array[Vector3]:
@@ -183,7 +198,6 @@ func take_hit() -> void:
 	_drop_key()
 	if _lose_life():
 		Sfx.play("jailer_hurt", 0.05)
-		Sfx.play("birds", 0.0, -6.0)
 		for torch: Vector2i in level.lit_torches():
 			level.snuff_torch(torch)
 		_enter(State.RETREAT, RETREAT_TIME)
@@ -192,7 +206,7 @@ func take_hit() -> void:
 func take_stomp() -> void:
 	if state == State.STUN:
 		take_hit()
-	elif state == State.THROW or state == State.GAP or state == State.SNUFF:
+	elif state == State.THROW or state == State.GAP or state == State.SNUFF or state == State.SWORD:
 		_squash = 1.0
 		Sfx.play("jailer_hurt", 0.05, -5.0, 1.15)
 		_finish_throws(false)
@@ -221,7 +235,8 @@ func in_light(target: Vector2i) -> bool:
 		var open := func(c: Vector2i) -> bool:
 			return area.has_point(c) and not level.blocks_light(c)
 		for torch: Vector2i in level.lit_torches():
-			_lit_cells.merge(_distances(level.torch_front(torch), open, LIGHT_STEPS))
+			for front in level.torch_fronts(torch):
+				_lit_cells.merge(_distances(front, open, LIGHT_STEPS))
 	return _lit_cells.has(target)
 
 
@@ -235,6 +250,8 @@ func _process(delta: float) -> void:
 	_break_floor(delta)
 	_pull_left = maxf(_pull_left - delta, 0.0)
 	_rest_left -= delta
+	_sword_rest -= delta
+	_slash_left = maxf(_slash_left - delta, 0.0)
 	_state_left -= delta
 	match state:
 		State.STALK, State.RETURN, State.RETREAT:
@@ -257,6 +274,12 @@ func _process(delta: float) -> void:
 				Sfx.play("jailer_throw", 0.05)
 			if _state_left <= 0.0:
 				_land()
+		State.SWORD:
+			if _state_left <= 0.0:
+				_slash()
+		State.RECOVER:
+			if _state_left <= 0.0:
+				_enter(State.STALK, 0.0)
 		State.GAP:
 			if not _sees_cube() or _state_left <= 0.0:
 				_finish_throws(true)
@@ -265,7 +288,7 @@ func _process(delta: float) -> void:
 		State.SNUFF:
 			if _state_left <= 0.0:
 				for torch: Vector2i in level.lit_torches():
-					if level.torch_front(torch) == cell:
+					if level.torch_fronts(torch).has(cell):
 						level.snuff_torch(torch)
 				_enter(State.STALK, 0.0)
 		State.DAZE, State.STUN:
@@ -287,7 +310,7 @@ func _enter(next: State, duration: float) -> void:
 		level.solid_cells_changed()
 	step_time = RETREAT_STEP_TIME if next == State.RETREAT else RETURN_STEP_TIME if next == State.RETURN \
 		else phase()["step"]
-	_mark.visible = next == State.THROW and not _slam
+	_mark.visible = next == State.SWORD or (next == State.THROW and not _slam)
 	_big_mark.visible = next == State.THROW and _slam
 
 
@@ -309,6 +332,8 @@ func _choose_next() -> Vector2i:
 		return _retreat_step()
 	if not _sees_cube():
 		return _first_step_towards(_home, _can_enter)
+	if _try_sword():
+		return cell
 	_wary = _wary and in_light(cell)
 	if not _wary and _rest_left <= 0.0:
 		var every: int = phase()["slam"]
@@ -330,14 +355,14 @@ func _choose_next() -> Vector2i:
 				best = dist[c]
 				goal = c
 	for torch in torches:
-		var front := level.torch_front(torch)
-		if front == cell:
-			Sfx.play("jailer_snuff", 0.05)
-			_enter(State.SNUFF, phase()["snuff"])
-			return cell
-		if dist.has(front) and dist[front] < best:
-			best = dist[front]
-			goal = front
+		for front in level.torch_fronts(torch):
+			if front == cell:
+				Sfx.play("jailer_snuff", 0.05)
+				_enter(State.SNUFF, phase()["snuff"])
+				return cell
+			if dist.has(front) and dist[front] < best:
+				best = dist[front]
+				goal = front
 	if goal == cell:
 		return cell
 	return _path(cell, goal, can_step)[0]
@@ -353,6 +378,37 @@ func _retreat_step() -> Vector2i:
 			best = away
 			goal = c
 	return _first_step_towards(goal, _can_enter)
+
+
+## Desenvaina si el cubo va a pasar por una casilla pegada a la suya y puede esquivarlo.
+func _try_sword() -> bool:
+	if _sword_rest > 0.0:
+		return false
+	var aim := {}
+	for warn in SWORD_WARN:
+		var spot := _landing_spot(warn)
+		if not spot.is_empty() and DIRS.has(spot["cell"] - cell) and in_territory(spot["cell"]) \
+				and _can_dodge(spot["cell"], spot["time"]):
+			aim = spot
+			break
+	if aim.is_empty():
+		return false
+	_target = aim["cell"]
+	_blast = [_target]
+	_slam = false
+	_mark.position = Vector3(_target.x, 0.025, _target.y) * Level.CELL_SIZE
+	Sfx.play("jailer_draw", 0.05)
+	_enter(State.SWORD, aim["time"])
+	return true
+
+
+func _slash() -> void:
+	_hot_left = HOT_TIME
+	_slash_left = SLASH_TIME
+	_sword_rest = SWORD_REST
+	Sfx.play("jailer_sword", 0.05)
+	waves.crush(Vector2(_target), HIT_DISTANCE)
+	_enter(State.RECOVER, SWORD_RECOVER)
 
 
 ## Lanza la bola a donde va a estar el cubo, si lo tiene a tiro y puede esquivarla.
@@ -462,6 +518,12 @@ func _build_visual() -> Node3D:
 	_arm.position = Vector3(0.40, 0.74, 0)
 	_body.add_child(_arm)
 	_part(_arm, _arm_mesh, Vector3.ZERO)
+	_sword_arm = Node3D.new()
+	_sword_arm.position = Vector3(-0.42, 0.74, 0)
+	_body.add_child(_sword_arm)
+	_part(_sword_arm, _arm_mesh, Vector3(-0.02, 0, 0))
+	_blade = _part(_sword_arm, _blade_mesh, Vector3(0, -0.42, -0.04))
+	_blade.rotation.x = BLADE_REST
 	for i in LIVES:
 		var turn := TAU * (i + 0.5) / LIVES
 		var key := _part(_body, _key_mesh, Vector3(sin(turn) * 0.37, 0.31, cos(turn) * 0.30))
@@ -477,7 +539,6 @@ func _build_visual() -> Node3D:
 		sparks.append([0, BlockMesh.box(), Vector3(cos(angle), 0, sin(angle)) * 0.48, Vector3.ONE * 0.13, Vector3(PI * 0.25, angle, PI * 0.25)])
 	_stars = _part(root, BlockMesh.merge(sparks, [_bright_material(EYE_LIT)]), Vector3.UP * 1.85)
 	_stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_build_birds(root)
 	return root
 
 
@@ -510,8 +571,6 @@ static func _make_meshes() -> void:
 		[3, box, Vector3(0, 0.36, -0.20), Vector3(0.24, 0.44, 0.03)],
 		[3, box, Vector3(0, 0.50, 0.21), Vector3(0.50, 0.62, 0.04)],
 		[4, box, Vector3(0, 0.35, 0), Vector3(0.62, 0.09, 0.44)],
-		[0, box, Vector3(-0.42, 0.54, 0), Vector3(0.16, 0.42, 0.20)],
-		[2, box, Vector3(-0.42, 0.33, 0), Vector3(0.19, 0.12, 0.23)],
 	]
 	for side: float in [-1.0, 1.0]:
 		body.append([0, box, Vector3(side * 0.15, 0.16, 0), Vector3(0.22, 0.32, 0.26)])
@@ -529,6 +588,13 @@ static func _make_meshes() -> void:
 		[0, box, Vector3(0.02, -0.18, 0), Vector3(0.16, 0.40, 0.20)],
 		[2, box, Vector3(0.02, -0.40, 0), Vector3(0.19, 0.13, 0.23)],
 	], mats)
+	# Cuelga de la mano: la punta, hacia abajo.
+	_blade_mesh = BlockMesh.merge([
+		[4, box, Vector3(0, 0.04, 0), Vector3(0.08, 0.20, 0.08)],
+		[0, box, Vector3(0, -0.08, 0), Vector3(0.09, 0.07, 0.32)],
+		[5, box, Vector3(0, -0.40, 0), Vector3(0.07, 0.60, 0.16)],
+		[5, box, Vector3(0, -0.70, 0), Vector3(0.07, 0.11, 0.11), Vector3(PI * 0.25, 0, 0)],
+	], mats + ([_make_material(BLADE)] as Array[Material]))
 	var ball := [[0, box, Vector3.ZERO, Vector3.ONE * 0.34], [1, box, Vector3.ZERO, Vector3.ONE * 0.30, Vector3(0, PI * 0.25, 0)]]
 	for axis: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
 		ball.append([2, box, Vector3.ZERO, Vector3.ONE * 0.11 + axis * 0.43])
@@ -613,20 +679,38 @@ func _animate(delta: float) -> void:
 	_helmet.rotation.x = lerpf(_helmet.rotation.x, 0.45 if asleep else 0.0, minf(1.0, delta * 6.0))
 	_eyes.visible = not asleep
 	_eye_mat.albedo_color = _eye_mat.albedo_color.lerp(EYE_LIT if lit else EYE_COLOR, minf(1.0, delta * 6.0))
-	_update_birds(delta, state == State.RETREAT, Vector3.UP * 1.9)
 	_animate_ball(delta)
+	_animate_sword(delta)
 	var look := Vector3(heading.x, 0, heading.y)
-	if state == State.THROW:
+	if state == State.THROW or state == State.SWORD or state == State.RECOVER:
 		look = _mark.position - position
 	elif state == State.SNUFF or stunned:
 		for torch: Vector2i in level.lit_torches():
-			if state == State.SNUFF and level.torch_front(torch) == cell:
+			if state == State.SNUFF and level.torch_fronts(torch).has(cell):
 				look = Vector3(torch.x - cell.x, 0, torch.y - cell.y)
 	elif not _moving and _sees_cube() and not asleep and cube != null:
 		look = level.to_local(cube.get_trail_anchor()) - position
 	look.y = 0.0
 	if look.length() > 0.01:
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-look.x, -look.z), minf(1.0, delta * TURN_SPEED))
+
+
+## La lleva en alto junto al hombro; en el aviso la echa atrás por encima de la cabeza y la descarga delante.
+func _animate_sword(delta: float) -> void:
+	var arm := 0.0
+	var blade := BLADE_REST
+	var speed := 10.0
+	if state == State.SWORD:
+		arm = 3.3
+		blade = 0.0
+		_mark.get_child(1).scale = Vector3.ONE * clampf(1.0 - _state_left / _state_total, 0.05, 1.0)
+	elif state == State.RECOVER:
+		arm = 1.05
+		blade = 0.0
+		speed = 32.0 if _slash_left > 0.0 else 10.0
+	var k := minf(1.0, delta * speed)
+	_sword_arm.rotation.x = lerpf(_sword_arm.rotation.x, arm, k)
+	_blade.rotation.x = lerpf(_blade.rotation.x, blade, k)
 
 
 ## La bola descansa a su lado, gira sobre su cabeza en el aviso, vuela a su casilla y vuelve arrastrada.

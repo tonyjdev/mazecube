@@ -38,9 +38,11 @@ extends RefCounted
 ## salto o de una carrera, la empieza, cae, recibe un golpe o se parte),
 ## escape_alarm (empieza la huida), jailer_wake, jailer_step, jailer_whirl,
 ## jailer_slam_warn, jailer_throw, jailer_hit, jailer_slam, jailer_dazed,
-## jailer_hurt, jailer_snuff y jailer_break (El Carcelero despierta, da un paso,
+## jailer_hurt, jailer_snuff, jailer_break,
+## jailer_draw y jailer_sword (El Carcelero despierta, da un paso,
 ## voltea la bola, prepara el mazazo, la suelta, rompe el suelo, hunde 3×3, queda
-## deslumbrado, recibe un golpe, va a apagar un hachero y cae derrotado),
+## deslumbrado, recibe un golpe, va a apagar un hachero, cae derrotado,
+## alza la espada y da el tajo),
 ## snow_throw y snow_land (bola de nieve lanzada y al caer), ice_slide e
 ## ice_break (bloque de hielo que se desliza o se rompe), page (pasar
 ## página en la enciclopedia) y click (botones de la interfaz).

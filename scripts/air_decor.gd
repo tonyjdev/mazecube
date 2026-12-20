@@ -43,7 +43,6 @@ const KINDS := {
 	"smoke": {"like": "clouds", "colors": [Color(0.215, 0.14, 0.105), Color(0.245, 0.155, 0.11)]},
 	# Bandadas: "y" es la altura a la que vuelan.
 	"birds": {"count": 4, "y": 3.0, "colors": [Color(0.95, 0.96, 0.98), Color(0.95, 0.96, 0.98)]},
-	"bats": {"count": 5, "y": 2.3, "flap": 15.0, "colors": [Color(0.22, 0.17, 0.24), Color(0.22, 0.17, 0.24)]},
 	"birds_below": {"count": 4, "y": -2.6, "colors": [Color(0.80, 0.78, 0.74), Color(0.80, 0.78, 0.74)]},
 }
 

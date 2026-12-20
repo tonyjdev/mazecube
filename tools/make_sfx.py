@@ -119,9 +119,6 @@ def make_jailer():
         tone(58, 1.2, "rich", attack=0.2, decay=0.6, sweep_to=84, vibrato=0.04),
         tone(87, 1.2, "triangle", attack=0.25, decay=0.55, sweep_to=118, vibrato=0.06, volume=0.6),
         noise(1.2, decay=0.6, lowpass=0.09, attack=0.25, volume=1.8)), 0.35)), peak=0.75)
-    # Un paso: bota de hierro en la losa y un eslabón.
-    save_soft("jailer_step", mix(tone(88, 0.16, decay=0.04, sweep_to=48), iron(150, 0.14, 0.03, 0.4),
-                                 offset(iron(260, 0.1, 0.02, 0.22), 0.07)), peak=0.5, fade=0.04)
     # Voltea la bola: soplidos cada vez más rápidos y la cadena tensa.
     whirl, at = [chain(8, 0.1, 0.22)], 0.0
     for k in range(4):
@@ -167,6 +164,15 @@ def make_jailer():
     for k in range(8):
         fall.append(offset(iron(205 - k * 13, 0.35, 0.08, 0.7 - k * 0.06), 0.12 + k * 0.13 + (k % 2) * 0.05))
     save_soft("jailer_break", mix(*fall), peak=0.85)
+    # Un paso: bota de hierro en la losa, corto y seco.
+    save_soft("jailer_step", mix(tone(105, 0.07, attack=0.001, decay=0.014, sweep_to=60), iron(165, 0.05, 0.008, 0.3),
+                                 noise(0.03, decay=0.006, lowpass=0.3, attack=0.001, volume=0.8)), peak=0.5, fade=0.02)
+    # Espada: la hoja roza el hierro al alzarla, y el tajo, un soplo que acaba en la losa.
+    save_soft("jailer_draw", mix(noise(0.38, decay=0.2, lowpass=0.28, attack=0.12, volume=1.1), iron(300, 0.4, 0.1, 0.35),
+                                 tone(95, 0.36, "rich", attack=0.08, sweep_to=150, volume=0.45)), peak=0.5)
+    save_soft("jailer_sword", mix(noise(0.16, decay=0.06, lowpass=0.22, attack=0.04, volume=1.6),
+                                  offset(mix(iron(215, 0.3, 0.06, 0.7), tone(110, 0.14, decay=0.035, sweep_to=55),
+                                             noise(0.06, decay=0.014, lowpass=0.4, volume=0.7)), 0.07)), peak=0.65)
 
 
 def main():

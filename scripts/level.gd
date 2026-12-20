@@ -2456,7 +2456,7 @@ func _add_torch(cell: Vector2i) -> void:
 
 
 func _add_wall_torch(cell: Vector2i, lit: bool) -> void:
-	var facing := _free_side(cell)
+	var facing: Vector2i = torch_fronts(cell)[0] - cell
 	var torch := WallTorch.new(lit, _block_at(cell, "wall"))
 	torch.position = Vector3(cell.x, 0.0, cell.y) * CELL_SIZE
 	torch.rotation.y = atan2(facing.x, facing.y)
@@ -2530,9 +2530,16 @@ func lit_torches() -> Array[Vector2i]:
 	return found
 
 
-## Casilla libre que hay delante de una antorcha de muro.
-func torch_front(cell: Vector2i) -> Vector2i:
-	return cell + _free_side(cell)
+## Casillas libres que hay delante de un hachero: una, o las cuatro si está
+## suelto en medio de una sala (la primera, la que mira a la cámara).
+func torch_fronts(cell: Vector2i) -> Array[Vector2i]:
+	var around: Array[Vector2i] = []
+	for dir: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		if _walkable.has(cell + dir):
+			around.append(cell + dir)
+	if around.size() == 4:
+		return around
+	return [cell + _free_side(cell)]
 
 
 ## Luces de antorcha fijas: [casilla libre de la que sale, alcance].
@@ -2540,7 +2547,8 @@ func torch_lights() -> Array:
 	var lights := []
 	for cell: Vector2i in _wall_torches:
 		if _wall_torches[cell].lit:
-			lights.append([cell + _free_side(cell), Darkness.WALL_RADIUS])
+			for front in torch_fronts(cell):
+				lights.append([front, Darkness.WALL_RADIUS])
 	for cell: Vector2i in _torch_items:
 		if has_torch(cell):
 			lights.append([cell, Darkness.ITEM_RADIUS])

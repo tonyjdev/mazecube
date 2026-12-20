@@ -170,9 +170,8 @@ def make(args):
 
 def look(theme, dark, number, last):
     """Campos comunes del final de cada nivel."""
-    decor = ['{"kind": "dust"}'] + (['{"kind": "bats"}'] if number % 2 == 0 else [])
     lines = [f'"dark": {dark}', f'"theme": {{"floor": "{theme["floor"]}", "wall": "{theme["wall"]}"}}', '"scenery": 6',
-             f'"decor": [{", ".join(decor)}]', '"background": Color(0.02, 0.02, 0.04)', '"sky_reflections": false']
+             '"decor": [{"kind": "dust"}]', '"background": Color(0.02, 0.02, 0.04)', '"sky_reflections": false']
     lines.append('"next": "carcelero"' if last else f'"next": "mazmorra{number + 1}"')
     return "".join(f"\t\t{line},\n" for line in lines) + "\t},\n"
 

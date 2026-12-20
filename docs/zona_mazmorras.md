@@ -16,8 +16,8 @@ No dan recompensa ni tocan el progreso.
 - **Niveles**: los escribe `python3 tools/build_dungeons.py` (es determinista; no editar el resultado a mano).
   Las antorchas no cambian los giros mínimos.
 - **Aspecto**: columnas, jaulas, estatuas, sarcófagos, barriles y cajas (`WallScenery`, `"scenery": 6`).
-- **Decorado**: polvo y murciélagos (`AirDecor`, `dust` y `bats`).
-- **Mapa**: ver `docs/mapa/descripcion.md`.
+- **Decorado**: polvo (`AirDecor`, `dust`). Sin pájaros ni nada que vuele: no están a cielo abierto.
+- **Mapa**: el camino y el cartel de la zona están en `tools/build_map.py`.
 
 **El Carcelero** (aprobado el 2026-12-20): caballero de cubos que apaga los hacheros a su paso. A oscuras no se le puede
 dañar: hay que encenderlos y atraerlo a la luz.
