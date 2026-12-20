@@ -550,8 +550,8 @@ func _bench_why(number: int, game: Node) -> void:
 		["sin árboles, rocas ni ríos", func(on: bool) -> void:
 			for node in get_tree().get_nodes_in_group("wall_scenery"):
 				node.visible = on],
-		["sin nieve", func(on: bool) -> void:
-			for node in get_tree().get_nodes_in_group("snowfall"):
+		["sin decorado", func(on: bool) -> void:
+			for node in get_tree().get_nodes_in_group("decor"):
 				node.visible = on],
 		["sin oscuridad", func(on: bool) -> void:
 			if level.darkness:
@@ -602,29 +602,24 @@ func _bench_why(number: int, game: Node) -> void:
 		setup[1].call(true)
 
 
-## Figuras de los muros y forma de iluminarlas, alternando el orden (el calor del
+## Coste de las figuras de los muros y del decorado, alternando el orden (el calor del
 ## móvil afecta por igual a todos los casos). "pair 70" en benchmark.txt.
 func _bench_pair(number: int, game: Node) -> void:
 	var level: Level = game.level
 	game.cube.invincible = true
-	var names := ["normal", "luz por píxel (como antes)", "sin figuras"]
+	var names := ["normal", "sin decorado", "sin figuras"]
 	var times: Array[PackedFloat32Array] = []
 	for which in names.size():
 		times.append(PackedFloat32Array())
 	var triangles := [0, 0, 0]
-	var lit := {WallScenery.material(): true}
-	for node in level._terrain.get_children():
-		if node is MeshInstance3D and not node.is_in_group("wall_scenery"):
-			for surface in (node as MeshInstance3D).mesh.get_surface_count():
-				lit[(node as MeshInstance3D).mesh.surface_get_material(surface)] = true
 	_log("nivel %d: figuras, alternando" % number)
 	for turn in 12:
 		var order: Array = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]][turn / 3]
 		var which: int = order[turn % 3]
 		for node: GeometryInstance3D in get_tree().get_nodes_in_group("wall_scenery"):
 			node.visible = which != 2
-		for mat: StandardMaterial3D in lit:
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if which == 1 else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		for node: GeometryInstance3D in get_tree().get_nodes_in_group("decor"):
+			node.visible = which != 1
 		_put(game, level.start_cell, level.start_heading)
 		await _wait(1.0)
 		var begin := Time.get_ticks_usec()

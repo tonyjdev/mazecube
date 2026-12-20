@@ -7159,7 +7159,7 @@ const ORIGIN_INSIDE := {
 ## - Zona V, «El núcleo enemigo» (niveles 101-115): la fortaleza de metal y
 ##   obsidiana. El 115, de jefe, trae el suyo.
 const ICE_SWAP := {"granite": "ice_floor", "stone_bricks": "ice_floor", "stone": "snow"}
-## Niveles (índice) en los que nieva (ver Snowfall).
+## Niveles (índice) en los que nieva (ver AirDecor).
 const SNOWFALL := {52: {"count": 50, "wind": Vector2(0.15, 0.05)}, 54: {"count": 110, "wind": Vector2(1.3, 0.35)},
 	58: {"count": 60, "wind": Vector2(0.3, 0.1)}}
 const THEMES := [
@@ -7208,14 +7208,49 @@ static func star_turns(index: int) -> int:
 	return data.get("star_turns", turns + maxi(3, (turns * 3 + 9) / 10))
 
 
+## Decorado sin función de cada nivel (ver AirDecor). Los jefes no llevan. Se reparte
+## para que no haya lo mismo en todos los niveles seguidos.
+static func decor_for(index: int) -> Array[Dictionary]:
+	var number := index + 1
+	var islands := (LIST[index]["layout"] as Array).any(func(row: String) -> bool: return row.contains("~"))
+	var result: Array[Dictionary] = []
+	if islands:
+		result.append({"kind": "clouds" if number < 53 else "snow_clouds" if number < 61
+			else "smoke" if number >= 84 and number <= 91 else "dark_clouds"})
+	if number < 53:
+		if number % 3 != 0:
+			result.append({"kind": "leaves"})
+		if number % 3 != 1:
+			result.append({"kind": "birds_below" if islands else "birds", "phase": float(number * 13 % 37)})
+	elif number < 61:
+		if SNOWFALL.has(index):
+			result.append((SNOWFALL[index] as Dictionary).merged({"kind": "snow"}))
+		elif number % 2 == 0:
+			result.append({"kind": "birds_below", "phase": float(number * 13 % 37)})
+	elif number < 72:
+		# Unos días sopla más que otros.
+		result.append({"kind": "sand", "count": [34, 60, 46][number % 3], "wind": Vector2([3.5, 6.5, 5.0][number % 3], 0.0)})
+	elif number < 76:
+		result.append({"kind": "motes"})
+	elif number >= 84 and number <= 91:
+		result.append({"kind": "embers"})
+		if number % 2 == 1:
+			result.append({"kind": "ash"})
+	elif number < 100:
+		result.append({"kind": "spores"})
+	else:
+		result.append({"kind": "energy"})
+	return result
+
+
 ## Datos del nivel. Si no trae "theme", lleva el de su tramo en THEMES; si
 ## no trae tienda ("shop"), la tiene (elegida por Level) uno de cada
 ## SHOP_EVERY (ver has_shop).
 static func get_level(index: int) -> Dictionary:
 	index = clampi(index, 0, LIST.size() - 1)
 	var data: Dictionary = LIST[index].duplicate()
-	if SNOWFALL.has(index):
-		data["snowfall"] = SNOWFALL[index]
+	if not data.has("boss"):
+		data["decor"] = decor_for(index)
 	if not data.has("shop"):
 		data["shop"] = has_shop(index)
 	if data.has("theme"):

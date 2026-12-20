@@ -38,7 +38,7 @@ por combinación de vecinas, que se hace la primera vez y se guarda.
 
 - En los niveles 53-60 se pisa hielo (`ice_floor`): solo es el aspecto, el cubo no resbala. Los brillos van pintados en la textura. Los puentes de
   tierra pasan a ser de nieve. Lo hace el campo `"swap"` del tema (`Levels.THEMES`), sin tocar los mapas.
-- Nieva poco en el 53, el 55 (con viento) y el 59: `Levels.SNOWFALL` y `Snowfall`, unos cubitos movidos por la tarjeta gráfica en una sola llamada.
+- Nieva poco en el 53, el 55 (con viento) y el 59: ver `docs/decorado.md`.
 
 ## Zonas IV y V
 

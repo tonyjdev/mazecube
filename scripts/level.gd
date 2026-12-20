@@ -495,8 +495,8 @@ var _wall_set := {}
 ## Game antes de construirlo) y los que la tienen (ver WallScenery.plan).
 var scenery_zone := 0
 var _scenery := {}
-## Nieve que cae (ver Snowfall); vacío, ninguna.
-var snowfall_settings := {}
+## Decorado sin función: nubes, hojas, chispas... (ver AirDecor).
+var decor_settings := []
 ## Casillas ya exploradas (las que han estado cerca del cubo, ver
 ## mark_seen_around): el mapa de la pausa solo enseña esas. Se mantienen al
 ## morir y se borran al reiniciar. casilla -> distancia más corta a la que ha
@@ -521,7 +521,7 @@ func configure(data: Dictionary) -> void:
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
 	scenery_zone = 0
-	snowfall_settings = data.get("snowfall", {})
+	decor_settings = data.get("decor", [])
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
 	interior_settings = data.get("interior", {})
@@ -733,8 +733,8 @@ func build() -> void:
 			add_child(entry["instance"])
 			_reveal_multimeshes.append(entry)
 	_terrain_builder = null
-	if not snowfall_settings.is_empty():
-		add_child(Snowfall.new(snowfall_settings))
+	for settings: Dictionary in decor_settings:
+		add_child(AirDecor.new(settings))
 	if not dark_settings.is_empty():
 		darkness = Darkness.new(self, dark_settings)
 		add_child(darkness)
