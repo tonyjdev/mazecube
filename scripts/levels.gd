@@ -7158,6 +7158,10 @@ const ORIGIN_INSIDE := {
 ##   traen "theme_regions" para los puentes y las islas amuralladas.
 ## - Zona V, «El núcleo enemigo» (niveles 101-115): la fortaleza de metal y
 ##   obsidiana. El 115, de jefe, trae el suyo.
+const ICE_SWAP := {"granite": "ice_floor", "stone_bricks": "ice_floor", "stone": "snow"}
+## Niveles (índice) en los que nieva (ver Snowfall).
+const SNOWFALL := {52: {"count": 50, "wind": Vector2(0.15, 0.05)}, 54: {"count": 110, "wind": Vector2(1.3, 0.35)},
+	58: {"count": 60, "wind": Vector2(0.3, 0.1)}}
 const THEMES := [
 	# Zona I
 	[0, {"floor": "grass", "wall": "stone_bricks"}],
@@ -7175,8 +7179,10 @@ const THEMES := [
 	[40, {"floor": "grass", "wall": "mossy_stone", "foundation": "stone"}],
 	[44, {"floor": "grass_dry", "wall": "wood_log", "foundation": "stone"}],
 	[48, {"floor": "stone", "wall": "granite"}],
-	[52, {"floor": "snow", "wall": "snow"}],
-	[56, {"floor": "snow", "wall": "ice", "foundation": "stone"}],
+	# En la nieve se pisa hielo; los puentes de tierra, que en "theme_regions" son de
+	# piedra, van de nieve para que se distingan.
+	[52, {"floor": "ice_floor", "wall": "snow", "swap": ICE_SWAP}],
+	[56, {"floor": "ice_floor", "wall": "ice", "foundation": "stone", "swap": ICE_SWAP}],
 	# Zona III
 	[60, {"floor": "sand", "wall": "sandstone"}],
 	[71, {"floor": "stone", "wall": "crystal"}],
@@ -7208,6 +7214,8 @@ static func star_turns(index: int) -> int:
 static func get_level(index: int) -> Dictionary:
 	index = clampi(index, 0, LIST.size() - 1)
 	var data: Dictionary = LIST[index].duplicate()
+	if SNOWFALL.has(index):
+		data["snowfall"] = SNOWFALL[index]
 	if not data.has("shop"):
 		data["shop"] = has_shop(index)
 	if data.has("theme"):

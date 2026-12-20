@@ -37,6 +37,7 @@ const BLOCKS := {
 	"sandstone": {"name": "Arenisca", "spin": 2},
 	"snow": {"name": "Nieve", "under": "stone"},
 	"ice": {"name": "Hielo", "roughness": 0.12, "specular": 0.9},
+	"ice_floor": {"name": "Suelo de hielo", "under": "stone"},
 	"lava": {"name": "Lava", "under": "magma", "emission": 1.6},
 	"magma": {"name": "Roca volcánica", "emission": 1.4},
 	"fire": {"name": "Fuego", "under": "magma", "emission": 1.2},

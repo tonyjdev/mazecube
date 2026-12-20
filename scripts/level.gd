@@ -491,10 +491,12 @@ var _terrain: Node3D
 static var _warmed := {}
 var _terrain_builder: TerrainBuilder
 var _wall_set := {}
-## Los muros de este nivel pueden tener forma de árbol, de roca o de río (lo pide
+## Zona con cuyas figuras se cambian muros de este nivel (0 = ninguna; lo pide
 ## Game antes de construirlo) y los que la tienen (ver WallScenery.plan).
-var has_scenery := false
+var scenery_zone := 0
 var _scenery := {}
+## Nieve que cae (ver Snowfall); vacío, ninguna.
+var snowfall_settings := {}
 ## Casillas ya exploradas (las que han estado cerca del cubo, ver
 ## mark_seen_around): el mapa de la pausa solo enseña esas. Se mantienen al
 ## morir y se borran al reiniciar. casilla -> distancia más corta a la que ha
@@ -518,7 +520,8 @@ func configure(data: Dictionary) -> void:
 	spawner_settings = data.get("spawners", {})
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
-	has_scenery = false
+	scenery_zone = 0
+	snowfall_settings = data.get("snowfall", {})
 	mortar_settings = data.get("mortars", {})
 	boss_settings = data.get("boss", {})
 	interior_settings = data.get("interior", {})
@@ -602,7 +605,7 @@ func build() -> void:
 	if not interior_settings.is_empty():
 		_terrain_builder.shade = _shade_at
 	_wall_set.clear()
-	_scenery = WallScenery.plan(self) if has_scenery else {}
+	_scenery = WallScenery.plan(self) if scenery_zone > 0 else {}
 	var goal_mat := _make_material(GOAL_COLOR)
 	# Muros y baldosas normales se dibujan con MultiMesh (una llamada de dibujo
 	# por tipo de bloque): los mapas grandes tienen miles de casillas.
@@ -630,10 +633,9 @@ func build() -> void:
 					or symbol == LIGHT_CHAR or symbol == RECEIVER_CHAR or TORCH_WALLS.contains(symbol):
 				wall_cells.append(cell)
 				if _scenery.has(cell):
-					# La base es un montículo del bloque del suelo; el río no lleva.
-					var kind: int = _scenery[cell]["kind"]
-					if kind != WallScenery.RIVER:
-						_group(mound_groups, "%s|%d" % [WallScenery.FLOORS[_block_at(cell, "floor")], kind], cell)
+					# La base es un montículo; los ríos y las dunas no lo llevan.
+					if _scenery[cell].has("mound"):
+						_group(mound_groups, "%s|%d" % [_scenery[cell]["mound"], _scenery[cell]["kind"]], cell)
 					continue
 				_group(wall_groups, _block_at(cell, "wall"), cell)
 				if symbol == MORTAR_CHAR:
@@ -711,7 +713,7 @@ func build() -> void:
 		var parts := key.split("|")
 		var height: float = WallScenery.BASE_HEIGHT[int(parts[1])]
 		_add_multimesh(mound_groups[key], parts[0], Vector3(CELL_SIZE, height, CELL_SIZE), height * 0.5,
-			WallScenery.MOUND_TINT, TERRAIN_WALL)
+			WallScenery.MOUND_TINTS.get(parts[0], WallScenery.MOUND_TINT), TERRAIN_WALL)
 	var tile_size := Vector3(CELL_SIZE * 0.96, FLOOR_THICKNESS, CELL_SIZE * 0.96)
 	for key: String in floor_groups:
 		var parts := key.split("|")
@@ -731,6 +733,8 @@ func build() -> void:
 			add_child(entry["instance"])
 			_reveal_multimeshes.append(entry)
 	_terrain_builder = null
+	if not snowfall_settings.is_empty():
+		add_child(Snowfall.new(snowfall_settings))
 	if not dark_settings.is_empty():
 		darkness = Darkness.new(self, dark_settings)
 		add_child(darkness)
@@ -3015,7 +3019,10 @@ func _block_at(cell: Vector2i, part: String) -> String:
 	for i in range(block_regions.size() - 1, -1, -1):
 		var region: Dictionary = block_regions[i]
 		if region.has(part) and (region["rect"] as Rect2i).has_point(cell):
+			# El tema puede cambiar unos suelos de las zonas por otros ("swap").
 			found = region[part]
+			if part == "floor":
+				found = (block_theme.get("swap", {}) as Dictionary).get(found, found)
 			break
 	if found == "":
 		found = block_theme.get(part, "")

@@ -340,6 +340,25 @@ def ice(seed):
     return tuple(faces)
 
 
+def ice_floor(seed):
+    """Hielo del suelo: más azul que el de los muros, con grietas y dos brillos
+    pintados (los reflejos de verdad cuestan mucho en el móvil)."""
+    faces = []
+    for s in (seed, seed + 50):
+        f = Face(hexc("#8fc4e0"), s)
+        paint(f, cracks_mask(s + 1, 3, 2.2), hexc("#d9f1fb"))
+        faces.append(f)
+    top = faces[0]
+    for y in range(S):
+        for x in range(S):
+            d = (x + y) / 1.414
+            k = max(smooth(17, 11, abs(d - 150)), smooth(8, 4, abs(d - 186))) * smooth(20, 60, x) * smooth(20, 60, y) \
+                * smooth(S - 20, S - 60, x) * smooth(S - 20, S - 60, y)
+            if k > 0:
+                top.c[y * S + x] = mix(top.c[y * S + x], (0.92, 0.98, 1.0), 0.42 * k)
+    return tuple(faces)
+
+
 def lava(seed):
     """Lava brillante con unas pocas costras oscuras."""
     glow = hexc("#ff8a1a")
@@ -465,6 +484,7 @@ RECIPES = {
     "obsidian": obsidian,
     "crystal": crystal,
     "corrupted": corrupted,
+    "ice_floor": ice_floor,
 }
 
 

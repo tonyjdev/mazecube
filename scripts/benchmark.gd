@@ -544,6 +544,9 @@ func _bench_why(number: int, game: Node) -> void:
 		["sin árboles, rocas ni ríos", func(on: bool) -> void:
 			for node in get_tree().get_nodes_in_group("wall_scenery"):
 				node.visible = on],
+		["sin nieve", func(on: bool) -> void:
+			for node in get_tree().get_nodes_in_group("snowfall"):
+				node.visible = on],
 		["sin oscuridad", func(on: bool) -> void:
 			if level.darkness:
 				level.darkness.visible = on],

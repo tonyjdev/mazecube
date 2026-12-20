@@ -1,7 +1,8 @@
 class_name WallScenery
 extends RefCounted
-## Muros con forma de otra cosa: árboles, arbustos, rocas y ríos en lugar de
-## bloques. Solo cambia cómo se ven: en el mapa siguen siendo '#' y nada de lo que
+## Muros con forma de otra cosa en lugar de bloques: árboles, rocas y ríos en la
+## zona I; ruinas con vegetación y, en la nieve, pinos y ríos helados en la II;
+## dunas, cactus y cristales en la III. Solo cambia cómo se ven: en el mapa siguen siendo '#' y nada de lo que
 ## decide por dónde se pasa los mira.
 ##
 ## plan() elige qué casillas cambian, siempre las mismas para un mismo mapa, por
@@ -13,15 +14,19 @@ extends RefCounted
 ## Todo son cubos con el color en los vértices y un solo material: en la partida se
 ## juntan por trozos de TerrainBuilder.CHUNK casillas, uno por llamada de dibujo.
 
-enum {TREE, BUSH, ROCK, RIVER}
+enum {TREE, BUSH, ROCK, RIVER, RUIN, DUNE}
 
 ## Altura del montículo que hace de base (la del río es la del agua).
-const BASE_HEIGHT := {TREE: 0.26, BUSH: 0.26, ROCK: 0.14, RIVER: -0.1}
+const BASE_HEIGHT := {TREE: 0.26, BUSH: 0.26, ROCK: 0.14, RIVER: -0.1, RUIN: 0.24, DUNE: 0.0}
 ## Suelos en los que hay figuras y bloque de sus montículos, siempre de hierba y más
 ## oscuro que el suelo, para que se vea que por ahí no se pasa.
+const AROUND: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0),
+	Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
 const FLOORS := {"grass": "grass", "grass_flowers": "grass", "grass_dry": "grass_dry", "dirt": "grass",
 	"stone": "grass", "wood_planks": "grass"}
 const MOUND_TINT := Color(0.70, 0.74, 0.70)
+## Los de otros bloques.
+const MOUND_TINTS := {"snow": Color(0.74, 0.82, 0.94), "sand": Color(0.80, 0.66, 0.50), "crystal": Color(0.50, 0.46, 0.58)}
 const FOREST_SHARE := 0.60
 const ROCK_SHARE := 0.64
 const PATCH := 3.5
@@ -39,6 +44,22 @@ const LEAVES: Array[Color] = [Color(0.22, 0.44, 0.20), Color(0.29, 0.54, 0.24), 
 const LEAVES_WARM: Array[Color] = [Color(0.36, 0.46, 0.17), Color(0.47, 0.56, 0.21), Color(0.60, 0.67, 0.29)]
 const STONE: Array[Color] = [Color(0.40, 0.41, 0.43), Color(0.50, 0.51, 0.52), Color(0.61, 0.61, 0.60)]
 const MOSS := Color(0.36, 0.50, 0.25)
+const RUINS: Array[Color] = [Color(0.58, 0.54, 0.46), Color(0.70, 0.66, 0.56), Color(0.80, 0.76, 0.66)]
+const PINE: Array[Color] = [Color(0.13, 0.31, 0.26), Color(0.17, 0.38, 0.31), Color(0.22, 0.45, 0.36)]
+const SNOW := Color(0.94, 0.97, 1.0)
+const ICE: Array[Color] = [Color(0.24, 0.50, 0.70), Color(0.66, 0.85, 0.94)]
+const CACTUS: Array[Color] = [Color(0.20, 0.42, 0.25), Color(0.27, 0.52, 0.30), Color(0.38, 0.62, 0.36)]
+const CACTUS_FLOWER := Color(0.93, 0.36, 0.50)
+const SANDSTONE: Array[Color] = [Color(0.62, 0.47, 0.32), Color(0.73, 0.57, 0.39), Color(0.82, 0.67, 0.48)]
+const CRYSTAL: Array[Color] = [Color(0.45, 0.30, 0.66), Color(0.60, 0.42, 0.82), Color(0.79, 0.66, 0.95)]
+const SAND_LOW := Color(0.74, 0.56, 0.35)
+const SAND_HIGH := Color(0.93, 0.79, 0.54)
+## Dunas: parte de los muros que cubren, escalón del borde (para que se vea que no se
+## sube), altura de la cresta y divisiones por casilla.
+const DUNE_SHARE := 0.45
+const DUNE_LIP := 0.17
+const DUNE_TOP := 0.68
+const DUNE_GRID := 4
 const FLOWERS: Array[Color] = [Color(0.95, 0.86, 0.45), Color(0.93, 0.93, 0.95), Color(0.88, 0.50, 0.58)]
 
 ## Agua opaca con vetas claras que corren despacio a lo largo de cada casilla.
@@ -58,7 +79,8 @@ static var _material: StandardMaterial3D
 static var _water: ShaderMaterial
 
 
-## Casilla -> { "kind", "mesh" (clave de mesh()), "turn", "scale" }.
+## Casilla -> { "kind", "mesh" (clave de mesh()), "turn", "scale", "mound" (bloque
+## de su base), "ice" (río helado) }.
 static func plan(level: Level) -> Dictionary:
 	# La tienda sin sitio fijo se elige después y podría caer en cualquier muro.
 	if level.has_shop and level._shop_config == Level.NO_CELL:
@@ -73,8 +95,14 @@ static func plan(level: Level) -> Dictionary:
 				usable[cell] = true
 	var result := {}
 	_plan_rivers(level, usable, seed_value, result)
+	var base_floor: String = level.block_theme.get("floor", "grass")
 	for cell: Vector2i in usable:
 		if result.has(cell):
+			continue
+		if level.scenery_zone > 1:
+			var item := _later_zones(level, cell, seed_value, base_floor)
+			if not item.is_empty():
+				result[cell] = item
 			continue
 		var kind := -1
 		if _noise(cell, seed_value) > FOREST_SHARE:
@@ -93,15 +121,82 @@ static func plan(level: Level) -> Dictionary:
 			BUSH: id = "bush%d" % (dice % 3)
 			ROCK: id = ("rock%d" if low else "crag%d") % (dice % 2)
 		result[cell] = {"kind": kind, "mesh": id, "turn": (dice / 8) % 4 * PI * 0.5,
-			"scale": 0.92 + (dice / 64) % 9 * 0.01}
+			"scale": 0.92 + (dice / 64) % 9 * 0.01, "mound": FLOORS[level._block_at(cell, "floor")]}
+	_join_dunes(level, result)
 	return result
+
+
+## Zona II: en la nieve, pinos y rocas nevadas; en la piedra, ruinas y rocas; en lo
+## demás, bosque y ruinas. Zona III: en la arena, cactus y dunas; en las cuevas,
+## cristales.
+static func _later_zones(level: Level, cell: Vector2i, seed_value: int, base_floor: String) -> Dictionary:
+	var green := _noise(cell, seed_value) > FOREST_SHARE
+	if not green and _noise(cell, seed_value + 977) <= (DUNE_SHARE if base_floor == "sand" else ROCK_SHARE - 0.04):
+		return {}
+	var dice := _hash(cell, seed_value + 31)
+	var low := _is_open(level, cell + Vector2i.UP)
+	var kind := ROCK
+	var id := ""
+	var mound := "mossy_stone"
+	if level.scenery_zone == 3:
+		if base_floor != "sand":
+			id = ("shard%d" if low else "crystal%d") % (dice % 2)
+			mound = "crystal"
+		elif not green:
+			return {"kind": DUNE, "mesh": "dune", "turn": 0.0, "scale": 1.0}
+		else:
+			mound = "sand"
+			if dice % 5 == 0:
+				id = ("sandrock%d" if low else "sandcrag%d") % (dice / 5 % 2)
+			else:
+				kind = BUSH if low else TREE
+				id = ("barrel%d" if low else "cactus%d") % (dice % 2)
+	elif _is_snowy(base_floor):
+		mound = "snow"
+		if green:
+			kind = BUSH if low else TREE
+			id = ("pinelet%d" if low else "pine%d") % (dice % 2)
+		else:
+			id = ("snowrock%d" if low else "snowcrag%d") % (dice % 2)
+	elif green and base_floor.begins_with("grass"):
+		low = low or dice % 7 == 0
+		kind = BUSH if low else TREE
+		id = ("bush%d" if low else "tree%d") % (dice % 3)
+		mound = FLOORS[base_floor]
+	elif green or dice % 4 > 0:
+		kind = RUIN
+		id = ("stub%d" if low else "ruin%d") % (dice % 3)
+	else:
+		id = ("rock%d" if low else "crag%d") % (dice % 2)
+	return {"kind": kind, "mesh": id, "turn": (dice / 16) % 4 * PI * 0.5,
+		"scale": 0.92 + (dice / 64) % 9 * 0.01, "mound": mound}
+
+
+static func _is_snowy(floor_block: String) -> bool:
+	return floor_block == "snow" or floor_block == "ice_floor"
+
+
+## Cada duna sabe cómo son sus ocho vecinas: otra duna (1), a la que se une, un bloque
+## (2), en el que se apoya, u otra cosa (0), hacia la que baja.
+static func _join_dunes(level: Level, planned: Dictionary) -> void:
+	for cell: Vector2i in planned:
+		if planned[cell]["kind"] != DUNE:
+			continue
+		var mask := ""
+		for i in AROUND.size():
+			var other: Vector2i = cell + AROUND[i]
+			if planned.has(other):
+				mask += str(int(planned[other]["kind"] == DUNE))
+			else:
+				mask += "2" if level._is_plain_wall(other) and other != level._shop_config else "0"
+		planned[cell]["mesh"] = "dune" + mask
 
 
 ## Muro corriente que no sujeta nada, con alguna casilla de paso cerca (lo que
 ## queda en medio de un macizo no se cambia: no se ve y solo costaría).
 static func _usable(level: Level, cell: Vector2i) -> bool:
 	if not level._is_plain_wall(cell) or cell == level._shop_config \
-			or not FLOORS.has(level._block_at(cell, "floor")):
+			or (level.scenery_zone == 1 and not FLOORS.has(level._block_at(cell, "floor"))):
 		return false
 	for dir: Vector2i in Level.DIRECTIONS:
 		var symbol := _symbol(level, cell + dir)
@@ -134,18 +229,24 @@ static func _is_open(level: Level, cell: Vector2i) -> bool:
 ## Ríos: caminos por muros con paso a los dos lados, sin tocarse a sí mismos. Nunca
 ## en niveles con disparos, que parecería que deben pasar por encima del agua.
 static func _plan_rivers(level: Level, usable: Dictionary, seed_value: int, result: Dictionary) -> void:
+	# En el desierto y en las cuevas no hay agua.
+	if level.scenery_zone == 3:
+		return
 	var grid := level.get_grid_size()
 	for row in level.layout:
 		for symbol: String in [Level.TURRET_CHAR, Level.LASER_CHAR, Level.MORTAR_CHAR]:
 			if row.contains(symbol):
 				return
 	var bed := {}
+	var ice: bool = level.scenery_zone > 1 and _is_snowy(level.block_theme.get("floor", ""))
 	for cell: Vector2i in usable:
 		var sides := 0
 		for dir: Vector2i in Level.DIRECTIONS:
 			sides += int(_is_open(level, cell + dir))
 		if sides >= 1 and cell.x > 0 and cell.y > 0 and cell.x < grid.x - 1 and cell.y < grid.y - 1:
-			bed[cell] = true
+			# En las islas de la zona II, el agua no llega al borde.
+			if level.scenery_zone == 1 or not Level.DIRECTIONS.any(func(dir: Vector2i) -> bool: return _symbol(level, cell + dir) == Level.VOID_CHAR):
+				bed[cell] = true
 	for n in clampi(grid.x * grid.y / RIVER_EVERY, 1, MAX_RIVERS):
 		var best: Array[Vector2i] = []
 		for start: Vector2i in bed:
@@ -155,7 +256,7 @@ static func _plan_rivers(level: Level, usable: Dictionary, seed_value: int, resu
 		if best.size() < RIVER_MIN:
 			return
 		for cell in best:
-			result[cell] = {"kind": RIVER, "mesh": "", "turn": 0.0, "scale": 1.0}
+			result[cell] = {"kind": RIVER, "mesh": "", "turn": 0.0, "scale": 1.0, "ice": ice}
 		# El siguiente, lejos de este.
 		for cell in best:
 			for dz in range(-3, 4):
@@ -218,7 +319,8 @@ static func bank_mesh(cell: Vector2i, planned: Dictionary) -> ArrayMesh:
 	var open := ""
 	for dir: Vector2i in Level.DIRECTIONS:
 		open += str(int(planned.has(cell + dir) and planned[cell + dir]["kind"] == RIVER))
-	var id := "bank" + open
+	var ice: bool = planned[cell]["ice"]
+	var id := ("icebank" if ice else "bank") + open
 	if not _meshes.has(id):
 		var parts := []
 		var depth := BANK_TOP + 0.3
@@ -232,6 +334,14 @@ static func bank_mesh(cell: Vector2i, planned: Dictionary) -> ArrayMesh:
 				var rise := [0.0, -0.035, 0.02][(k + i) % 3] as float
 				parts.append([dir * (0.5 - BANK * 0.5) + along * (k - 1) * 0.333 + Vector3.UP * (BANK_TOP + rise - depth * 0.5),
 					along * 0.333 + dir.abs() * (BANK + 0.02 * (k % 2)) + Vector3.UP * depth, Vector3.ZERO, STONE[(k + i) % 3]])
+				if ice:
+					parts.append([dir * (0.5 - BANK * 0.5) + along * (k - 1) * 0.333 + Vector3.UP * (BANK_TOP + rise + 0.02),
+						along * 0.30 + dir.abs() * (BANK + 0.05) + Vector3.UP * 0.05, Vector3.ZERO, SNOW])
+		if ice:
+			var top: float = BASE_HEIGHT[RIVER]
+			parts.append([Vector3(0, top - 0.05, 0), Vector3(1, 0.1, 1), Vector3.ZERO, ICE[0]])
+			for crack: Array in [[Vector2(-0.15, 0.1), 0.5, 0.7], [Vector2(0.2, -0.15), 0.35, -0.5], [Vector2(0.1, 0.25), 0.22, 1.3]]:
+				parts.append([Vector3(crack[0].x, top + 0.002, crack[0].y), Vector3(crack[1], 0.01, 0.045), Vector3(0, crack[2], 0), ICE[1]])
 		_meshes[id] = _bake(parts)
 	return _meshes[id]
 
@@ -269,7 +379,7 @@ static func water_mesh() -> ArrayMesh:
 
 static func mesh(id: String) -> ArrayMesh:
 	if not _meshes.has(id):
-		_meshes[id] = _bake(_parts(id))
+		_meshes[id] = _bake_dune(id.trim_prefix("dune")) if id.begins_with("dune") else _bake(_parts(id))
 	return _meshes[id]
 
 
@@ -310,6 +420,123 @@ static func _parts(id: String) -> Array:
 				[Vector3(0.20, 0.25, 0.10), Vector3(0.52, 0.54, 0.54), Vector3(0.08, -0.3, 0), STONE[2]],
 				[Vector3(-0.22, 0.10, 0.32), Vector3(0.30, 0.22, 0.26), Vector3(0, 0.6, 0), STONE[1]],
 				[Vector3(-0.22, 0.41, -0.12), Vector3(0.34, 0.05, 0.38), Vector3(0, 0.3, 0.1), MOSS]]
+		"ruin0":
+			# Columna entera, con su basa y su capitel.
+			return [[Vector3(0, 0.07, 0), Vector3(0.82, 0.16, 0.82), Vector3.ZERO, RUINS[0]],
+				[Vector3(0, 0.55, 0), Vector3(0.50, 0.84, 0.50), Vector3.ZERO, RUINS[1]],
+				[Vector3(0, 0.55, 0), Vector3(0.44, 0.84, 0.44), Vector3(0, PI * 0.25, 0), RUINS[2]],
+				[Vector3(0, 1.03, 0), Vector3(0.74, 0.14, 0.74), Vector3.ZERO, RUINS[2]],
+				[Vector3(0.20, 1.11, 0.16), Vector3(0.32, 0.05, 0.40), Vector3.ZERO, MOSS]]
+		"ruin1":
+			# Columna partida, con un trozo caído a los pies.
+			return [[Vector3(-0.08, 0.07, -0.08), Vector3(0.76, 0.16, 0.76), Vector3.ZERO, RUINS[0]],
+				[Vector3(-0.08, 0.45, -0.08), Vector3(0.50, 0.64, 0.50), Vector3.ZERO, RUINS[1]],
+				[Vector3(-0.12, 0.80, -0.10), Vector3(0.34, 0.16, 0.36), Vector3(0.12, 0.3, 0.1), RUINS[2]],
+				[Vector3(0.24, 0.16, 0.30), Vector3(0.46, 0.32, 0.34), Vector3(0, 0.4, 0.2), RUINS[2]],
+				[Vector3(-0.08, 0.17, 0.20), Vector3(0.50, 0.05, 0.16), Vector3.ZERO, MOSS]]
+		"ruin2":
+			# Trozo de muralla en escalera.
+			return [[Vector3(0, 0.25, 0), Vector3(0.96, 0.52, 0.60), Vector3.ZERO, RUINS[0]],
+				[Vector3(-0.16, 0.64, 0), Vector3(0.62, 0.28, 0.54), Vector3.ZERO, RUINS[1]],
+				[Vector3(-0.30, 0.90, 0), Vector3(0.34, 0.26, 0.50), Vector3.ZERO, RUINS[2]],
+				[Vector3(0.28, 0.10, 0.36), Vector3(0.34, 0.22, 0.24), Vector3(0, 0.5, 0), RUINS[2]],
+				[Vector3(0.32, 0.53, 0), Vector3(0.28, 0.05, 0.48), Vector3.ZERO, MOSS]]
+		"stub0":
+			return [[Vector3(0, 0.07, 0), Vector3(0.80, 0.16, 0.80), Vector3.ZERO, RUINS[0]],
+				[Vector3(0, 0.27, 0), Vector3(0.50, 0.26, 0.50), Vector3.ZERO, RUINS[1]],
+				[Vector3(0.05, 0.42, -0.03), Vector3(0.36, 0.08, 0.38), Vector3(0, 0.2, 0.1), RUINS[2]],
+				[Vector3(-0.28, 0.17, 0.26), Vector3(0.26, 0.06, 0.24), Vector3.ZERO, MOSS]]
+		"stub1":
+			return [[Vector3(0, 0.17, 0), Vector3(0.94, 0.36, 0.58), Vector3.ZERO, RUINS[0]],
+				[Vector3(-0.22, 0.42, 0), Vector3(0.46, 0.16, 0.52), Vector3.ZERO, RUINS[1]],
+				[Vector3(0.22, 0.10, 0.34), Vector3(0.36, 0.20, 0.24), Vector3(0, 0.3, 0), RUINS[2]],
+				[Vector3(0.24, 0.36, 0), Vector3(0.36, 0.05, 0.46), Vector3.ZERO, MOSS]]
+		"stub2":
+			# Columna tumbada.
+			return [[Vector3(-0.20, 0.22, 0), Vector3(0.50, 0.42, 0.42), Vector3(0, 0.15, 0), RUINS[1]],
+				[Vector3(0.28, 0.19, 0.04), Vector3(0.36, 0.38, 0.38), Vector3(0.3, -0.12, 0), RUINS[2]],
+				[Vector3(0.02, 0.08, -0.32), Vector3(0.44, 0.16, 0.24), Vector3(0, 0.2, 0), RUINS[0]],
+				[Vector3(-0.20, 0.44, 0), Vector3(0.34, 0.05, 0.30), Vector3(0, 0.15, 0), MOSS]]
+		"pine0", "pine1":
+			var wide := 1.0 if id == "pine0" else 0.86
+			var turn := 0.0 if id == "pine0" else 0.45
+			return [[Vector3(0, 0.12, 0), Vector3(0.18, 0.26, 0.18), Vector3.ZERO, TRUNK],
+				[Vector3(0, 0.36, 0), Vector3(0.90 * wide, 0.26, 0.90 * wide), Vector3(0, turn * 0.3, 0), PINE[0]],
+				[Vector3(0, 0.51, 0), Vector3(0.78 * wide, 0.05, 0.78 * wide), Vector3(0, turn * 0.3, 0), SNOW],
+				[Vector3(0, 0.67, 0), Vector3(0.66 * wide, 0.28, 0.66 * wide), Vector3(0, turn, 0), PINE[1]],
+				[Vector3(0, 0.83, 0), Vector3(0.54 * wide, 0.05, 0.54 * wide), Vector3(0, turn, 0), SNOW],
+				[Vector3(0, 0.98, 0), Vector3(0.42 * wide, 0.28, 0.42 * wide), Vector3(0, turn * 1.6, 0), PINE[2]],
+				[Vector3(0, 1.17, 0), Vector3(0.24, 0.14, 0.24), Vector3(0, turn * 1.6, 0), SNOW]]
+		"pinelet0":
+			return [[Vector3(0, 0.15, 0), Vector3(0.84, 0.24, 0.84), Vector3(0, 0.1, 0), PINE[0]],
+				[Vector3(0, 0.285, 0), Vector3(0.70, 0.05, 0.70), Vector3(0, 0.1, 0), SNOW],
+				[Vector3(0, 0.40, 0), Vector3(0.48, 0.20, 0.48), Vector3(0, 0.5, 0), PINE[2]],
+				[Vector3(0, 0.53, 0), Vector3(0.32, 0.08, 0.32), Vector3(0, 0.5, 0), SNOW]]
+		"pinelet1":
+			return [[Vector3(-0.18, 0.17, -0.12), Vector3(0.56, 0.32, 0.56), Vector3(0, 0.3, 0), PINE[1]],
+				[Vector3(-0.18, 0.36, -0.12), Vector3(0.44, 0.08, 0.44), Vector3(0, 0.3, 0), SNOW],
+				[Vector3(0.22, 0.13, 0.18), Vector3(0.50, 0.26, 0.50), Vector3(0, -0.2, 0), PINE[0]],
+				[Vector3(0.22, 0.29, 0.18), Vector3(0.38, 0.07, 0.38), Vector3(0, -0.2, 0), SNOW]]
+		"snowrock0", "snowrock1", "snowcrag0", "snowcrag1":
+			# Las rocas de la pradera con nieve gruesa en lugar de musgo.
+			var parts := _parts(id.trim_prefix("snow"))
+			for part: Array in parts:
+				if part[3] == MOSS:
+					part[3] = SNOW
+					part[0] += Vector3.UP * 0.02
+					part[1] += Vector3(0.10, 0.06, 0.10)
+			return parts
+		"cactus0":
+			# Saguaro con dos brazos.
+			return [[Vector3(0, 0.58, 0), Vector3(0.32, 1.18, 0.32), Vector3.ZERO, CACTUS[1]],
+				[Vector3(0, 0.58, 0), Vector3(0.25, 1.22, 0.25), Vector3(0, PI * 0.25, 0), CACTUS[2]],
+				[Vector3(0.28, 0.50, 0), Vector3(0.30, 0.19, 0.20), Vector3.ZERO, CACTUS[0]],
+				[Vector3(0.37, 0.70, 0), Vector3(0.20, 0.48, 0.20), Vector3.ZERO, CACTUS[1]],
+				[Vector3(-0.27, 0.66, 0), Vector3(0.28, 0.18, 0.20), Vector3.ZERO, CACTUS[0]],
+				[Vector3(-0.36, 0.84, 0), Vector3(0.19, 0.42, 0.19), Vector3.ZERO, CACTUS[1]],
+				[Vector3(0.10, 0.07, 0.32), Vector3(0.34, 0.16, 0.26), Vector3(0, 0.4, 0), SANDSTONE[1]]]
+		"cactus1":
+			# Tres troncos juntos, con una flor.
+			return [[Vector3(-0.14, 0.50, -0.10), Vector3(0.32, 1.02, 0.32), Vector3(0, 0.3, 0), CACTUS[1]],
+				[Vector3(0.22, 0.36, -0.04), Vector3(0.28, 0.74, 0.28), Vector3(0, 0.1, 0), CACTUS[2]],
+				[Vector3(-0.02, 0.25, 0.26), Vector3(0.28, 0.52, 0.28), Vector3(0, 0.6, 0), CACTUS[0]],
+				[Vector3(-0.14, 1.06, -0.10), Vector3(0.18, 0.12, 0.18), Vector3(0, 0.7, 0), CACTUS_FLOWER]]
+		"barrel0":
+			return [[Vector3(0, 0.22, 0), Vector3(0.62, 0.46, 0.62), Vector3.ZERO, CACTUS[0]],
+				[Vector3(0, 0.22, 0), Vector3(0.50, 0.52, 0.50), Vector3(0, PI * 0.25, 0), CACTUS[1]],
+				[Vector3(0, 0.50, 0), Vector3(0.18, 0.09, 0.18), Vector3(0, 0.4, 0), CACTUS_FLOWER],
+				[Vector3(0.32, 0.09, 0.30), Vector3(0.22, 0.20, 0.22), Vector3(0, 0.3, 0), CACTUS[2]]]
+		"barrel1":
+			# Chumbera baja: palas cuadradas.
+			return [[Vector3(-0.14, 0.21, 0), Vector3(0.48, 0.44, 0.26), Vector3(0, 0.3, 0), CACTUS[1]],
+				[Vector3(0.20, 0.17, 0.14), Vector3(0.42, 0.36, 0.24), Vector3(0, -0.5, 0), CACTUS[2]],
+				[Vector3(0.10, 0.14, -0.26), Vector3(0.38, 0.30, 0.24), Vector3(0, 0.1, 0), CACTUS[0]],
+				[Vector3(-0.24, 0.46, 0.02), Vector3(0.12, 0.10, 0.12), Vector3(0, 0.3, 0), CACTUS_FLOWER],
+				[Vector3(0.26, 0.38, 0.12), Vector3(0.11, 0.09, 0.11), Vector3(0, 0.1, 0), CACTUS_FLOWER]]
+		"sandrock0", "sandrock1", "sandcrag0", "sandcrag1":
+			# Las mismas rocas, de arenisca y sin musgo.
+			var parts := _parts(id.trim_prefix("sand"))
+			for part: Array in parts:
+				var tone := STONE.find(part[3])
+				part[3] = SANDSTONE[tone] if tone >= 0 else SANDSTONE[2]
+			return parts
+		"crystal0":
+			return [[Vector3(-0.04, 0.55, -0.04), Vector3(0.30, 1.14, 0.30), Vector3(0.08, 0.4, 0.06), CRYSTAL[1]],
+				[Vector3(0.24, 0.36, 0.06), Vector3(0.24, 0.76, 0.24), Vector3(0.05, 0.2, -0.28), CRYSTAL[2]],
+				[Vector3(-0.28, 0.30, 0.10), Vector3(0.24, 0.62, 0.24), Vector3(0.12, 0.7, 0.26), CRYSTAL[0]],
+				[Vector3(0.06, 0.20, 0.30), Vector3(0.22, 0.44, 0.22), Vector3(0.3, 0.1, 0), CRYSTAL[2]]]
+		"crystal1":
+			return [[Vector3(0.10, 0.46, -0.08), Vector3(0.34, 0.96, 0.34), Vector3(-0.06, 0.2, -0.14), CRYSTAL[0]],
+				[Vector3(-0.18, 0.40, 0), Vector3(0.28, 0.84, 0.28), Vector3(0, 0.6, 0.18), CRYSTAL[1]],
+				[Vector3(0.12, 0.18, 0.28), Vector3(0.26, 0.40, 0.24), Vector3(0.25, 0.3, 0), CRYSTAL[2]]]
+		"shard0":
+			return [[Vector3(-0.08, 0.24, 0), Vector3(0.34, 0.52, 0.34), Vector3(0.08, 0.3, 0.12), CRYSTAL[1]],
+				[Vector3(0.24, 0.17, 0.12), Vector3(0.28, 0.38, 0.28), Vector3(0, 0.7, -0.22), CRYSTAL[2]],
+				[Vector3(0.02, 0.14, -0.30), Vector3(0.28, 0.30, 0.24), Vector3(-0.2, 0.1, 0), CRYSTAL[0]]]
+		"shard1":
+			return [[Vector3(0.14, 0.22, -0.06), Vector3(0.36, 0.48, 0.34), Vector3(0, 0.2, -0.14), CRYSTAL[0]],
+				[Vector3(-0.22, 0.19, 0.04), Vector3(0.32, 0.42, 0.32), Vector3(0.06, 0.5, 0.2), CRYSTAL[2]],
+				[Vector3(0.02, 0.12, 0.30), Vector3(0.30, 0.26, 0.22), Vector3(0.2, 0, 0), CRYSTAL[1]]]
 		"crag0":
 			return [[Vector3(-0.04, 0.36, -0.04), Vector3(0.70, 0.76, 0.64), Vector3(0.05, 0.3, 0.07), STONE[1]],
 				[Vector3(0.02, 0.82, -0.06), Vector3(0.44, 0.36, 0.42), Vector3(0.1, 0.8, 0), STONE[2]],
@@ -323,6 +550,68 @@ static func _parts(id: String) -> Array:
 				[Vector3(-0.20, 0.87, -0.10), Vector3(0.34, 0.05, 0.36), Vector3(0, 0.2, 0.06), MOSS]]
 	push_error("Figura desconocida: " + id)
 	return []
+
+
+## Duna de una casilla: sube desde el escalón de los bordes que dan a otra cosa hasta
+## la cresta, y sigue a la misma altura en los que dan a otra duna. En un punto
+## compartido, dos dunas vecinas calculan lo mismo, así que no quedan costuras.
+static func _bake_dune(mask: String) -> ArrayMesh:
+	var heights := {}
+	for j in DUNE_GRID + 1:
+		for i in DUNE_GRID + 1:
+			var at := Vector2(i, j) / DUNE_GRID - Vector2(0.5, 0.5)
+			var away := 0.5
+			var away_block := 0.5
+			for k in AROUND.size():
+				var far := ((at - Vector2(AROUND[k])).abs() - Vector2(0.5, 0.5)).max(Vector2.ZERO).length()
+				if mask[k] == "0":
+					away = minf(away, far)
+				elif mask[k] == "2":
+					away_block = minf(away_block, far)
+			var k := smoothstep(0.0, 0.5, away)
+			var rise := lerpf(DUNE_LIP, DUNE_TOP, k) + 0.06 * k * sin(at.x * TAU) * cos(at.y * TAU)
+			heights[Vector2i(i, j)] = lerpf(minf(rise, Level.WALL_HEIGHT), rise, smoothstep(0.0, 0.5, away_block))
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var add := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var normal := (c - a).cross(b - a).normalized()
+		for v: Vector3 in [a, b, c]:
+			positions.append(v)
+			normals.append(normal)
+			colors.append(SAND_LOW.lerp(SAND_HIGH, clampf(v.y / DUNE_TOP, 0.0, 1.0)))
+	var point := func(i: int, j: int) -> Vector3:
+		return Vector3(float(i) / DUNE_GRID - 0.5, heights[Vector2i(i, j)], float(j) / DUNE_GRID - 0.5)
+	for j in DUNE_GRID:
+		for i in DUNE_GRID:
+			var a: Vector3 = point.call(i, j)
+			var b: Vector3 = point.call(i + 1, j)
+			var c: Vector3 = point.call(i + 1, j + 1)
+			var d: Vector3 = point.call(i, j + 1)
+			if (i + j) % 2 == 0:
+				add.call(a, b, c)
+				add.call(a, c, d)
+			else:
+				add.call(a, b, d)
+				add.call(b, c, d)
+	# El escalón: una pared baja en los lados que no siguen en otra duna.
+	var down := Vector3.DOWN * (DUNE_LIP + Level.FLOOR_THICKNESS)
+	for side: Array in [["1", Vector3(0.5, DUNE_LIP, -0.5), Vector3(-0.5, DUNE_LIP, -0.5)],
+			["6", Vector3(-0.5, DUNE_LIP, 0.5), Vector3(0.5, DUNE_LIP, 0.5)],
+			["3", Vector3(-0.5, DUNE_LIP, -0.5), Vector3(-0.5, DUNE_LIP, 0.5)],
+			["4", Vector3(0.5, DUNE_LIP, 0.5), Vector3(0.5, DUNE_LIP, -0.5)]]:
+		if mask[int(side[0])] != "0":
+			continue
+		add.call(side[1], side[2], side[2] + down)
+		add.call(side[1], side[2] + down, side[1] + down)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = positions
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return result
 
 
 ## Junta las cajas en una malla con el color en los vértices, sin las caras de
@@ -366,7 +655,7 @@ static func build(parent: Node3D, planned: Dictionary) -> void:
 		if not solid.has(chunk):
 			solid[chunk] = _new_surface()
 		(solid[chunk] as SurfaceTool).append_from(bank_mesh(cell, planned) if is_river else mesh(item["mesh"]), 0, at)
-		if is_river:
+		if is_river and not item["ice"]:
 			if not water.has(chunk):
 				water[chunk] = _new_surface()
 			(water[chunk] as SurfaceTool).append_from(water_mesh(), 0, at)
@@ -398,7 +687,9 @@ static func reveal_entries(planned: Dictionary) -> Array[Dictionary]:
 	var groups := {}
 	for cell: Vector2i in planned:
 		var item: Dictionary = planned[cell]
-		var meshes: Array = [mesh(item["mesh"])] if item["kind"] != RIVER else [bank_mesh(cell, planned), water_mesh()]
+		var meshes: Array = [mesh(item["mesh"])] if item["kind"] != RIVER else [bank_mesh(cell, planned)]
+		if item["kind"] == RIVER and not item["ice"]:
+			meshes.append(water_mesh())
 		for one: ArrayMesh in meshes:
 			if not groups.has(one):
 				groups[one] = []
