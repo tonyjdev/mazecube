@@ -105,14 +105,14 @@ de destruirlo.
 
 - **Tamaño y dificultad progresivos**: los niveles actuales crecen un 15-20 % de casillas cada uno
   y alternan forma **apaisada** y **vertical**. Referencias actuales: nivel 1 = 9×5 y 1 giro;
-  nivel 11 ≈ 21 giros; nivel 41 ≈ 34; nivel 111 ≈ 94; el mayor mide 108×58.
+  nivel 11 ≈ 21 giros; nivel 41 ≈ 34; nivel 186 ≈ 94; el mayor mide 108×58.
 - Los mapas pequeños caben enteros en pantalla; en los grandes la cámara sigue al cubo.
 - Bordea el mapa con `#` (o `~` si es un nivel de islas flotantes).
 - Cada mecanismo que pongas debería ser **imprescindible** (si quitas el botón, la llave o el
   teletransporte, el nivel no se puede resolver) o un **atajo claro**.
 - Deja **fondos de saco** fuera del recorrido óptimo: ahí van el cubito dorado y los cofres.
 - Presentación de amenazas en la progresión actual: pinchos en el 19, plantas carnívoras en el
-  21, torretas en el 22, láseres en el 25, plantadores en el 28, bombas en el 38. No uses en un nivel temprano algo que el jugador
+  21, torretas en el 22, láseres en el 26, plantadores en el 29, bombas en el 38. No uses en un nivel temprano algo que el jugador
   aún no conoce.
 - En los niveles 10, 20, 30… hace falta un muro `#` contra el que el cubo pueda chocar de frente al
   fondo de un callejón (ahí se pone la tienda).
@@ -134,7 +134,7 @@ secciones opcionales. Las líneas que empiezan por `//` son comentarios.
 |---|---|---|---|
 | `nombre` | Sí | Texto en español (sin comillas) | `nombre: El cruce` |
 | `nombre_en` | No | Nombre en inglés (si falta, en inglés sale el español) | `nombre_en: The Crossing` |
-| `posicion` | Sí | `sustituye N` (reemplaza el nivel N) o `despues N` (lo inserta tras el N; ver 6) | `posicion: sustituye 42` |
+| `posicion` | Sí | Número del nivel: rellena su hueco o, si ya existe, lo sustituye (también vale `sustituye N`) | `posicion: 48` |
 | `rumbo` | Sí | `derecha`, `izquierda`, `arriba`, `abajo` | `rumbo: derecha` |
 | `giros` | No | Los giros que **esperas**; si el resolvedor da otro número, te aviso | `giros: 12` |
 | `amenazas` | No | `a mano` (por defecto: se respetan las que pongas) o `auto` (las reparte `balance_threats.py` según el número de nivel; desde el 14) | `amenazas: a mano` |
@@ -175,7 +175,7 @@ Texto libre: la idea del nivel, qué debe aprender el jugador, trucos, etc.
 ```text
 // docs/niveles/el-cruce.nivel
 nombre: El cruce
-posicion: despues 12
+posicion: 48
 rumbo: derecha
 giros: 16
 amenazas: a mano
@@ -219,9 +219,9 @@ fila que diga `mapa` hasta una que diga `fin`, con un carácter por celda (**cel
 `sand`, `sandstone`, `snow`, `ice`, `lava`, `magma`, `fire`, `wood_planks`, `wood_log`, `brick`,
 `metal`, `obsidian`, `crystal`, `corrupted`.
 
-Si no indicas `tema`, el nivel lleva el de su zona según su número (zona I prados 1-34, zona II
-islas 35-60, zona III desierto y cuevas de cristal 61-75, zona IV territorios corrompidos 76-100,
-zona V núcleo enemigo 101-115). La `base` es la roca que se ve bajo las islas flotantes.
+Si no indicas `tema`, el nivel lleva el de su zona según su número (`Levels.THEMES`): I prados (1-25), II bosque (26-50),
+III roca, desierto y cuevas (51-75), IV mazmorras (76-100; indícalo siempre), V cumbres (101-125, por decidir), VI hielo
+(126-150), VII corrupción (151-175) y VIII núcleo enemigo (176-200). La `base` es la roca que se ve bajo las islas flotantes.
 
 ---
 
@@ -233,9 +233,6 @@ python3 tools/import_level.py docs/niveles/el-cruce.nivel --comprobar
 
 # 2. Escribirlo en el juego
 python3 tools/import_level.py docs/niveles/el-cruce.nivel
-
-# «despues N» (insertar) exige confirmarlo
-python3 tools/import_level.py docs/niveles/el-cruce.nivel --insertar
 ```
 
 Lo que hace:
@@ -254,11 +251,8 @@ Lo que hace:
      amenazas encima); con `auto`, las reparte en ese nivel;
    - añade la traducción del nombre en `scripts/translations.gd` y, si sustituye a un nivel, quita la
      del nombre anterior cuando ya no la usa nadie.
-4. **Al insertar** (`despues N`) desplaza los tramos de tema (`THEMES`) y los números de nivel de
-   `balance_threats.py` (`FIXED`, `INTRO`, `LIGHT`), y recoloca la tienda de los niveles que pasan a
-   ser múltiplo de 10 o dejan de serlo. Te avisa de lo que **no puede arreglar solo**: el mapa del
-   selector de niveles tiene un círculo por nivel (115), el progreso guardado va por número de nivel,
-   y los textos que citan números de nivel pueden quedarse desfasados. Por eso, mejor `sustituye N`.
+4. Los números de los niveles **no se mueven nunca**, porque las partidas guardadas van por ellos. `Levels.LIST` tiene 200
+   puestos y los que faltan por hacer son huecos (`{},`): un nivel nuevo ocupa uno de ellos.
 5. **Valida todos los niveles** (`level_solver.py validate`) y te enseña la línea del nivel nuevo y
    cualquier error. Tarda uno o dos minutos.
 

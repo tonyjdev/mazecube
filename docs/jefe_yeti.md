@@ -1,7 +1,7 @@
-# El Yeti — Diseño del jefe de la zona II (nivel 60)
+# El Yeti — Diseño del jefe de la zona VI (nivel 150)
 
 > **Estado** (2026-12-16): hecho entero, con sus tres fases, perseguidores, sonido, página en la enciclopedia
-> y el **nivel 60**, «El techo del mundo». El usuario lo probó entero en el móvil: le
+> y el **nivel 150**, «El techo del mundo». El usuario lo probó entero en el móvil: le
 > gustó, pero se le hizo algo fácil y corto, así que se le dio una vida más y se acortaron avisos y jadeos.
 > **Falta que pruebe ese ajuste.** La arena de pruebas sigue (**F10** en builds de depuración; no da
 > recompensa ni toca el progreso).
@@ -37,7 +37,7 @@ Con El Embestidor se provoca al jefe; aquí se le devuelve lo que lanza. Se gana
   hacia arriba, el cubo rebota hacia abajo y hay que girar antes del borde.
 - Rumbo inicial: abajo. Casilla de inicio extra en `2,8`. Cubito dorado en el entrante `10,9`.
 - `C`, barrotes que abre la muerte del jefe. Madrigueras en `3,3` y `17,3`.
-- Suelo de nieve y muros de hielo, como los niveles 57-60.
+- Suelo de nieve y muros de hielo, como los niveles 130-150.
 
 ## 3. Comportamiento
 
@@ -156,7 +156,7 @@ varios bloques, grietas o perseguidores a la vez; eso lo dirá el simulador.
 | `scripts/boss_arena.gd`, `scripts/game.gd` | Elegir arena y que el marcador use el jefe que haya |
 | `tools/boss_sim` | Jugador automático para el Yeti |
 
-## 9. El nivel 60
+## 9. El nivel 150
 
 - 33×11: una isla amurallada con la salida, la tienda y un cofre, un paso de dos casillas sobre el vacío y la
   plaza, igual que la arena pero 12 casillas más a la derecha. La casilla de inicio extra está a la entrada
@@ -178,11 +178,11 @@ Decidido también: seis vidas (`YetiBoss.LIVES`), y en el móvil el nombre de la
    devolver bloques divierte.**
 3. Golpe, derribo y victoria: el combate completo en fase 1. Probarlo en el móvil.
 4. Simulador, fases 2 y 3 y perseguidores.
-5. Aspecto, sonido, nivel 60 con su tienda, enciclopedia y traducciones.
+5. Aspecto, sonido, nivel 150 con su tienda, enciclopedia y traducciones.
 
 ## 11. Simulador
 
-Con `--env=LEVEL=1` juega el nivel 60 en lugar de la arena: guarda progreso, así que antes hay que copiar
+Con `--env=LEVEL=1` juega el nivel 150 en lugar de la arena: guarda progreso, así que antes hay que copiar
 `progress.cfg` y restaurarlo al acabar.
 
 ```bash

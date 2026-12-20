@@ -1,4 +1,4 @@
-# La Hidra — Jefe de la zona IV (nivel 100)
+# La Hidra — Jefe de la zona VII (nivel 175)
 
 > **Estado** (2026-12-17): combate completo en su arena de pruebas (`hidra`, **F6**), con sonidos propios. **Aprobado**
 > («está genial», «perfecto»). La primera versión le pareció fácil para un nivel tan avanzado, y pidió las reglas de ahora: las
@@ -53,7 +53,7 @@ Dormida → Cabezas fuera → (todas reventadas) → Núcleo abierto ─┬─ g
 2026-12-17, con 0,35 s de reacción gana en 100-166 s con 1-5 muertes; con 0,4-0,45 s y algún despiste, en 165-231 s con 5-7;
 con 0,5 s y muchos despistes, en 289 s con 15.
 
-## Nivel 100, «El umbral» (30×11)
+## Nivel 175, «El umbral» (30×11)
 
 - Conserva el nombre; sustituye al archipiélago que hacía `tools/build_zones.py`. Hecho a mano: 7 giros sin contar el combate.
 - **Entrada:** una isla de obsidiana con la tienda y un camino de magma sobre el abismo, con dos esquinas en las que hay que girar

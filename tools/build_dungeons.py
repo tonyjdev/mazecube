@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generador de la zona de mazmorras: escribe scripts/dungeon_levels.gd.
+"""Generador de los niveles de mazmorras (zona IV, del 76 en adelante): los escribe por la salida estándar, para
+pegar en su hueco de Levels.LIST (scripts/levels.gd).
 
 Parte de los mapas de tools/build_zones.py (salas y laberintos con sus llaves, botones y peligros) y les
 añade la oscuridad y las antorchas (ver docs/antorchas.md):
@@ -25,7 +26,6 @@ import level_solver as ls  # noqa: E402
 import place_collectibles as pc  # noqa: E402
 import place_extras as pe  # noqa: E402
 
-OUTPUT = Path(__file__).resolve().parents[1] / "scripts" / "dungeon_levels.gd"
 TORCH_EVERY = 20
 APART = 7
 
@@ -149,16 +149,19 @@ def make(args):
             break
     if best is None:
         return index, None, f"{spec['name']}: SIN NIVEL"
-    full = dict(best, name=spec["name"], collectible=None, boss=False)
+    # El primero de SPECS es el nivel 77 (el 76 es FIRST).
+    full = dict(best, name=spec["name"], number=77 + index, collectible=None, boss=False)
     result = ls.solve(best["layout"], best["heading"], buttons=best["buttons"])
     if result is None or result[0] != best["turns"]:
         return index, None, f"{spec['name']}: las antorchas cambian los giros"
     cell, _, with_turns = pc.place(full)
     full["collectible"] = cell
     star = pc.star_turns(with_turns)
-    extra = pe.place(1, full)
+    extra = pe.place(full)
     text = bz.to_gdscript(spec, best).rsplit("\n\t},", 1)[0]
     text += f'\n\t\t"collectible": {pe.vec(cell)},\n\t\t"star_turns": {star},\n'
+    if "shop" in extra:
+        text += f'\t\t"shop": {pe.vec(extra["shop"][0])},\n\t\t"shop_front": {pe.vec(extra["shop"][1])},\n'
     for field in ("chests", "checkpoints"):
         if extra.get(field):
             text += f'\t\t"{field}": [{", ".join(pe.vec(c) for c in extra[field])}],\n'
@@ -168,11 +171,10 @@ def make(args):
     return index, (text, best["area"], spec), note
 
 
-def look(theme, dark, number, last):
+def look(theme, dark):
     """Campos comunes del final de cada nivel."""
     lines = [f'"dark": {dark}', f'"theme": {{"floor": "{theme["floor"]}", "wall": "{theme["wall"]}"}}', '"scenery": 6',
              '"decor": [{"kind": "dust"}]', '"background": Color(0.02, 0.02, 0.04)', '"sky_reflections": false']
-    lines.append('"next": "carcelero"' if last else f'"next": "mazmorra{number + 1}"')
     return "".join(f"\t\t{line},\n" for line in lines) + "\t},\n"
 
 
@@ -181,22 +183,15 @@ def main():
     with multiprocessing.Pool(min(len(SPECS), 8)) as pool:
         results = sorted(pool.imap_unordered(make, [(i, attempts) for i in range(len(SPECS))]), key=lambda r: r[0])
     for _, _, note in results:
-        print(note)
+        print(note, file=sys.stderr)
     if any(r[1] is None for r in results):
         return 1
-    body = FIRST + look(CELLS, '{"ambient": 0.0}', 1, False)
+    body = FIRST + look(CELLS, '{"ambient": 0.0}')
     for i, (text, area, spec), _ in results:
         dark = '{"ambient": 0.0}' if spec["dark"] == "all" else \
             '{"ambient": 0.0, "outside": 0.14, "areas": [Rect2i(%d, %d, %d, %d)]}' % area
-        body += text + look(spec["theme"], dark, i + 2, i == len(SPECS) - 1)
-    OUTPUT.write_text('''class_name DungeonLevels
-extends RefCounted
-## Niveles de la zona de mazmorras (ver docs/zona_mazmorras.md), todavía fuera de Levels.LIST: se
-## prueban como arenas, uno detrás de otro (ver BossArena). Los escribe tools/build_dungeons.py.
-
-const LIST: Array[Dictionary] = [
-''' + body + "]\n", encoding="utf-8")
-    print("->", OUTPUT)
+        body += text + look(spec["theme"], dark)
+    print(body, end="")
     return 0
 
 

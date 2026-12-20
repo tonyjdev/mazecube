@@ -1,6 +1,6 @@
-# El Origen — Jefe final (nivel 115)
+# El Origen — Jefe final (nivel 200)
 
-> **Estado** (2026-12-18): montado en el **nivel 115** («El núcleo»), exterior e interior seguidos. También sueltos en sus arenas de
+> **Estado** (2026-12-18): montado en el **nivel 200** («El núcleo»), exterior e interior seguidos. También sueltos en sus arenas de
 > pruebas: `origen` (**F5**) y `origen_dentro` (**F3**). El interior está aprobado.
 
 ## Idea
@@ -94,7 +94,7 @@ Huida: sala → puerta → puente → plataforma → barrotes que abre su derrot
 - Si se cae, se repite **solo la huida**, desde la puerta, con el derrumbe a 5 casillas.
 - Pozos y baldosas son dos `MultiMesh`: 2 dibujos.
 
-## Nivel 115
+## Nivel 200
 
 Dos tableros en una sola partida (`Levels.ORIGIN_OUTSIDE`, campo `"inside"`, y `Levels.ORIGIN_INSIDE`; `Game._enter_inside`):
 
@@ -131,7 +131,7 @@ consejo de El Primer Cubo no salen hasta haber entrado en El Origen una vez (`En
 
 ## Comprobaciones
 
-`LEVEL=1 tools/boss_sim/run.sh origin ...` juega el nivel 115 entero. **Guarda progreso**: copiar antes `progress.cfg`. El 2026-12-18 lo
+`LEVEL=1 tools/boss_sim/run.sh origin ...` juega el nivel 200 entero. **Guarda progreso**: copiar antes `progress.cfg`. El 2026-12-18 lo
 completa en 6,5-8,5 min con 7-18 muertes, con pisotón o solo girando, y `malos` a 0.
 
 `tools/boss_sim/run.sh interior [REACT] [SECS] [SEED] [ERR]`: recorre el interior entero solo girando. Con `HURT=1` delante, el jefe cae

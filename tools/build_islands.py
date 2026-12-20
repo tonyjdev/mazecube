@@ -58,6 +58,8 @@ W_EASY = dict(ruin=3, maze=1, plateau=4, islet=2)
 W_MID = dict(ruin=3, maze=2, plateau=4, islet=2)
 W_HARD = dict(ruin=3, maze=3, plateau=3, islet=2)
 
+# Con los números de antes de repartir los niveles en ocho zonas (Levels.OLD_NUMBERS): de
+# ellos salen las semillas, así que no se cambian.
 SPECS = {
     # El 36 es «Tres puentes», hecho a mano (presenta los puentes colgantes).
     37: dict(name="El salto", grid=(3, 3), slot=(8, 7), gap=4, kinds=W_EASY, extra=1,

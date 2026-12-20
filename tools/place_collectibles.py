@@ -142,16 +142,16 @@ def write(placements):
 
 def main():
     levels = read_levels()
-    first, last = 1, len(levels)
+    first, last = 1, levels[-1]["number"]
     if len(sys.argv) == 3:
         first, last = int(sys.argv[1]), int(sys.argv[2])
     placements = {}
     previous = read_existing()
     for i in range(len(levels)):
-        if first <= i + 1 <= last and not levels[i]["boss"]:  # Los de jefe, a mano.
+        if first <= levels[i]["number"] <= last and not levels[i]["boss"]:  # Los de jefe, a mano.
             cell, min_turns, with_turns = place(levels[i])
             placements[i] = (cell, star_turns(with_turns))
-            print(f"{i + 1:3} {levels[i]['name']:<24} mínimo {min_turns:3}  con cubito {with_turns:3} "
+            print(f"{levels[i]['number']:3} {levels[i]['name']:<24} mínimo {min_turns:3}  con cubito {with_turns:3} "
                   f"(+{with_turns - min_turns})  estrella <= {star_turns(with_turns):3}  en {cell}",
                   flush=True)
         elif i in previous:

@@ -6,7 +6,7 @@ extends Node
 ## fuera de sitio o encima de otro; justos = avisos que un fotograma después ya
 ## no se podían esquivar. victorias = [segundos, muertes, giros]; sin_ataque =
 ## lo más que ha tardado en volver a atacar.
-var arena := "primer_cubo"; var whole := false ## Sigue una partida del nivel 115 (ver origin.gd).
+var arena := "primer_cubo"; var whole := false ## Sigue una partida del nivel 200 (ver origin.gd).
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var shots := OS.get_environment("SHOTS") != ""
 var g; var t := 0.0; var t0 := 0.0; var deaths := 0; var seen := {}; var states := {}; var last_hit := 0.0; var last_warn := 0.0
@@ -17,7 +17,7 @@ func _ready():
 	seed(int(OS.get_environment("SEED")))
 	whole = g != null
 	if not whole:
-		GameState.current_level = 114
+		GameState.current_level = 199
 		g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 		g._load_boss_arena(arena)
 	g.cube.died.connect(func(_c):
@@ -31,7 +31,7 @@ func _ready():
 	g.cube.reached_goal.connect(func():
 		st.metas += 1
 		if whole:
-			print("RES nivel 115: %d s dentro, %d muertes, %d giros, cubito %s, monedas %d, estrellas %s" % [t, g._run_deaths, g._run_turns, g._run_collected, g._run_coins, GameState.best_stars(114)])
+			print("RES nivel 200: %d s dentro, %d muertes, %d giros, cubito %s, monedas %d, estrellas %s" % [t, g._run_deaths, g._run_turns, g._run_collected, g._run_coins, GameState.best_stars(199)])
 			await get_tree().create_timer(4).timeout
 			shot("FIN"); print("INT %s menu=%s" % [get("run"), g.complete_menu.visible])
 			await get_tree().create_timer(1).timeout

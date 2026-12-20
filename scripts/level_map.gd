@@ -238,14 +238,14 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_up"):
 		_follow_selected = false
-		_select(_selected + 1)
+		_select(Levels.next_index(_selected))
 		accept_event()
 	elif event.is_action_pressed("ui_down"):
 		_follow_selected = false
-		_select(_selected - 1)
+		_select(Levels.previous_index(_selected))
 		accept_event()
 	elif event.is_action_pressed("ui_accept"):
-		if _selected < Levels.count() and GameState.is_unlocked(_selected):
+		if GameState.is_unlocked(_selected):
 			level_chosen.emit(_selected)
 		accept_event()
 
@@ -314,7 +314,7 @@ func _rebuild() -> void:
 		_badge_nodes[i].position = center
 		_badge_nodes[i].queue_redraw()
 		_star_nodes[i].position = center
-		_star_nodes[i].visible = i < Levels.count() and GameState.is_completed(i)
+		_star_nodes[i].visible = GameState.is_completed(i)
 		_star_nodes[i].queue_redraw()
 	for part in _path_nodes:
 		part.queue_redraw()
@@ -328,7 +328,7 @@ func _rebuild() -> void:
 
 
 func _has_active() -> bool:
-	return _active < Levels.count() and _active < _circles.size() and GameState.is_unlocked(_active)
+	return _active < _circles.size() and GameState.is_unlocked(_active)
 
 
 func _update_content_position() -> void:
@@ -424,7 +424,7 @@ func _draw_band(canvas: Node2D, points: PackedVector2Array, sides: PackedVector2
 func _draw_badge(canvas: Node2D, i: int) -> void:
 	if i == _active and _has_active():
 		return
-	var completed := i < Levels.count() and GameState.is_completed(i)
+	var completed := GameState.is_completed(i)
 	_draw_circle_face(canvas, i, DONE if completed else LOCKED, TEXT_COLOR if completed else LOCKED_TEXT)
 
 
@@ -473,7 +473,7 @@ func _draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: C
 
 ## Las tres estrellas de la mejor partida, en arco bajo el círculo.
 func _draw_stars(canvas: Node2D, i: int) -> void:
-	if i >= Levels.count() or not GameState.is_completed(i):
+	if not GameState.is_completed(i):
 		return
 	var circle_size: Vector2 = _circles[i]["size"] * _scale()
 	var stars := GameState.best_stars(i)
@@ -615,13 +615,15 @@ func _tap(at: Vector2) -> void:
 		var d := (at - _circle_center(i)) / half
 		if d.length_squared() <= 1.0:
 			_selected = i
-			if i < Levels.count() and GameState.is_unlocked(i):
+			if GameState.is_unlocked(i):
 				level_chosen.emit(i)
 			return
 
 
 func _select(index: int) -> void:
-	_selected = clampi(index, 0, _selectable_count() - 1)
+	if index < 0 or index >= _circles.size():
+		return
+	_selected = index
 	_center_on(_selected, false)
 	_update_ring()
 

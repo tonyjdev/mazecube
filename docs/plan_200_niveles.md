@@ -21,6 +21,22 @@ Los 115 actuales conservan recorrido y dificultad; cambian de número y, en la z
 - **Salida al exterior**: arco y escalinata alrededor de la meta del 100 y de la salida del 101.
 - **Desierto y cristales**: los 61-75 actuales van en la zona III, como un valle árido al pie de las montañas, con las
   cuevas de cristal como paso hacia las mazmorras.
-- **Partidas guardadas**: el progreso va por número de nivel. Al reordenar hace falta una tabla de número antiguo a
-  nuevo y una versión en el archivo, para convertirlas una sola vez.
-- **Tiendas**: van en los niveles 10, 20, 30... y se recolocan con la numeración nueva.
+- **Partidas guardadas**: se convierten solas la primera vez (`GameState._renumber_progress`, tabla en
+  `Levels.OLD_NUMBERS`); queda una copia en `progress_115.cfg`.
+- **Tiendas**: en los niveles 10, 20, 30... y en los de jefe, menos el 100 y el 200. Hasta que se hagan el 50 y el 60 no
+  hay ninguna entre el 40 y el 70.
+
+## Reparto hecho (2026-12-20)
+
+Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a los demás.
+
+| Antes | Ahora | | Antes | Ahora |
+|---|---|---|---|---|
+| 1-24 | 1-24 | | 60 (Yeti) | 150 |
+| 34 (Embestidor) | 25 | | 61-75 (75, Gusano) | 61-75 |
+| 25-33 | 26-34 | | 76-100 (100, Hidra) | 151-175 |
+| 35-47 | 35-47 | | 101-114 | 176-189 |
+| 48-52 | 51-55 | | 115 (El Origen) | 200 |
+| 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
+
+**Huecos (79)**: 48-50, 56-60, 81-99, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.

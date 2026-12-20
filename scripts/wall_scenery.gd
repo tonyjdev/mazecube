@@ -19,9 +19,12 @@ extends RefCounted
 
 enum {TREE, BUSH, ROCK, RIVER, RUIN, DUNE}
 
-## Altura del montículo que hace de base (la del río es la del agua).
-## Valor de Level.scenery_zone de las mazmorras.
+## Los números de zona de este archivo son los juegos de figuras (Level.scenery_zone), que
+## elige Levels.SCENERY para cada tramo de niveles: no son los de las zonas del mapa.
+## Las mazmorras:
 const DUNGEON := 6
+
+## Altura del montículo que hace de base (la del río es la del agua).
 const BASE_HEIGHT := {TREE: 0.26, BUSH: 0.26, ROCK: 0.14, RIVER: -0.1, RUIN: 0.24, DUNE: 0.0}
 ## Suelos en los que hay figuras y bloque de sus montículos, siempre de hierba y más
 ## oscuro que el suelo, para que se vea que por ahí no se pasa.

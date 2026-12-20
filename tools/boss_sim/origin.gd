@@ -6,7 +6,7 @@ extends Node
 ## (torres ya rotas) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## malos = rayos fuera de sitio o enemigos en un muro; justos = rayos que un
 ## fotograma después del aviso ya no se podían esquivar. malos debe ser 0.
-## victorias = [segundos, muertes, giros]. Con LEVEL=1 juega el nivel 115: al
+## victorias = [segundos, muertes, giros]. Con LEVEL=1 juega el nivel 200: al
 ## entrar en El Origen sigue interior.gd con la misma partida.
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE")); var use_stomp := OS.get_environment("STOMP") != "0"
@@ -18,7 +18,7 @@ var last_tower := 0.0; var whole := OS.get_environment("LEVEL") != ""
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
-	GameState.current_level = 114
+	GameState.current_level = 199
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 	if not whole: g._load_boss_arena("origen")
 	g.cube.fell.connect(func(_c): deaths += 1; st.muertes["CAIDA"] = st.muertes.get("CAIDA", 0) + 1)

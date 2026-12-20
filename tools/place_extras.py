@@ -256,7 +256,7 @@ def place_chests(level, pairs, path_cells, routes, origins, blocked, turns, star
     return chosen
 
 
-def place(index, level):
+def place(level):
     rows = level["layout"]
     base = solve(rows, level["heading"], buttons=level["buttons"])
     if base is None:
@@ -273,7 +273,7 @@ def place(index, level):
     from_start = distances(rows, [board.start])
     out = {}
     blocked = set()
-    if (index + 1) % SHOP_EVERY == 0:
+    if level["number"] % SHOP_EVERY == 0:
         wall, front, guard = place_shop(level, pairs, from_start, routes, origins)
         out["shop"] = (wall, front)
         blocked |= guard
@@ -312,16 +312,16 @@ def write(placements):
 
 def main():
     levels = read_levels()
-    first, last = 1, len(levels)
+    first, last = 1, levels[-1]["number"]
     if len(sys.argv) == 3:
         first, last = int(sys.argv[1]), int(sys.argv[2])
     placements = {}
     for i, level in enumerate(levels):
-        if first <= i + 1 <= last and not level["boss"]:  # Los de jefe, a mano.
-            extra = place(i, level)
+        if first <= level["number"] <= last and not level["boss"]:  # Los de jefe, a mano.
+            extra = place(level)
             placements[i] = extra
             shop = f"  tienda {extra['shop'][0]}" if "shop" in extra else ""
-            print(f"{i + 1:3} {level['name']:<24} cofres {len(extra['chests'])}  "
+            print(f"{level['number']:3} {level['name']:<24} cofres {len(extra['chests'])}  "
                   f"inicios {len(extra['checkpoints'])}{shop}", flush=True)
         else:
             placements[i] = existing(level)

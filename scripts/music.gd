@@ -28,19 +28,21 @@ const FADE_TIME := 1.5
 ## Tema de cada tramo de niveles: [primer nivel (índice), tema]. Los tramos
 ## siguen las zonas del mapa (ui/level_select/map.json) y, dentro de cada
 ## una, los cambios de paisaje o de mecánicas:
-## I: 1-13 aprendizaje, 14-24 enemigos y mapas grandes, 25-30 grandes
-## travesías, 31-34 vacío y puentes colgantes; II: 35-42 islas flotantes,
-## 43-48 el valle y el bosque, 49-60 montaña y nieve; III: 61-68 portales,
-## pinchos, láseres y bombas, 69-71 desierto, 72-75 cuevas de cristal; IV:
-## 76-83 tierra corrompida, 84-91 volcán y obsidiana, 92-100 la plaga y el
-## abismo; V: 101-104 la fortaleza, 105-108 la fundición y el arsenal,
-## 109-115 el final.
+## I: 1-13 aprendizaje, 14-24 enemigos y mapas grandes, 25 el jefe; II: 26-31
+## grandes travesías, 32-34 vacío y puentes colgantes, 35-42 islas flotantes,
+## 43-50 el valle y el bosque; III: 51-60 montaña, 61-68 portales, pinchos,
+## láseres y bombas, 69-71 desierto, 72-75 cuevas de cristal; IV (mazmorras):
+## de momento, el de las cuevas; VI: hielo; VII: 151-158 tierra corrompida,
+## 159-166 volcán y obsidiana, 167-175 la plaga y el abismo; VIII: 176-179 la
+## fortaleza, 180-183 la fundición y el arsenal, 184-200 el final. Los nombres de
+## los temas son los de las cinco zonas de antes.
 const TRACKS := [
-	[0, "zone1a"], [13, "zone1b"], [24, "zone1c"], [30, "zone1d"],
-	[34, "zone2a"], [42, "zone2c"], [48, "zone2b"],
-	[60, "zone3a"], [68, "zone3b"], [71, "zone3c"],
-	[75, "zone4a"], [83, "zone4b"], [91, "zone4c"],
-	[100, "zone5a"], [104, "zone5c"], [108, "zone5b"],
+	[0, "zone1a"], [13, "zone1b"], [24, "zone1d"],
+	[25, "zone1c"], [31, "zone1d"], [34, "zone2a"], [42, "zone2c"],
+	[51, "zone2b"], [60, "zone3a"], [68, "zone3b"], [71, "zone3c"],
+	[125, "zone2b"],
+	[150, "zone4a"], [158, "zone4b"], [166, "zone4c"],
+	[175, "zone5a"], [179, "zone5c"], [183, "zone5b"],
 ]
 ## Amortiguado: frecuencia de corte (Hz), volumen (dB) y duración de la transición.
 const MUFFLED_CUTOFF := 700.0

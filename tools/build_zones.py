@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generador de los niveles 69-114 (menos el 75 y el 100, de jefe) de Maze Cube (zonas III, IV y V).
+"""Generador de los niveles 69-74, 151-174 y 176-189 de Maze Cube (aquí, con sus números antiguos: 69-114).
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -69,6 +69,8 @@ W_HARD = bi.W_HARD
 # o islands) más los peligros: split y short (parejas de teletransporte),
 # spikes, lasers y mortars.
 Z3 = dict(chasers=1, blockers=0, speed=0)
+# Con los números de antes de repartir los niveles en ocho zonas (Levels.OLD_NUMBERS): de
+# ellos salen las semillas, así que no se cambian.
 SPECS = {
     # Zona III, «El mundo desconocido»: el desierto (arena y arenisca) y las
     # cuevas de cristal; junta lo que se ha presentado en la zona.

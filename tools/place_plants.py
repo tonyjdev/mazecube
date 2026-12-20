@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coloca las plantas carnívoras 'V' en algunos niveles de las zonas I y II.
+"""Coloca las plantas carnívoras 'V' en algunos niveles de las zonas I a III.
 
 Va aparte de balance_threats.py porque volver a repartir todas las amenazas
 cambiaría casi todos los niveles. Aquí solo se tocan los de PLAN: cada uno
@@ -31,9 +31,9 @@ from balance_threats import Context, LASER_STOP, add, manhattan
 from level_solver import DIRS, LEVELS_GD, PATROL_CHARS, PLANT_CHAR, read_levels, route_cells, solve, with_chests
 
 # Nivel: (plantas, amenaza que se quita). Se presentan en el 21. En la nieve
-# (desde el 53) no hay.
-PLAN = {21: (3, "x"), 27: (3, "^"), 30: (3, "P"), 37: (2, "T"), 39: (2, "x"), 41: (2, "T"), 43: (3, "P"),
-        44: (3, "L"), 45: (3, "L"), 46: (3, "T"), 48: (3, "T"), 51: (3, "P")}
+# (zona VI) no hay.
+PLAN = {21: (3, "x"), 28: (3, "^"), 31: (3, "P"), 37: (2, "T"), 39: (2, "x"), 41: (2, "T"), 43: (3, "P"),
+        44: (3, "L"), 45: (3, "L"), 46: (3, "T"), 51: (3, "T"), 54: (3, "P")}
 REACH = 3.2  # CarnivorousPlant.REACH
 PLANT_GAP = 7
 MIN_TARGETS = 3
@@ -130,16 +130,17 @@ def main():
     args = parser.parse_args()
     levels = read_levels()
     source = LEVELS_GD.read_text(encoding="utf-8")
+    by_number = {level["number"]: i for i, level in enumerate(levels)}
     starts = [m.start() for m in re.finditer(r'^\t\{\n\t\t"name":', source, re.M)]
     assert len(starts) == len(levels)
     for number, (count, removed) in sorted(PLAN.items(), reverse=True):
-        level = levels[number - 1]
+        level = levels[by_number[number]]
         rows, plants = place(number, level, count, removed)
         print(f"{number:3} {level['name']:<24} {len(plants)}/{count} plantas {plants}")
         if not plants:
             raise SystemExit(f"nivel {number}: no cabe ninguna planta")
         body = "\n".join(f'\t\t\t"{r}",' for r in rows)
-        start = source.index('"layout": [\n', starts[number - 1]) + len('"layout": [\n')
+        start = source.index('"layout": [\n', starts[by_number[number]]) + len('"layout": [\n')
         end = source.index("\n\t\t],", start)
         source = source[:start] + body + source[end:]
     if not args.dry_run:

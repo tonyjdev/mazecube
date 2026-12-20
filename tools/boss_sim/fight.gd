@@ -3,7 +3,7 @@ extends Node
 ## docs/jefe_embestidor_continuar.md). No forma parte del juego.
 ## Variables de entorno: REACT (segundos de reacción), SECS (duración), SEED,
 ## BAIT=1 (provoca al jefe desde la fila de una columna), TR=1 (traza cada
-## 0,4 s), LEVEL=1 (en el nivel 34 en lugar de la arena: guarda progreso, hay
+## 0,4 s), LEVEL=1 (en el nivel 25 en lugar de la arena: guarda progreso, hay
 ## que copiar antes progress.cfg), DAMAGE (golpes ya dados al empezar cada combate) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; por_dano = golpes recibidos ->
 ## fotogramas con 0, 1, 2, 3 y 4 perseguidores; malos debe ser 0.
@@ -13,7 +13,7 @@ var st := {"avisos": 0, "cornadas": 0, "aturdido": 0, "golpes": 0, "muertes": {}
 var t0 := 0.0; var stun_t := 0.0; var deaths := 0; var won := false; var shots := OS.get_environment("SHOTS") != ""; var seen := {}
 func _ready():
 	seed(int(OS.get_environment("SEED")))
-	GameState.current_level = 33
+	GameState.current_level = 24
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 	if OS.get_environment("LEVEL") == "": g._load_boss_arena()
 	g.cube.died.connect(func(_c):

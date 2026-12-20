@@ -107,7 +107,7 @@ static func first_level(page: Dictionary) -> int:
 		return _first_level[symbols]
 	var found := -1
 	for i in Levels.count():
-		for row: String in Levels.LIST[i]["layout"]:
+		for row: String in Levels.LIST[i].get("layout", []):
 			for c in symbols:
 				if row.contains(c):
 					found = i

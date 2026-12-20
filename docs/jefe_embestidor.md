@@ -1,6 +1,6 @@
-# El Embestidor — Diseño del jefe de la zona I (nivel 34)
+# El Embestidor — Diseño del jefe de la zona I (nivel 25)
 
-> **Estado** (2026-12-16): hecho entero, con su nivel: el **34, «El ruedo»**, el último de la zona I. Aprobado por
+> **Estado** (2026-12-16): hecho entero, con su nivel: el **25, «El ruedo»**, el último de la zona I. Aprobado por
 > el usuario, con la cornada que pidió (apartado 3). La arena de pruebas sigue (**F9** en builds de depuración; no da
 > recompensa ni toca el progreso). Cómo seguir con los jefes: [`jefe_embestidor_continuar.md`](jefe_embestidor_continuar.md).
 
@@ -198,7 +198,7 @@ en una clase base **cuando llegue el segundo jefe**, no antes.
 4. Cámara, aspecto, sonido y marcador.
 5. Nivel definitivo, herramientas, enciclopedia y ajuste en el móvil.
 
-## 9. El nivel 34, «El ruedo»
+## 9. El nivel 25, «El ruedo»
 
 - 30×11: un pasillo en zigzag con la tienda y un cofre, y la sala, igual que la arena pero 9 casillas más a la
   derecha. La casilla de inicio extra está a la entrada de la sala.

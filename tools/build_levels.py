@@ -46,6 +46,8 @@ BUTTON_REACH = 6
 
 # Especificación de cada nivel: tipo de mapa y tamaño, mecanismos y objetivo
 # de giros (el candidato elegido es el más cercano).
+# Con los números de antes de repartir los niveles en ocho zonas (Levels.OLD_NUMBERS): de
+# ellos salen las semillas, así que no se cambian.
 SPECS = {
     17: dict(name="Pasillos", kind="rooms", rooms=(4, 2), slot=(7, 5), gap=4, extra=1,
              items=["door"], patrols=1, chasers=0, blockers=0, speed=0, turns=28),

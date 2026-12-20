@@ -7,7 +7,7 @@ extends Node
 ## tarda en ver cada aviso), ERR (probabilidad de no atender en cada casilla),
 ## SECS, SEED, BLIND=1 (no esquiva: se ve si los mordiscos aciertan a quien no
 ## gira), HUNT=1 (va a por las cabezas clavadas), DAMAGE (golpes ya dados),
-## LEVEL=1 (La Hidra, en el nivel 100: guarda progreso, hay que hacer antes una
+## LEVEL=1 (La Hidra, en el nivel 175: guarda progreso, hay que hacer antes una
 ## copia de progress.cfg) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## malos = mordiscos en una casilla que no toca, y justos = los que un fotograma
 ## después del aviso ya no se podían esquivar con 0,45 s de reacción. malos
@@ -27,7 +27,7 @@ var last_hit := 0.0
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
-	GameState.current_level = int(OS.get_environment("LEVEL")) - 1 if arena == "nivel" else 99
+	GameState.current_level = int(OS.get_environment("LEVEL")) - 1 if arena == "nivel" else 174
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 	if OS.get_environment("LEVEL") == "": g._load_boss_arena(arena)
 	g.cube.appeared.connect(func(): shot("INICIO", 0.6))

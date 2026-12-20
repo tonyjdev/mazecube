@@ -158,9 +158,6 @@ const IMMUNITY_HUM_DB := -9.0
 const IMMUNITY_HUM_FADE := 0.25
 
 var current_level := 0
-## Se está jugando la arena de pruebas del jefe en lugar del nivel.
-## Primer nivel (índice) después de cada zona que tiene muros propios (ver WallScenery).
-const SCENERY_ENDS: Array[int] = [34, 60, 75, 100, 114]
 
 var _in_boss_arena := false
 ## En la segunda parte del nivel (ver _enter_inside).
@@ -497,9 +494,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_next_level()
 	elif OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_PAGEDOWN:
-			_load_level(current_level + 1)
+			_load_level(Levels.next_index(current_level))
 		elif event.keycode == KEY_PAGEUP:
-			_load_level(current_level - 1)
+			_load_level(Levels.previous_index(current_level))
 		elif BossArena.KEYS.has(event.keycode):
 			var arena: String = BossArena.KEYS[event.keycode]
 			if _in_boss_arena and _boss_arena == BossArena.ARENAS[arena]:
@@ -1020,12 +1017,12 @@ func _drop_boss_coins() -> void:
 func _load_level(index: int) -> void:
 	_in_boss_arena = false
 	_inside = false
-	current_level = clampi(index, 0, Levels.count() - 1)
+	current_level = Levels.nearest_index(index)
 	GameState.current_level = current_level
 	var data := Levels.get_level(current_level)
 	level.configure(data)
 	if not data.has("boss"):
-		level.scenery_zone = SCENERY_ENDS.find_custom(func(end: int) -> bool: return current_level < end) + 1
+		level.scenery_zone = Levels.scenery_zone(current_level)
 	_set_background(data)
 	_star_turns = Levels.star_turns(current_level)
 	Music.play(Music.track_for_level(current_level))
@@ -1034,7 +1031,7 @@ func _load_level(index: int) -> void:
 		_start_inside(data["inside"], run)
 		return
 	_restart()
-	camera.frame_level(data.get("camera_distance", 0.0))
+	camera.frame_level(data.get("camera_distance", 0.0), data.get("whole_board", false))
 
 
 ## El nivel tiene una segunda parte ("inside"): al llegar a la meta de la
@@ -1087,15 +1084,13 @@ func _update_level_label(boss_lives := -1) -> void:
 
 func _next_level() -> void:
 	if _in_boss_arena:
-		if _boss_arena.has("next"):
-			_load_boss_arena(_boss_arena["next"])
 		return
 	if not _can_continue():
 		return
-	if current_level >= Levels.count() - 1:
+	if Levels.next_index(current_level) < 0:
 		GameState.go_to_menu("levels")
 	else:
-		GameState.play_level(current_level + 1)
+		GameState.play_level(Levels.next_index(current_level))
 
 
 func _on_reached_goal() -> void:
@@ -1125,9 +1120,9 @@ func _on_reached_goal() -> void:
 ## campanada, o un golpe apagado si no se ha conseguido) y luego el aviso de
 ## récord.
 func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained: int) -> void:
-	var last := current_level >= Levels.count() - 1
+	var last := Levels.next_index(current_level) < 0
 	complete_title.text = "COMPLETE_ALL" if last else "COMPLETE_TITLE"
-	next_button.visible = _boss_arena.has("next") if _in_boss_arena else not last
+	next_button.visible = not _in_boss_arena and not last
 	_reward_label.visible = not _in_boss_arena
 	_reward_gained_label.visible = not _in_boss_arena
 	next_button.disabled = not _in_boss_arena and not _can_continue()
@@ -1176,7 +1171,8 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 ## Se puede pasar al siguiente nivel si está desbloqueado: hace falta alguna
 ## estrella en esta partida o en la mejor anterior.
 func _can_continue() -> bool:
-	return current_level >= Levels.count() - 1 or GameState.is_unlocked(current_level + 1)
+	var next := Levels.next_index(current_level)
+	return next < 0 or GameState.is_unlocked(next)
 
 
 func _add_death() -> void:

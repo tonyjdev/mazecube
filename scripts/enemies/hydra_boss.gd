@@ -1,6 +1,6 @@
 class_name HydraBoss
 extends Boss
-## La Hidra, jefe de la zona IV (ver docs/jefe_hidra.md): una máquina enterrada
+## La Hidra, jefe de la zona VII (ver docs/jefe_hidra.md): una máquina enterrada
 ## bajo la sala. En el centro flota su núcleo y por las trampillas de los muros
 ## (`hatches`) asoman sus cabezas (HydraHead), que muerden como la planta
 ## carnívora.

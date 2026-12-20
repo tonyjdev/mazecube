@@ -11,7 +11,7 @@ extends Node
 ## user://benchmark_result.txt; al acabar cierra el juego.
 ##
 ## En el móvil (build de depuración):
-##   adb shell "run-as com.tonyjdev.mazecube sh -c 'echo 115 1 > files/benchmark.txt'"
+##   adb shell "run-as com.tonyjdev.mazecube sh -c 'echo 200 1 > files/benchmark.txt'"
 ##   (nivel final: 'echo final > files/benchmark.txt', o 'final full')
 ##   adb shell monkey -p com.tonyjdev.mazecube -c android.intent.category.LAUNCHER 1
 ##   adb shell "run-as com.tonyjdev.mazecube cat files/benchmark_result.txt"
@@ -47,7 +47,7 @@ var _shop_mode := false
 ## Modo «leak»: deja jugar el nivel un rato con los ajustes del jugador
 ## para mirar desde fuera si la memoria nativa crece (ver _leak_check).
 var _leak_mode := false
-## Modo «final»: recorre los momentos más cargados del nivel 115 con los
+## Modo «final»: recorre los momentos más cargados del nivel 200 con los
 ## ajustes del jugador (con «full», el 3D al 100 %, para ver el margen) y
 ## apunta cómo se reparten los tiempos de los fotogramas. El cubo no muere y
 ## el progreso no se guarda.
@@ -320,7 +320,7 @@ func _bench_level(number: int) -> void:
 # --- Nivel final ---------------------------------------------------------------
 
 func _bench_final() -> void:
-	await _open_level(114)
+	await _open_level(189)
 	if _full_scale:
 		get_viewport().scaling_3d_scale = 1.0
 	_log("3D al %d %%, sombras %s, MSAA %d, FXAA %d" % [roundi(get_viewport().scaling_3d_scale * 100.0),
@@ -328,9 +328,9 @@ func _bench_final() -> void:
 	var game := get_tree().current_scene
 	game.cube.invincible = true
 	if not _diag:
-		await _pace("nivel 114, referencia", 12.0)
+		await _pace("nivel 189, referencia", 12.0)
 	GameState._inside_runs.clear()
-	await _open_level(115)
+	await _open_level(200)
 	if _full_scale:
 		get_viewport().scaling_3d_scale = 1.0
 	game = get_tree().current_scene

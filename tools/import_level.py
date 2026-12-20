@@ -5,7 +5,7 @@ El formato del archivo está en docs/diseno_de_niveles.md. Resumen:
 
     nombre: El cruce
     nombre_en: The Crossing        // opcional: traducción al inglés
-    posicion: sustituye 42         // o «despues 42» (inserta tras el 42; pide --insertar)
+    posicion: 42                   // hueco que rellena o nivel que sustituye («sustituye 42» también vale)
     rumbo: derecha                 // derecha, izquierda, arriba, abajo
     giros: 16                      // opcional: los que esperas (avisa si no cuadran)
     amenazas: a mano               // «a mano» (por defecto) o «auto» (balance_threats.py)
@@ -45,11 +45,8 @@ Qué hace:
    scripts/translations.gd; con «amenazas: a mano» lo añade a FIXED de
    balance_threats.py (para que no reparta amenazas encima) y con «auto» las
    reparte para ese nivel.
-4. Al insertar («despues N», solo con --insertar): desplaza los tramos de
-   THEMES y los números de nivel de balance_threats.py (FIXED, INTRO, LIGHT) y
-   recoloca la tienda de los niveles que entran o salen de un múltiplo de 10.
-   Avisa de lo que no puede arreglar solo (los círculos del mapa del selector
-   y el progreso guardado van por número de nivel).
+4. Los números de nivel no se mueven nunca (las partidas guardadas van por ellos): un nivel nuevo
+   ocupa un hueco «{},» de Levels.LIST.
 5. Valida todos los niveles (level_solver.py validate).
 
 Si algo falla al escribir, deja los archivos como estaban.
@@ -57,15 +54,12 @@ Si algo falla al escribir, deja los archivos como estaban.
 Uso (desde la raíz del repositorio):
   python3 tools/import_level.py docs/niveles/el-cruce.nivel --comprobar
   python3 tools/import_level.py docs/niveles/el-cruce.nivel
-  python3 tools/import_level.py docs/niveles/el-cruce.nivel --insertar   # para «despues N»
 """
 import argparse
-import ast
 import importlib
 import contextlib
 import csv
 import io
-import json
 import re
 import sys
 import unicodedata
@@ -82,7 +76,6 @@ ROOT = ls.LEVELS_GD.parent.parent
 TRANSLATIONS_GD = ROOT / "scripts" / "translations.gd"
 BLOCKS_GD = ROOT / "scripts" / "blocks" / "block_catalog.gd"
 BALANCE_PY = Path(bt.__file__).resolve()
-MAP_JSON = ROOT / "ui" / "level_select" / "map.json"
 
 FIELDS = {"nombre", "nombre_en", "posicion", "rumbo", "giros", "amenazas", "tema", "camara",
           "cubito", "cofres", "inicios"}
@@ -246,16 +239,13 @@ def build_design(fields, sections, level_count, problems=()):
 
     line, position = field("posicion", True)
     if position is not None:
-        match = re.match(r"^(sustituye|despues|después)\s+(\d+)$", position.strip().lower())
+        match = re.match(r"^(?:sustituye\s+)?(\d+)$", position.strip().lower())
         if not match:
-            problems.append(f"línea {line}: posicion es «sustituye N» o «despues N»")
+            problems.append(f"línea {line}: posicion es el número del nivel (o «sustituye N»)")
+        elif not 1 <= int(match.group(1)) <= level_count:
+            problems.append(f"línea {line}: los niveles van del 1 al {level_count}")
         else:
-            mode, n = norm(match.group(1)), int(match.group(2))
-            if mode == "sustituye" and not 1 <= n <= level_count:
-                problems.append(f"línea {line}: solo hay niveles del 1 al {level_count}")
-            elif mode == "despues" and not 0 <= n <= level_count:
-                problems.append(f"línea {line}: «despues» va del 0 (al principio) al {level_count}")
-            design["position"] = (mode, n)
+            design["position"] = int(match.group(1))
 
     line, heading = field("rumbo", True)
     if heading is not None:
@@ -555,15 +545,13 @@ def level_blocks(source):
     return [(s, source.index("\n\t},", s) + len("\n\t},\n")) for s in starts]
 
 
-def shift_themes(source, index):
-    """Desplaza los tramos de THEMES que empiezan en `index` o después (el
-    nivel insertado se queda con el tema del anterior; el primero, siempre 0)."""
-    start = source.index("const THEMES := [")
-    end = source.index("\n]", start)
-    body = re.sub(r"^(\t\[)(\d+)(,)",
-                  lambda m: m.group(1) + str(int(m.group(2)) + (int(m.group(2)) >= max(index, 1))) + m.group(3),
-                  source[start:end], flags=re.M)
-    return source[:start] + body + source[end:]
+def slot_blocks(source):
+    """(inicio, fin) de cada número de nivel de Levels.LIST, también los huecos «{},»."""
+    blocks = []
+    for m in re.finditer(r'^\t\{(?:(\n\t\t"name":)|\},.*\n)', source, re.M):
+        end = source.index("\n\t},", m.start()) + len("\n\t},\n") if m.group(1) else m.end()
+        blocks.append((m.start(), end))
+    return blocks
 
 
 def format_number_set(numbers):
@@ -584,28 +572,15 @@ def format_number_set(numbers):
     return " | ".join(parts) if parts else "set()"
 
 
-def update_balance(source, number, manual, inserted):
-    """FIXED, INTRO y LIGHT de balance_threats.py tras importar el nivel `number`."""
+def update_balance(source, number, manual):
+    """FIXED de balance_threats.py tras importar el nivel `number`."""
     match = re.search(r"^FIXED = (.*)$", source, re.M)
     fixed = eval(match.group(1), {"__builtins__": {}}, {"set": set, "range": range})  # noqa: S307
-    if inserted:
-        fixed = {n + (n >= number) for n in fixed}
     if manual:
         fixed.add(number)
     else:
         fixed.discard(number)
-    source = source[:match.start(1)] + format_number_set(fixed) + source[match.end(1):]
-    if inserted:
-        match = re.search(r"^INTRO = (\{.*\})$", source, re.M)
-        intro = ast.literal_eval(match.group(1))
-        intro = {k: v + (v >= number) for k, v in intro.items()}
-        source = source[:match.start(1)] + json.dumps(intro) + source[match.end(1):]
-        match = re.search(r"^LIGHT = (\{.*\})$", source, re.M)
-        light = ast.literal_eval(match.group(1))
-        light = {k + (k >= number): v for k, v in light.items()}
-        source = source[:match.start(1)] + "{" + ", ".join(f"{k}: {v!r}" for k, v in light.items()) + "}" \
-            + source[match.end(1):]
-    return source
+    return source[:match.start(1)] + format_number_set(fixed) + source[match.end(1):]
 
 
 def update_translations(source, new_name, name_en, old_name, previous_name, names_in_use):
@@ -650,30 +625,18 @@ def run_quiet(function, *args):
     return result, buffer.getvalue()
 
 
-def write_level(design, turns, allow_insert):
-    mode, n = design["position"]
-    inserted = mode == "despues"
-    if inserted and not allow_insert:
-        raise DesignError([
-            f"«despues {n}» inserta un nivel y desplaza los siguientes: el mapa del selector tiene un "
-            "círculo por nivel y el progreso guardado va por número de nivel. Si es lo que quieres, "
-            "vuelve a ejecutarlo con --insertar (o usa «sustituye N»)"])
-    index = n if inserted else n - 1
-    number = index + 1
+def write_level(design, turns):
+    number = design["position"]
     notes = []
 
     source = ls.LEVELS_GD.read_text(encoding="utf-8")
-    blocks = level_blocks(source)
     old_levels = ls.read_levels()
-    old_name = None if inserted else old_levels[index]["name"]
-    if inserted:
-        at = blocks[index][0] if index < len(blocks) else blocks[-1][1]
-        source = source[:at] + gd_block(design, turns) + source[at:]
-        source = shift_themes(source, index)
-    else:
-        start, end = blocks[index]
-        source = source[:start] + gd_block(design, turns) + source[end:]
+    old_name = next((lvl["name"] for lvl in old_levels if lvl["number"] == number), None)
+    start, end = slot_blocks(source)[number - 1]
+    source = source[:start] + gd_block(design, turns) + source[end:]
     ls.LEVELS_GD.write_text(source, encoding="utf-8")
+    # Posición entre los niveles que existen.
+    index = next(i for i, lvl in enumerate(ls.read_levels()) if lvl["number"] == number)
 
     # Cubito dorado y estrella de giros.
     levels = ls.read_levels()
@@ -688,16 +651,10 @@ def write_level(design, turns, allow_insert):
     pc.write(placements)
     notes.append(f"cubito en {cell[0]},{cell[1]}; estrella de giros con {pc.star_turns(with_turns)} giros o menos")
 
-    # Cofres, casillas de inicio y tienda (de este nivel y, al insertar, de los
-    # que entran o salen de un múltiplo de SHOP_EVERY).
+    # Cofres, casillas de inicio y tienda (si el número es múltiplo de SHOP_EVERY).
     levels = ls.read_levels()
-    targets = {index}
-    if inserted:
-        targets |= {j for j in range(index + 1, len(levels))
-                    if (j + 1) % pe.SHOP_EVERY == 0 or j % pe.SHOP_EVERY == 0}
     placements = {j: pe.existing(lvl) for j, lvl in enumerate(levels)}
-    for j in sorted(targets):
-        placements[j], _ = run_quiet(pe.place, j, levels[j])
+    placements[index], _ = run_quiet(pe.place, levels[index])
     for key in ("chests", "checkpoints"):
         if design.get(key) is not None:
             placements[index][key] = design[key]
@@ -705,23 +662,20 @@ def write_level(design, turns, allow_insert):
     extra = placements[index]
     notes.append(f"cofres: {len(extra['chests'])}; casillas de inicio extra: {len(extra['checkpoints'])}"
                  + (f"; tienda en {extra['shop'][0]}" if "shop" in extra else ""))
-    moved = sorted(j + 1 for j in targets if j != index)
-    if moved:
-        notes.append(f"recolocados tienda y cofres de los niveles {', '.join(map(str, moved))}")
 
     # Amenazas.
     manual = design["manual"]
     if not manual and number < min(bt.INTRO.values()):
         notes.append(f"AVISO: antes del nivel {min(bt.INTRO.values())} no se reparten amenazas; queda «a mano»")
         manual = True
-    was_fixed = number in bt.FIXED and not inserted
+    was_fixed = number in bt.FIXED
     balance_source = BALANCE_PY.read_text(encoding="utf-8")
-    BALANCE_PY.write_text(update_balance(balance_source, number, manual, inserted), encoding="utf-8")
+    BALANCE_PY.write_text(update_balance(balance_source, number, manual), encoding="utf-8")
     if manual:
         notes.append(f"amenazas a mano: el nivel {number} {'ya estaba' if was_fixed else 'añadido'} "
                      "en FIXED de balance_threats.py (no reparte amenazas en él)")
     else:
-        importlib.reload(bt)  # con FIXED, INTRO y LIGHT ya actualizados
+        importlib.reload(bt)  # con FIXED ya actualizado
         levels = ls.read_levels()
         history = [[t for t in bt.TYPES if any(ch in "".join(lvl["layout"]) for ch in
                                                (ls.PATROL_CHARS if t == "pat" else t))][:3]
@@ -746,14 +700,8 @@ def write_level(design, turns, allow_insert):
     TRANSLATIONS_GD.write_text(tr_source, encoding="utf-8")
     notes += tr_notes
 
-    if inserted:
-        circles = len(json.loads(MAP_JSON.read_text(encoding="utf-8"))["circles"])
-        if len(levels) > circles:
-            notes.append(f"AVISO: ahora hay {len(levels)} niveles y el mapa del selector solo tiene {circles} "
-                         "círculos (tools/build_map.py)")
-        notes.append(f"AVISO: los niveles {number + 1}-{len(levels)} han cambiado de número: el progreso "
-                     "guardado (estrellas, cofres abiertos) va por número de nivel, y los textos que citan "
-                     "números de nivel (comentarios de levels.gd, enciclopedia) pueden haber quedado mal")
+    notes.append("" if old_name else "rellena un hueco")
+    notes = [n for n in notes if n]
     return number, notes
 
 
@@ -761,7 +709,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("archivo", type=Path, help="archivo .nivel (o .csv) con el diseño")
     parser.add_argument("--comprobar", action="store_true", help="solo comprueba y resuelve; no escribe nada")
-    parser.add_argument("--insertar", action="store_true", help="permite «despues N» (desplaza los niveles)")
     args = parser.parse_args()
     if not args.archivo.is_file():
         print(f"No existe el archivo {args.archivo}")
@@ -769,7 +716,7 @@ def main():
 
     try:
         fields, sections, problems = read_design(args.archivo)
-        design = build_design(fields, sections, len(ls.read_levels()), problems)
+        design = build_design(fields, sections, len(slot_blocks(ls.LEVELS_GD.read_text(encoding="utf-8"))), problems)
         result = solve_design(design)
         if result is None:
             raise DesignError(["el nivel no tiene solución (con los obstáculos «z», cañones y cofres como muros)"])
@@ -785,7 +732,7 @@ def main():
     files = [ls.LEVELS_GD, TRANSLATIONS_GD, BALANCE_PY]
     backup = {f: f.read_text(encoding="utf-8") for f in files}
     try:
-        number, notes = write_level(design, result[0], args.insertar)
+        number, notes = write_level(design, result[0])
     except DesignError as error:
         for f, text in backup.items():
             f.write_text(text, encoding="utf-8")
@@ -799,9 +746,7 @@ def main():
         print("Ha fallado la importación; los archivos se han dejado como estaban.")
         raise
 
-    mode, n = design["position"]
-    print(f"\nNivel {number} escrito en scripts/levels.gd "
-          f"({'sustituye al anterior' if mode == 'sustituye' else 'insertado'}):")
+    print(f"\nNivel {number} escrito en scripts/levels.gd:")
     for note in notes:
         print(f"  - {note}")
 

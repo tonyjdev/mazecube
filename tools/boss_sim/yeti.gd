@@ -4,7 +4,7 @@ extends Node
 ## bola y cada bloque), SECS (duración), SEED, ERR (probabilidad de no
 ## atender en cada casilla), DAMAGE (golpes ya dados), MODE=passive (tramos
 ## rectos sin girar: cuánto tarda en caerle una bola), TR=1 (traza cada 0,4 s)
-## LEVEL=1 (en el nivel 60 en lugar de la arena: guarda progreso, hay que hacer
+## LEVEL=1 (en el nivel 150 en lugar de la arena: guarda progreso, hay que hacer
 ## antes una copia de progress.cfg) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## victorias = [segundos, muertes, giros]; malos debe ser 0.
 var react := float(OS.get_environment("REACT"))
@@ -19,7 +19,7 @@ var cases := []; var ci := -1; var ct := 0.0; var times := []; var fails := []
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
-	GameState.current_level = 59
+	GameState.current_level = 149
 	g = load("res://scenes/game.tscn").instantiate(); add_child(g)
 	if OS.get_environment("LEVEL") == "": g._load_boss_arena("yeti")
 	g.cube.died.connect(func(_c):

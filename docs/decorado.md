@@ -19,4 +19,4 @@ Hojas, pájaros, nubes, nieve, arena al viento, motas, esporas, chispas y ceniza
 
 Las nubes llevan tonos cercanos al fondo para que no parezcan rocas ni suelo.
 
-Medido en el móvil (2026-12-20, casos alternados): niveles 55, 70 (con remolinos), 89 y 112 a unos 60 fps, con y sin decorado.
+Medido en el móvil (2026-12-20, casos alternados): niveles 128, 70 (con remolinos), 164 y 187 a unos 60 fps, con y sin decorado.

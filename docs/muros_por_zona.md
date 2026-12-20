@@ -1,5 +1,8 @@
 # Muros con forma propia de cada zona
 
+> Los números de nivel y de zona de este documento son los de **antes** de repartir los niveles en ocho zonas (tabla en
+> `docs/plan_200_niveles.md`). Qué figuras lleva cada tramo está en `Levels.SCENERY`.
+
 > **Estado** (2026-12-20): zonas I (niveles 1-33), II (35-59) y III (61-74) hechas, probadas y aprobadas por el usuario. IV (76-99)
 > y V (101-114) también hechas y medidas en el móvil, dadas por buenas por el usuario.
 

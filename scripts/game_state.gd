@@ -38,6 +38,10 @@ extends Node
 ##   intensidades se calibraron comparando capturas de los dos renderizadores.
 
 const PROGRESS_PATH := "user://progress.cfg"
+## Copia del progreso de antes de cambiar los números (ver _renumber_progress).
+const PROGRESS_BACKUP_PATH := "user://progress_115.cfg"
+## 2: niveles repartidos en ocho zonas (ver Levels.OLD_NUMBERS).
+const PROGRESS_VERSION := 2
 const SETTINGS_PATH := "user://settings.cfg"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/game.tscn"
@@ -171,7 +175,10 @@ func is_completed(index: int) -> bool:
 
 
 func is_unlocked(index: int) -> bool:
-	return _all_unlocked or index == 0 or is_completed(index) or is_completed(index - 1)
+	if not Levels.exists(index):
+		return false
+	var previous := Levels.previous_index(index)
+	return _all_unlocked or previous < 0 or is_completed(index) or is_completed(previous)
 
 
 ## Truco para pruebas: desbloquea todos los niveles (sin marcarlos como
@@ -323,8 +330,10 @@ func has_map(index: int) -> bool:
 func map_levels(shop_level: int) -> Array[int]:
 	var list: Array[int] = []
 	var count := Abilities.maps_per_purchase(ability_level(Abilities.CARTOGRAPHY))
-	for i in range(shop_level + 1, mini(shop_level + count, Levels.count() - 1) + 1):
+	var i := Levels.next_index(shop_level)
+	while i >= 0 and list.size() < count:
 		list.append(i)
+		i = Levels.next_index(i)
 	return list
 
 
@@ -408,7 +417,32 @@ func _load_progress() -> void:
 		# se dan por completados los niveles anteriores a él.
 		for i in int(cfg.get_value("progress", "current_level", 0)):
 			_completed.append(i)
-		_save_progress()
+	if int(cfg.get_value("progress", "version", 1)) < PROGRESS_VERSION:
+		_renumber_progress()
+
+
+## Las partidas de antes de repartir los niveles en ocho zonas llevan los
+## números antiguos (ver Levels.OLD_NUMBERS): se cambian por los nuevos y se
+## guarda, dejando una copia del archivo como estaba.
+func _renumber_progress() -> void:
+	for list: Array[int] in [_completed, _maps]:
+		var moved: Array[int] = []
+		for index in list:
+			if Levels.from_old_index(index) >= 0:
+				moved.append(Levels.from_old_index(index))
+		moved.sort()
+		list.assign(moved)
+	for data: Dictionary in [_stars, _inside_runs, _level_rewards, _opened_chests]:
+		var old := data.duplicate()
+		data.clear()
+		for index: int in old:
+			if Levels.from_old_index(index) >= 0:
+				data[Levels.from_old_index(index)] = old[index]
+	if read_only:
+		return
+	if not FileAccess.file_exists(PROGRESS_BACKUP_PATH):
+		DirAccess.copy_absolute(PROGRESS_PATH, PROGRESS_BACKUP_PATH)
+	_save_progress()
 
 
 ## Borra todo el progreso (niveles, estrellas, monedas, cofres abiertos,
@@ -441,6 +475,7 @@ func _save_progress() -> void:
 	if read_only:
 		return
 	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "version", PROGRESS_VERSION)
 	cfg.set_value("progress", "completed", _completed)
 	cfg.set_value("progress", "stars", _stars)
 	if not _inside_runs.is_empty():
@@ -610,7 +645,7 @@ func _apply_graphics() -> void:
 func play_level(index: int) -> void:
 	if is_loading:
 		return
-	current_level = clampi(index, 0, Levels.count() - 1)
+	current_level = Levels.nearest_index(index)
 	is_loading = true
 	var tree := get_tree()
 	await fade_to_black()

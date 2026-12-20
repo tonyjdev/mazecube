@@ -2,7 +2,7 @@
 
 > **Estado** (2026-12-17): hecha en su sala de pruebas (`plantas`, **F7**). **Aprobada** («me gusta») y
 > repartida por 12 niveles, también aprobados. Pidió que no fuera un jefe, sino un enemigo más, fijo en una zona del mapa. El jefe de la
-> zona IV usa la misma mecánica: [`jefe_hidra.md`](jefe_hidra.md).
+> zona VII usa la misma mecánica: [`jefe_hidra.md`](jefe_hidra.md).
 
 ## Reglas (`CarnivorousPlant`, símbolo `V`)
 

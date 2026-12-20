@@ -446,8 +446,11 @@ def find_candidates(width, height, target, braid, rooms, seeds):
 
 
 def read_levels(path=LEVELS_GD):
-    """Lee los niveles de scripts/levels.gd."""
+    """Lee los niveles de scripts/levels.gd (solo los que ya existen). "number" es su
+    número en el juego: los que faltan por hacer son huecos «{},» en Levels.LIST."""
     source = path.read_text(encoding="utf-8")
+    numbers = [n for n, (_, empty) in enumerate(re.findall(r'^\t\{(?:(\n\t\t"name":)|(\},))', source, re.M), 1)
+               if not empty]
     pattern = re.compile(
         r'"name":\s*"([^"]+)",\s*"turns":\s*(\d+),\s*'
         r'"start_heading":\s*Vector2i\((-?\d+),\s*(-?\d+)\),\s*"layout":\s*\[(.*?)\],'
@@ -501,7 +504,7 @@ def read_levels(path=LEVELS_GD):
         if found:
             for group in found.group(1):
                 rows = [row.replace(group.upper(), group) for row in rows]
-        levels.append({"name": name, "boss": found is not None, "turns": int(turns),
+        levels.append({"name": name, "number": numbers[len(levels)], "boss": found is not None, "turns": int(turns),
                        "heading": (int(hx), int(hz)), "layout": rows, "buttons": buttons,
                        "patrols": patrols, "mortars": mortars, "collectible": collectible,
                        "star_turns": star, "shop": shop, "chests": cells["chests"],
@@ -611,6 +614,8 @@ def check_torches(rows):
         for x, c in enumerate(row):
             if c in UNLIT_CHAR + LIT_CHAR:
                 sides = [(x + dx, z + dz) for dx, dz in DIRS if (x + dx, z + dz) in free]
+                if len(sides) == 4:  # Suelta, en medio de una sala: se enciende por los cuatro lados.
+                    continue
                 if len(sides) != 1:
                     problems.append(f"la antorcha de muro {c} en {(x, z)} debe tener exactamente una casilla libre al lado")
                 elif c == UNLIT_CHAR and (2 * sides[0][0] - x, 2 * sides[0][1] - z) not in free:
@@ -851,7 +856,7 @@ def cmd_validate(_args):
         print(f"No se encontraron niveles en {LEVELS_GD}")
         return 1
     ok = True
-    for i, lvl in enumerate(levels, 1):
+    for lvl in levels:
         rows = lvl["layout"]
         problems = []
         if len({len(r) for r in rows}) != 1:
@@ -878,7 +883,7 @@ def cmd_validate(_args):
         size = f"{len(rows[0])}x{len(rows)}"
         detail = f"giros={result[0]:>2} pasos={result[1]:>3}" if result else ""
         status = "OK" if not problems else "ERROR: " + "; ".join(problems)
-        print(f"{i:2} {lvl['name']:<20} {size:>6} {detail}  {status}")
+        print(f"{lvl['number']:3} {lvl['name']:<20} {size:>6} {detail}  {status}")
     print("Todos los niveles son correctos." if ok else "Hay niveles con errores.")
     return 0 if ok else 1
 

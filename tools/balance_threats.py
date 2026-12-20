@@ -55,12 +55,14 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
                           read_levels, route_cells, solve, with_chests)
 
 DEBUG = False
-FIXED = set(range(1, 17)) | {34, 75, 100, 115} | set(range(60, 69))
+# Los que ya están hechos y aprobados (el reparto depende del número de nivel y
+# saldría otro): solo se reparte en los nuevos que se quiten de aquí.
+FIXED = set(range(1, 48)) | set(range(51, 56)) | set(range(61, 81)) | set(range(126, 133)) | set(range(150, 190)) | {100, 200}
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
          "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}
 # Nivel (1 = el primero) en el que se presenta cada amenaza.
-INTRO = {"pat": 14, "x": 15, "z": 16, "^": 19, "T": 22, "L": 25, "P": 28, "M": 38}
+INTRO = {"pat": 14, "x": 15, "z": 16, "^": 19, "T": 22, "L": 26, "P": 29, "M": 38}
 INTRO_BOOST = 3
 # Peligro de cada unidad.
 COST = {"x": 3.0, "z": 2.0, "pat": 2.0, "T": 3.0, "P": 3.0, "^": 0.5, "L": 1.0, "M": 2.5}
@@ -71,7 +73,7 @@ BASE_WEIGHT = {"x": 1.0, "z": 0.7, "pat": 1.0, "T": 1.0, "P": 0.9, "^": 1.0, "L"
 DENSITY_FROM, DENSITY_TO, DENSITY_POWER = 1.6, 4.6, 0.85
 MIN_BUDGET = 3.0
 WAVE = {1: 0.75, 2: 0.95, 3: 1.05, 4: 1.15, 0: 1.25}
-LIGHT = {31: 0.5, 33: 0.4, 35: 0.45, 36: 0.8}
+LIGHT = {32: 0.5, 34: 0.4, 35: 0.45, 36: 0.8}
 PROTAGONIST_SHARE = 0.5
 INTRO_SHARE = 0.7
 RECENT_WEIGHT = (0.15, 0.45, 0.75)
@@ -473,7 +475,7 @@ def place_blockers(ctx, rng, count, reference):
 # --- Plan ---------------------------------------------------------------------
 
 def budget(number, walk):
-    first, last = 17, 115
+    first, last = 17, 200
     t = min(1.0, max(0.0, (number - first) / (last - first)))
     density = DENSITY_FROM + (DENSITY_TO - DENSITY_FROM) * t ** DENSITY_POWER
     b = max(MIN_BUDGET + number * 0.04, density * walk / 100.0)
@@ -681,7 +683,7 @@ def main():
     history = []
     out, last = [], 0
     for i, level in enumerate(levels):
-        number = i + 1
+        number = level["number"]
         if number in FIXED or (args.only and number not in args.only and number < max(args.only)):
             history.append([t for t in TYPES if any(ch in "".join(level["layout"]) for ch in
                                                     (PATROL_CHARS if t == "pat" else t))][:3])

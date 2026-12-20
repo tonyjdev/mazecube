@@ -1,6 +1,6 @@
 class_name YetiBoss
 extends Boss
-## El Yeti, jefe de la zona II (ver docs/jefe_yeti.md): corre por una repisa
+## El Yeti, jefe de la zona VI (ver docs/jefe_yeti.md): corre por una repisa
 ## por encima de los muros y lanza bolas de nieve a la plaza.
 ##
 ## - Duerme en el centro de la repisa hasta WAKE_TIME segundos después de que
