@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmgy8e2ssbj7q"
-path="res://.godot/imported/circle_done.png-499779874c9fc30f9cc0165d8b734503.ctex"
+uid="uid://ca8dy66vppej4"
+path="res://.godot/imported/6_hielo.png-f98905d40f76870f033f083309634357.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/level_select/circle_done.png"
-dest_files=["res://.godot/imported/circle_done.png-499779874c9fc30f9cc0165d8b734503.ctex"]
+source_file="res://ui/level_select/signs/6_hielo.png"
+dest_files=["res://.godot/imported/6_hielo.png-f98905d40f76870f033f083309634357.ctex"]
 
 [params]
 

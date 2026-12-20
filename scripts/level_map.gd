@@ -1,25 +1,22 @@
 class_name LevelMap
 extends Control
-## Selector de niveles: la imagen del mapa (ui/level_select/map.png) a toda
-## la pantalla (ocupa todo el ancho y se desplaza en vertical), y encima el
-## estado de cada nivel.
+## Selector de niveles: el paisaje (ui/level_select/map.png) a toda la pantalla
+## (ocupa todo el ancho y se desplaza en vertical) y, encima, dibujados aquí, el
+## camino, los círculos de los niveles y los carteles de las zonas.
 ##
-## La imagen trae dibujados el camino, los círculos grises de los niveles,
-## la casilla de inicio y los carteles de las zonas. Dónde está cada cosa lo
-## dice ui/level_select/map.json, que genera tools/find_level_circles.py a
-## partir de la imagen: los círculos en el orden del camino (el primero es
-## el nivel 1), su tamaño y su zona, los huecos de los carteles y el de
-## «INICIO» bajo la casilla de salida.
+## La imagen no trae nada de eso: dónde va cada cosa lo dice
+## ui/level_select/map.json, que genera tools/build_map.py (los círculos en el orden
+## de los niveles, el tramo de camino que llega a cada uno y el sitio de los
+## carteles). Para mover algo no hay que tocar la imagen.
 ##
-## Encima de la imagen se dibuja:
-## - En cada círculo, el número del nivel. Si el nivel está completado se
-##   tapa el gris con circle_done.png (verde) y si es el activo (el
-##   siguiente por jugar) con circle_active.png (dorado, latiendo). En los
-##   bloqueados, y en los círculos de niveles que aún no existen, el número
-##   se ve atenuado sobre el gris de la imagen.
+## - Camino: una cinta de losas con los colores de su zona (PATHS), tumbada como el
+##   suelo del dibujo. Hasta el nivel activo se ve viva; después, apagada.
+## - Círculos: verde, completado; dorado y latiendo, el activo (el siguiente por
+##   jugar); gris, bloqueado o de un nivel que aún no existe.
 ## - Bajo cada nivel completado, sus tres estrellas (las de su mejor partida:
 ##   llenas las conseguidas y huecas las que no; ver StarIcon.draw_star).
-## - El nombre de cada zona en su cartel y «INICIO» bajo la salida.
+## - El cartel de cada zona (ui/level_select/signs) con su nombre, e «INICIO» bajo la
+##   salida.
 ##
 ## Se arrastra con el dedo (o el ratón) para desplazarse, con inercia, y la
 ## rueda del ratón también desplaza. Tocar un círculo desbloqueado juega ese
@@ -35,16 +32,16 @@ signal level_chosen(index: int)
 signal start_tapped
 
 const MAP_TEXTURE := preload("res://ui/level_select/map.png")
-const DONE_TEXTURE := preload("res://ui/level_select/circle_done.png")
-const ACTIVE_TEXTURE := preload("res://ui/level_select/circle_active.png")
+const SIGNS: Array[Texture2D] = [
+	preload("res://ui/level_select/signs/1_cubos.png"), preload("res://ui/level_select/signs/2_bosque.png"),
+	preload("res://ui/level_select/signs/3_montanas.png"), preload("res://ui/level_select/signs/4_mazmorras.png"),
+	preload("res://ui/level_select/signs/5_alturas.png"), preload("res://ui/level_select/signs/6_hielo.png"),
+	preload("res://ui/level_select/signs/7_corrupcion.png"), preload("res://ui/level_select/signs/8_nucleo.png"),
+]
 const LAYOUT_PATH := "res://ui/level_select/map.json"
-## Medidas de circle_*.png (ver tools/make_circle_sprites.py): ancho de la
-## cara coloreada y altura de su centro dentro de la imagen.
-const SPRITE_INNER_W := 168.0
-const SPRITE_FACE_Y := 96.0
-
 ## Claves de traducción del nombre de cada zona, de abajo arriba.
-const ZONE_KEYS: Array[String] = ["ZONE_1", "ZONE_2", "ZONE_3", "ZONE_4", "ZONE_5"]
+const ZONE_KEYS: Array[String] = ["ZONE_1", "ZONE_2", "ZONE_3", "ZONE_4", "ZONE_5", "ZONE_6", "ZONE_7",
+	"ZONE_8"]
 const ROMAN: Array[String] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 const TAP_SLOP := 14.0
@@ -60,10 +57,29 @@ const PULSE_SPEED := 4.0
 const NUMBER_SCALE := 0.78
 
 const TEXT_COLOR := Color(1.0, 0.98, 0.92)
-const DONE_OUTLINE := Color(0.08, 0.30, 0.08)
-const ACTIVE_OUTLINE := Color(0.45, 0.25, 0.02)
-const LOCKED_TEXT := Color(0.95, 0.95, 0.97, 0.55)
-const LOCKED_OUTLINE := Color(0.18, 0.18, 0.2, 0.45)
+## Colores de un círculo: cara, reborde, canto y contorno del número.
+const DONE := [Color(0.36, 0.78, 0.22), Color(0.80, 0.98, 0.55), Color(0.13, 0.40, 0.11), Color(0.08, 0.30, 0.08)]
+const ACTIVE := [Color(1.0, 0.74, 0.14), Color(1.0, 0.95, 0.62), Color(0.62, 0.33, 0.04), Color(0.45, 0.25, 0.02)]
+const LOCKED := [Color(0.47, 0.49, 0.56), Color(0.72, 0.74, 0.80), Color(0.24, 0.25, 0.31), Color(0.18, 0.18, 0.22, 0.6)]
+const LOCKED_TEXT := Color(0.95, 0.95, 0.97, 0.72)
+const ACTIVE_GLOW := Color(1.0, 0.85, 0.30, 0.28)
+## Camino de cada zona: losas y borde.
+const PATHS := [
+	[Color(0.98, 0.89, 0.66), Color(0.45, 0.28, 0.12)], [Color(0.90, 0.72, 0.45), Color(0.31, 0.18, 0.08)],
+	[Color(0.95, 0.93, 0.86), Color(0.27, 0.31, 0.45)], [Color(0.96, 0.78, 0.50), Color(0.20, 0.13, 0.14)],
+	[Color(0.97, 0.93, 0.76), Color(0.33, 0.25, 0.17)], [Color(0.90, 0.98, 1.0), Color(0.10, 0.31, 0.56)],
+	[Color(1.0, 0.68, 0.32), Color(0.20, 0.06, 0.16)], [Color(1.0, 0.66, 0.96), Color(0.22, 0.03, 0.30)],
+]
+## Por donde aún no se ha pasado.
+const PATH_OFF := Color(0.30, 0.31, 0.42)
+const PATH_OFF_AMOUNT := 0.55
+## Medio ancho del camino y de su borde, y cada cuánto hay una junta (píxeles de la imagen).
+const PATH_HALF := 5.6
+const PATH_EDGE := 7.6
+const PATH_JOINT := 9.0
+## El suelo se ve inclinado: lo que va hacia el fondo se acorta esto.
+const TILT := 0.66
+const ELLIPSE_POINTS := 40
 const LABEL_OUTLINE := Color(0.06, 0.05, 0.1, 0.85)
 const SELECTED_RING := Color(1, 1, 1, 0.95)
 ## Estrellas bajo el círculo: radio y separación (fracción del ancho del
@@ -86,15 +102,18 @@ var _center_pending := false
 ## activo cada vez que cambia de tamaño (al abrir la pantalla en el móvil el
 ## tamaño definitivo puede llegar unos fotogramas después).
 var _follow_selected := false
-## Datos de map.json.
+## Datos de map.json (_zones, los carteles).
 var _image_size := Vector2.ONE
 var _circles: Array[Dictionary] = []
 var _zones: Array[Rect2] = []
+## Tramo de camino que llega a cada círculo, en píxeles de la imagen.
+var _paths: Array[PackedVector2Array] = []
 var _start_label := Rect2()
 ## Capas del dibujo (ver _create_layers).
 var _content: Node2D
 var _active_node: Node2D
 var _ring_node: Node2D
+var _path_nodes: Array[Node2D] = []
 var _badge_nodes: Array[Node2D] = []
 var _star_nodes: Array[Node2D] = []
 ## Nivel activo y tamaño de letra de los carteles (calculados en _rebuild).
@@ -152,7 +171,13 @@ func _load_layout() -> void:
 	for c: Dictionary in data["circles"]:
 		_circles.append({"pos": Vector2(c["x"], c["y"]), "size": Vector2(c["w"], c["h"]), "zone": int(c["zone"])})
 	_zones.clear()
-	for z: Dictionary in data["zones"]:
+	_paths.clear()
+	for flat: Array in data["path"]:
+		var points := PackedVector2Array()
+		for k in range(0, flat.size(), 2):
+			points.append(Vector2(flat[k], flat[k + 1]))
+		_paths.append(points)
+	for z: Dictionary in data["signs"]:
 		_zones.append(Rect2(z["x"], z["y"], z["w"], z["h"]))
 	var label: Dictionary = data["start"]["label"]
 	_start_label = Rect2(label["x"], label["y"], label["w"], label["h"])
@@ -239,6 +264,14 @@ func _create_layers() -> void:
 	_content.name = "Content"
 	add_child(_content)
 	_content.draw.connect(_draw_content)
+	var paths := Node2D.new()
+	paths.name = "Paths"
+	_content.add_child(paths)
+	for i in _paths.size():
+		var part := Node2D.new()
+		paths.add_child(part)
+		part.draw.connect(_draw_path.bind(part, i))
+		_path_nodes.append(part)
 	var badges := Node2D.new()
 	badges.name = "Badges"
 	_content.add_child(badges)
@@ -283,6 +316,8 @@ func _rebuild() -> void:
 		_star_nodes[i].position = center
 		_star_nodes[i].visible = i < Levels.count() and GameState.is_completed(i)
 		_star_nodes[i].queue_redraw()
+	for part in _path_nodes:
+		part.queue_redraw()
 	_active_node.visible = _has_active()
 	if _active < _circles.size():
 		_active_node.position = _circles[_active]["pos"] * scale
@@ -312,15 +347,76 @@ func _update_ring() -> void:
 		_ring_node.queue_redraw()
 
 
-## La imagen y los rótulos de las zonas y de «INICIO».
+## La imagen, los carteles de las zonas con su nombre e «INICIO».
 func _draw_content() -> void:
 	var scale := _scale()
 	_content.draw_texture_rect(MAP_TEXTURE, Rect2(Vector2.ZERO, _image_size * scale), false)
 	var font := get_theme_default_font()
 	for i in _zones.size():
+		_content.draw_texture_rect(SIGNS[mini(i, SIGNS.size() - 1)], _scaled_rect(_zones[i]), false)
 		_draw_fitted_text(_content, _zone_text_area(_scaled_rect(_zones[i])), _zone_words(i), font,
 			TEXT_COLOR, HORIZONTAL_ALIGNMENT_LEFT, _zone_font_size)
 	_draw_fitted_text(_content, _scaled_rect(_start_label), [tr("MAP_START")], font, TEXT_COLOR)
+
+
+## Tramo `i`: sombra, borde, losas con sus juntas y un filo de luz.
+func _draw_path(canvas: Node2D, i: int) -> void:
+	var scale := _scale()
+	var zone: int = mini(_circles[i]["zone"], PATHS.size() - 1)
+	var stone: Color = PATHS[zone][0]
+	var edge: Color = PATHS[zone][1]
+	if i > _active:
+		stone = stone.lerp(PATH_OFF, PATH_OFF_AMOUNT)
+		edge = edge.lerp(PATH_OFF.darkened(0.6), PATH_OFF_AMOUNT)
+	var points := PackedVector2Array()
+	for point in _paths[i]:
+		points.append(point * scale)
+	# Hacia el lado del camino en cada punto, con el suelo inclinado.
+	var sides := PackedVector2Array()
+	for k in points.size():
+		var along := points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]
+		var side := Vector2(-along.y / TILT, along.x).normalized()
+		sides.append(Vector2(side.x, side.y * TILT) * scale)
+	_draw_band(canvas, points, sides, PATH_EDGE, Vector2(0, 3.4 * scale), Color(0, 0, 0, 0.30))
+	_draw_band(canvas, points, sides, PATH_EDGE, Vector2(0, 1.6 * scale), edge.darkened(0.35))
+	_draw_band(canvas, points, sides, PATH_EDGE, Vector2.ZERO, edge)
+	_draw_band(canvas, points, sides, PATH_HALF, Vector2.ZERO, stone)
+	var light := PackedVector2Array()
+	var length := 0.0
+	var joint := PATH_JOINT * scale * 0.5
+	for k in points.size():
+		var up := -1.0 if sides[k].y > 0.0 else 1.0
+		light.append(points[k] + sides[k] * (PATH_HALF - 1.2) * up)
+		if k == 0:
+			continue
+		var step := points[k].distance_to(points[k - 1])
+		while joint <= length + step:
+			var at := points[k - 1].lerp(points[k], (joint - length) / step)
+			canvas.draw_line(at - sides[k] * PATH_HALF, at + sides[k] * PATH_HALF, Color(edge, 0.42), 0.9 * scale, true)
+			joint += PATH_JOINT * scale
+		length += step
+	canvas.draw_polyline(light, Color(stone.lightened(0.55), 0.75), 0.9 * scale, true)
+
+
+## Una capa de la cinta: de un lado al otro del camino, movida `shift`.
+func _draw_band(canvas: Node2D, points: PackedVector2Array, sides: PackedVector2Array, half: float,
+		shift: Vector2, color: Color) -> void:
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	var vertices := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for k in points.size():
+		left.append(points[k] + shift + sides[k] * half)
+		right.append(points[k] + shift - sides[k] * half)
+		vertices.append(left[k])
+		vertices.append(right[k])
+		if k > 0:
+			indices.append_array([k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2])
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), indices, vertices, PackedColorArray([color]))
+	if color.a == 1.0:
+		# Los bordes de los triángulos no se suavizan: se repasan con una línea.
+		canvas.draw_polyline(left, color, 1.5, true)
+		canvas.draw_polyline(right, color, 1.5, true)
 
 
 ## Círculo `i` (completado, bloqueado o que aún no existe); el activo lo
@@ -329,27 +425,31 @@ func _draw_badge(canvas: Node2D, i: int) -> void:
 	if i == _active and _has_active():
 		return
 	var completed := i < Levels.count() and GameState.is_completed(i)
-	if completed:
-		_draw_circle_face(canvas, i, DONE_TEXTURE, DONE_OUTLINE, TEXT_COLOR)
-	else:
-		_draw_circle_face(canvas, i, null, LOCKED_OUTLINE, LOCKED_TEXT)
+	_draw_circle_face(canvas, i, DONE if completed else LOCKED, TEXT_COLOR if completed else LOCKED_TEXT)
 
 
 func _draw_active() -> void:
-	if _has_active():
-		_draw_circle_face(_active_node, _active, ACTIVE_TEXTURE, ACTIVE_OUTLINE, TEXT_COLOR)
+	if not _has_active():
+		return
+	var half: Vector2 = _circles[_active]["size"] * _scale() * 0.5
+	for k: float in [1.65, 1.4]:
+		_draw_ellipse(_active_node, Vector2.ZERO, half * k, ACTIVE_GLOW)
+	_draw_circle_face(_active_node, _active, ACTIVE, TEXT_COLOR)
 
 
-## Dibuja el círculo `i` centrado en el origen de `canvas`: el sprite
-## coloreado (si hay) y el número.
-func _draw_circle_face(canvas: CanvasItem, i: int, texture: Texture2D, outline: Color,
-		text_color: Color) -> void:
+## Dibuja el círculo `i` centrado en el origen de `canvas`: una ficha gruesa
+## tumbada en el suelo (sombra, canto, reborde, cara y brillo) y el número.
+func _draw_circle_face(canvas: CanvasItem, i: int, colors: Array, text_color: Color) -> void:
 	var circle_size: Vector2 = _circles[i]["size"] * _scale()
-	if texture:
-		var k := circle_size.x / SPRITE_INNER_W
-		var tex_size := Vector2(texture.get_width(), texture.get_height()) * k
-		var top_left := -Vector2(tex_size.x * 0.5, SPRITE_FACE_Y * k)
-		canvas.draw_texture_rect(texture, Rect2(top_left, tex_size), false)
+	var half := circle_size * 0.5
+	var thick := Vector2(0, circle_size.y * 0.24)
+	_draw_ellipse(canvas, thick * 1.7, half * 1.12, Color(0, 0, 0, 0.32))
+	_draw_ellipse(canvas, thick, half * 1.06, colors[2].darkened(0.45))
+	_draw_ellipse(canvas, thick * 0.7, half, colors[2])
+	_draw_ellipse(canvas, Vector2.ZERO, half * 1.06, colors[2].darkened(0.45))
+	_draw_ellipse(canvas, Vector2.ZERO, half, colors[1])
+	_draw_ellipse(canvas, Vector2(0, half.y * 0.05), half * Vector2(0.86, 0.82), colors[0].darkened(0.14))
+	_draw_ellipse(canvas, Vector2(0, half.y * 0.13), half * Vector2(0.82, 0.72), colors[0])
 	var font := get_theme_default_font()
 	var number := str(i + 1)
 	var font_size := maxi(8, int(circle_size.y * NUMBER_SCALE))
@@ -357,8 +457,18 @@ func _draw_circle_face(canvas: CanvasItem, i: int, texture: Texture2D, outline: 
 	var baseline := Vector2(-text_size.x * 0.5,
 		font.get_ascent(font_size) * 0.5 - font.get_descent(font_size) * 0.3)
 	canvas.draw_string_outline(font, baseline, number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
-		maxi(2, font_size / 6), outline)
+		maxi(2, font_size / 6), colors[3])
 	canvas.draw_string(font, baseline, number, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
+
+
+func _draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in ELLIPSE_POINTS:
+		points.append(center + Vector2.from_angle(TAU * k / ELLIPSE_POINTS) * radii)
+	canvas.draw_colored_polygon(points, color)
+	if color.a == 1.0:
+		points.append(points[0])
+		canvas.draw_polyline(points, color, 1.5, true)
 
 
 ## Las tres estrellas de la mejor partida, en arco bajo el círculo.
@@ -396,11 +506,10 @@ func _zone_words(i: int) -> Array[String]:
 	return words
 
 
-## Hueco para el texto dentro del cartel (acaba en punta por la derecha: el
-## texto se queda algo antes).
+## Hueco para el texto dentro del cartel: entre el emblema y la punta.
 func _zone_text_area(rect: Rect2) -> Rect2:
-	return Rect2(rect.position + Vector2(rect.size.x * 0.05, rect.size.y * 0.1),
-		Vector2(rect.size.x * 0.85, rect.size.y * 0.8))
+	return Rect2(rect.position + Vector2(rect.size.x * 0.39, rect.size.y * 0.25),
+		Vector2(rect.size.x * 0.51, rect.size.y * 0.48))
 
 
 ## Tamaño de letra más grande con el que `words`, repartidas en líneas,

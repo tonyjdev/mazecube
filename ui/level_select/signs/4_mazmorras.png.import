@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkpfx0nrnmdp5"
-path="res://.godot/imported/circle_active.png-80602bcc462b57af0588252556ce5fc1.ctex"
+uid="uid://cl1bjss4sof6x"
+path="res://.godot/imported/4_mazmorras.png-8195a90b39cb3436dc7bad5bc9c31cec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/level_select/circle_active.png"
-dest_files=["res://.godot/imported/circle_active.png-80602bcc462b57af0588252556ce5fc1.ctex"]
+source_file="res://ui/level_select/signs/4_mazmorras.png"
+dest_files=["res://.godot/imported/4_mazmorras.png-8195a90b39cb3436dc7bad5bc9c31cec.ctex"]
 
 [params]
 

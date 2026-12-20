@@ -750,7 +750,7 @@ def write_level(design, turns, allow_insert):
         circles = len(json.loads(MAP_JSON.read_text(encoding="utf-8"))["circles"])
         if len(levels) > circles:
             notes.append(f"AVISO: ahora hay {len(levels)} niveles y el mapa del selector solo tiene {circles} "
-                         "círculos (ui/level_select/map.png y tools/find_level_circles.py)")
+                         "círculos (tools/build_map.py)")
         notes.append(f"AVISO: los niveles {number + 1}-{len(levels)} han cambiado de número: el progreso "
                      "guardado (estrellas, cofres abiertos) va por número de nivel, y los textos que citan "
                      "números de nivel (comentarios de levels.gd, enciclopedia) pueden haber quedado mal")
