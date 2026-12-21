@@ -528,8 +528,8 @@ const LIST: Array[Dictionary] = [
 		"collectible": Vector2i(10, 3),
 		"star_turns": 38,
 		"chests": [Vector2i(26, 12), Vector2i(39, 1)],
-		# Transición de la pradera (izquierda) a la nieve (derecha).
-		"theme": {"floor": "snow", "wall": "ice"},
+		# Transición de la pradera (izquierda) a la tierra con piedra musgosa (derecha), el tema de su tramo.
+		"theme": {"floor": "dirt", "wall": "mossy_stone"},
 		"theme_regions": [
 			{"rect": Rect2i(0, 0, 14, 16), "floor": "grass", "wall": "stone_bricks"},
 			{"rect": Rect2i(14, 0, 10, 16), "floor": "grass_dry", "wall": "stone"},
