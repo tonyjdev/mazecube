@@ -2,7 +2,8 @@
 
 > **Estado** (2026-12-21): diseño aprobado. Arena de pruebas (`condor` en `user://boss_arena.txt`; no tiene tecla, las F
 > están todas usadas) con vuelo, pasadas rectas y en diagonal, riscos, golpes, rayos, pasadas dobles, crías y victoria
-> (`CondorBoss`). Sonidos prestados. Faltan aspecto definitivo, sonidos, enciclopedia y nivel.
+> (`CondorBoss`). Sonidos propios (`python3 tools/make_sfx.py condor`: `condor_*`, `thunder` y `thunder_far`),
+> página de la enciclopedia (`ui/encyclopedia/condor.png`, `draw_condor`), consejo `TIP_CONDOR` y nivel 125.
 >
 > Cambios pedidos al probarlo (se hacía lento y aburrido): cóndor más grande (escala 1,6); pasadas de 2 casillas de ancho
 > (3 desde el tercer golpe); picotazo cuando vuela cerca (da vueltas sobre el cubo); crías que salían hacia un muro o el

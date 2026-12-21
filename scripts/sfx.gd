@@ -31,6 +31,11 @@ extends RefCounted
 ## devourer_jump, devourer_slam, devourer_eat y devourer_hurt (El Devorador
 ## despierta, avisa del mordisco, muerde, se agacha, salta, pisa, come o pierde
 ## una placa), tree_shake y fruit_drop (árbol sacudido y fruta que cae),
+## condor_wake, condor_warn, condor_swoop, condor_land, condor_flap,
+## condor_dive, condor_peck, condor_caw y condor_hurt (El Cóndor de tormenta
+## despierta, toma impulso, pasa rasante, se posa, vuela al risco, se lanza a
+## picar, pica, se va al ver al cubo o pierde una pluma), thunder (cae un rayo)
+## y thunder_far (trueno lejano de los relámpagos),
 ## birds (pajaritos sobre un jefe golpeado),
 ## origin_wake, origin_warn, origin_beam, origin_spawn, origin_fall,
 ## origin_crash, origin_rumble, origin_lock y origin_door (El Origen despierta,

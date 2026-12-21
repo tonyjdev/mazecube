@@ -819,6 +819,74 @@ def draw_devourer(b):
     b.arrow([z.p(1, 1, 3.6), z.p(1, 1, 2.6)], "yellow", 4, 12)
 
 
+def draw_condor(b):
+    rnd = random.Random(125)
+    iso = Iso(b, 400, 140, 40)
+    iso.tiles([(x, y) for x in range(-1, 8) for y in range(-1, 4)], "grey", 2.2, alpha=0.5)
+    # Franja de dos casillas en rojo: por ahí pasará rasante.
+    band = [iso.p(-1, 1), iso.p(8, 1), iso.p(8, 3), iso.p(-1, 3)]
+    b.smear(b.poly_mask(band), "red", 0.4, 2)
+    b.poly(band, "red", 3.5)
+    # El Cóndor visto desde arriba, en vuelo: cuerpo, alas largas, cola en
+    # abanico y cabeza roja.
+    c = (190, 110)
+    body = [(c[0] - 30, c[1] - 14), (c[0] + 34, c[1] - 10), (c[0] + 34, c[1] + 12), (c[0] - 30, c[1] + 16)]
+    b.smear(b.poly_mask(body), "grey", 0.45, 2)
+    b.poly(body, "white", 4.5)
+    for side in (-1, 1):
+        wing = [(c[0] - 14, c[1] + side * 12), (c[0] + 18, c[1] + side * 12), (c[0] + 6, c[1] + side * 52),
+                (c[0] - 10, c[1] + side * 92), (c[0] - 38, c[1] + side * 96), (c[0] - 32, c[1] + side * 50)]
+        b.hatch(b.poly_mask(wing), "grey", 9, 40 * side, 2.4, 0.6)
+        b.poly(wing, "white", 4)
+    for k in range(5):
+        t = math.radians(-40 + k * 20)
+        b.line([(c[0] - 30, c[1]), (c[0] - 30 - math.cos(t) * 40, c[1] + math.sin(t) * 34)], "white", 3.5)
+    head = (c[0] + 48, c[1] + 1)
+    b.smear(b.circle_mask(head, 12), "red", 0.6, 2)
+    b.circle(head, 12, 12, "red", 4)
+    b.line([(head[0] + 10, head[1] - 4), (head[0] + 24, head[1] + 2), (head[0] + 14, head[1] + 8)], "yellow", 3.5)
+    b.dashed(b.curve((c[0] + 70, c[1] + 10), (c[0] + 160, c[1] + 20), iso.p(2.0, 2.0, 0.3)), "white", 3, 12, 9,
+             arrow=True)
+    # El cubo gira y sale de la franja.
+    cube_front(b, iso.p(4.5, 2.0, 0), 44)
+    b.arrow([iso.p(4.5, 1.2, 0.5), iso.p(4.5, -0.6, 0.5)], "yellow", 5)
+    # Rayo con ramas que abre un hoyo.
+    strike = iso.p(6.5, -0.5, 0)
+    top = (strike[0] - 50, 14)
+    zigzag(b, top, strike, rnd, "cyan", 4.5, steps=8, amp=16)
+    for k in range(3):
+        t = 0.25 + k * 0.22
+        a = (top[0] + (strike[0] - top[0]) * t, top[1] + (strike[1] - top[1]) * t)
+        zigzag(b, a, (a[0] + (44 if k % 2 else -46), a[1] + 46), rnd, "cyan", 2.8, steps=3, amp=7)
+    b.smear(b.circle_mask(strike, 30, 15), "cyan", 0.35, 6)
+    b.circle(strike, 22, 11, "white", 4)
+    # Abajo: posado en su risco mirando hacia fuera (no ve al cubo), el cubo
+    # choca de frente y le arranca una pluma.
+    rock = Iso(b, 150, 420, 48)
+    rock.box(0, 0, 0, 1, 1, 1.3, "grey", 4, fill="grey")
+    perch = rock.p(0.5, 0.5, 1.3)
+    bird = [(perch[0] - 56, perch[1] - 22), (perch[0] - 10, perch[1] - 50), (perch[0] + 40, perch[1] - 40),
+            (perch[0] + 64, perch[1] - 8), (perch[0] + 10, perch[1] + 4)]
+    b.smear(b.poly_mask(bird), "grey", 0.45, 2)
+    b.poly(bird, "white", 4.5)
+    b.line([(perch[0] - 20, perch[1] - 38), (perch[0] + 40, perch[1] - 30)], "white", 3)
+    b.circle((perch[0] - 58, perch[1] - 32), 22, 6, "white", 3.5)
+    hd = (perch[0] - 76, perch[1] - 44)
+    b.smear(b.circle_mask(hd, 14), "red", 0.6, 2)
+    b.circle(hd, 14, 14, "red", 4)
+    b.line([(hd[0] - 12, hd[1] - 2), (hd[0] - 28, hd[1] + 6), (hd[0] - 14, hd[1] + 10)], "yellow", 3.5)
+    b.dashed([(hd[0] - 30, hd[1] - 10), (hd[0] - 80, hd[1] - 30)], "white", 3, 10, 8, arrow=True)
+    cube_front(b, rock.p(3.4, 0.5, 0.5), 50)
+    b.arrow([rock.p(2.8, 0.5, 0.6), rock.p(1.35, 0.5, 0.6)], "yellow", 5)
+    b.burst(rock.p(1.1, 0.5, 0.7), 12, 30, 8, "yellow", 3.5)
+    feather = (perch[0] + 96, perch[1] - 96)
+    b.line(b.curve((feather[0] - 26, feather[1] + 20), (feather[0], feather[1] - 6), (feather[0] + 26, feather[1] - 22)),
+           "white", 4)
+    for k in range(4):
+        at = (feather[0] - 16 + k * 12, feather[1] + 10 - k * 10)
+        b.line([at, (at[0] - 6, at[1] - 13)], "white", 2.5)
+
+
 def plant_head(b, at, size, gape, angle):
     """Cabeza de la planta de perfil: dos mandíbulas redondas con dientes."""
     back = (at[0] - math.cos(math.radians(angle)) * size * 0.5, at[1] - math.sin(math.radians(angle)) * size * 0.5)
@@ -1764,7 +1832,7 @@ def draw_jailer(b):
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
     "turret": draw_turret, "planter": draw_planter, "plant": draw_plant, "charger": draw_charger, "yeti": draw_yeti,
-    "devourer": draw_devourer,
+    "devourer": draw_devourer, "condor": draw_condor,
     "worm": draw_worm, "hydra": draw_hydra, "sentinel": draw_sentinel, "shard": draw_shard, "ram": draw_ram,
     "origin": draw_origin, "first_cube": draw_first_cube,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,

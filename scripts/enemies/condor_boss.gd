@@ -272,7 +272,7 @@ func take_hit() -> void:
 		return
 	_drop_feather()
 	if _lose_life():
-		Sfx.play("worm_hurt", 0.05, 0.0, 0.8)
+		Sfx.play("condor_hurt", 0.05)
 		Sfx.play("birds", 0.0, -6.0)
 		_enter(State.DOWN, DOWN_TIME)
 
@@ -328,7 +328,7 @@ func _process(delta: float) -> void:
 			if not _sees_cube():
 				_state_left = WAKE_TIME
 			elif _state_left <= 0.0:
-				Sfx.play("worm_roar", 0.05, -2.0, 1.3)
+				Sfx.play("condor_wake", 0.05, -2.0)
 				_start_circling()
 		State.CIRCLE:
 			_circle(delta)
@@ -351,7 +351,7 @@ func _process(delta: float) -> void:
 			_pos.y = lerpf(_warn_from.y, SWOOP_HEIGHT, eased) + sin(t * PI) * 1.2
 			_face(_swoop_dir if t > 0.6 else Vector2(goal.x - _pos.x, goal.z - _pos.z))
 			if _state_left <= 0.0:
-				Sfx.play("charger_rush", 0.05, 0.0, 0.7)
+				Sfx.play("condor_swoop", 0.05)
 				_enter(State.SWOOP, _swoop_length / SWOOP_SPEED)
 		State.SWOOP:
 			var done := _swoop_time_done() * SWOOP_SPEED
@@ -375,7 +375,7 @@ func _process(delta: float) -> void:
 			_face(Vector2(goal.x - _fly_from.x, goal.z - _fly_from.z))
 			if _state_left <= 0.0:
 				_pos = goal
-				Sfx.play("charger_snort", 0.05, -2.0, 0.6)
+				Sfx.play("condor_land", 0.05, -2.0)
 				_land()
 		State.REST:
 			_rest(delta)
@@ -390,7 +390,7 @@ func _process(delta: float) -> void:
 			_face(Vector2(goal.x - _peck_from.x, goal.z - _peck_from.z))
 			if _state_left <= 0.0:
 				_pos = goal
-				Sfx.play("plant_bite", 0.05, 0.0, 0.7)
+				Sfx.play("condor_peck", 0.05)
 				waves.crush(Vector2(_peck), 0.6)
 				_enter(State.PECK_HIT, PECK_HIT)
 		State.PECK_HIT:
@@ -463,7 +463,7 @@ func _rest(delta: float) -> void:
 	_face(-_perch_in if _looking_out else _perch_in)
 	var watching := not _looking_out or _turn_left > 0.0
 	if watching and _cube_near_perch():
-		Sfx.play("worm_roar", 0.05, -4.0, 1.6)
+		Sfx.play("condor_caw", 0.05, -2.0)
 		_take_off(_pos)
 		_passes_after_flee = 1
 		return
@@ -533,7 +533,7 @@ func _try_peck() -> bool:
 	_peck_time = time
 	_peck_wait = randf_range(PECK_EVERY.x, PECK_EVERY.y)
 	_gap_left = _state_left
-	Sfx.play("charger_growl", 0.05, -3.0, 1.2)
+	Sfx.play("condor_dive", 0.05, -3.0)
 	_enter(State.PECK, time)
 	return true
 
@@ -580,7 +580,7 @@ func _try_swoop() -> void:
 		chosen = diagonals.pick_random()
 	_set_lane(chosen)
 	_warn_from = _pos
-	Sfx.play("devourer_crouch", 0.05, 0.0, 0.8)
+	Sfx.play("condor_warn", 0.05)
 	_enter(State.WARN, warn)
 
 
@@ -706,7 +706,7 @@ func _fly_to_perch() -> void:
 		_perch = near_perch
 	_rest_time = maxf(far * cube.step_time() - PERCH_FLY, 0.0) + phase()["slack"]
 	_fly_from = _pos
-	Sfx.play("worm_leap", 0.05, -4.0, 0.7)
+	Sfx.play("condor_flap", 0.05, -4.0)
 	_enter(State.TO_PERCH, PERCH_FLY)
 
 
@@ -724,7 +724,7 @@ func _update_bolts(delta: float) -> void:
 		if bolt["left"] <= 0.0 and not bolt["struck"]:
 			bolt["struck"] = true
 			_strike_flash(bolt["cell"])
-			Sfx.play("worm_land", 0.05, -2.0, 0.7)
+			Sfx.play("thunder", 0.08, -2.0)
 			level.crack_floor(bolt["cell"], self, BOLT_CRACK)
 		if bolt["left"] <= -BOLT_HIT:
 			_bolts.erase(bolt)

@@ -4,7 +4,7 @@
 Todos los sonidos se generan aquí a partir de ondas simples, ruido y
 envolventes (no hay grabaciones externas). WAV mono de 16 bits a 22 050 Hz.
 
-Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador]
+Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador|condor]
 """
 import math
 import random
@@ -235,6 +235,65 @@ def make_devourer():
     # La fruta cae al suelo: golpe blando.
     save_soft("fruit_drop", mix(tone(140, 0.2, decay=0.05, sweep_to=80, volume=0.9),
                                 noise(0.1, decay=0.025, lowpass=0.3, volume=0.6)), peak=0.55)
+
+
+def make_condor():
+    """El Cóndor de tormenta: graznidos roncos, aleteos, viento y truenos. Nada agudo.
+    Vuelve a sembrar el ruido (python3 tools/make_sfx.py condor)."""
+    rng.seed(1250)
+
+    def flap(volume=1.0):
+        """Un aletazo: soplido grave y corto."""
+        return mix(noise(0.16, decay=0.05, lowpass=0.12, attack=0.02, volume=volume * 1.4),
+                   tone(70, 0.12, "triangle", attack=0.01, decay=0.04, sweep_to=50, volume=volume * 0.4))
+
+    def flaps(count, gap, volume=1.0):
+        return mix(*[offset(flap(volume * (1.0 - 0.08 * k)), k * gap) for k in range(count)])
+
+    def caw(freq, seconds, volume=1.0):
+        """Graznido ronco: nota áspera que cae, con ruido encima."""
+        return mix(tone(freq, seconds, "rich", attack=0.03, decay=seconds * 0.45, sweep_to=freq * 0.7, vibrato=0.09,
+                        volume=volume),
+                   tone(freq * 0.5, seconds, "square", attack=0.03, decay=seconds * 0.4, sweep_to=freq * 0.35,
+                        volume=volume * 0.25),
+                   noise(seconds, decay=seconds * 0.4, lowpass=0.18, attack=0.03, volume=volume * 0.9))
+
+    # Despierta: dos graznidos roncos y unos aletazos.
+    save_soft("condor_wake", mix(caw(190, 0.55), offset(caw(170, 0.7), 0.45), offset(flaps(4, 0.22, 0.8), 0.2)),
+              peak=0.7)
+    # Aviso de la pasada: el viento crece mientras toma impulso, con aletazos.
+    wind = [v * min(1.0, i / (0.9 * RATE)) for i, v in enumerate(noise(1.1, decay=5.0, lowpass=0.06, volume=1.6))]
+    save_soft("condor_warn", mix(wind, flaps(3, 0.25, 0.7)), peak=0.6)
+    # Pasada rasante: ráfaga que llega y se va, con un zumbido grave que baja.
+    gust = noise(1.0, decay=0.35, lowpass=0.1, attack=0.25, volume=1.8)
+    save_soft("condor_swoop", mix(gust, tone(120, 0.9, "triangle", attack=0.2, decay=0.4, sweep_to=65, volume=0.6)),
+              peak=0.7)
+    # Se posa: aletazos que frenan y un graznido corto.
+    save_soft("condor_land", mix(flaps(4, 0.12, 0.9), offset(caw(150, 0.3, 0.6), 0.45)), peak=0.6)
+    # Vuela al risco: aletazos largos.
+    save_soft("condor_flap", flaps(5, 0.2, 0.9), peak=0.55)
+    # Se lanza a picar: graznido corto y aire.
+    save_soft("condor_dive", mix(caw(200, 0.3, 0.8), noise(0.5, decay=0.25, lowpass=0.1, attack=0.1, volume=1.0)),
+              peak=0.6)
+    # Pica el suelo: golpe seco de pico contra la piedra.
+    save_soft("condor_peck", mix(tone(170, 0.15, "triangle", decay=0.03, sweep_to=90, volume=1.1),
+                                 noise(0.08, decay=0.015, lowpass=0.4, volume=0.9),
+                                 offset(tone(110, 0.2, decay=0.05, sweep_to=70, volume=0.5), 0.02)), peak=0.7)
+    # Ve llegar al cubo y se va: graznido de alarma y aletazos.
+    save_soft("condor_caw", mix(caw(210, 0.35), offset(caw(195, 0.35, 0.8), 0.25), offset(flaps(3, 0.15), 0.3)),
+              peak=0.65)
+    # Le arrancan una pluma: graznido que cae y plumas que se sacuden.
+    save_soft("condor_hurt", mix(caw(230, 0.8, 1.1), offset(noise(0.4, decay=0.12, lowpass=0.3, volume=0.6), 0.05),
+                                 offset(tone(90, 0.3, decay=0.08, sweep_to=50, volume=0.8), 0.0)), peak=0.75)
+    # Rayo: chasquido sordo y retumbo largo.
+    crack = mix(noise(0.12, decay=0.03, lowpass=0.35, volume=1.2),
+                offset(noise(0.1, decay=0.03, lowpass=0.3, volume=0.9), 0.05))
+    rumble = noise(1.6, decay=0.6, lowpass=0.03, attack=0.05, volume=3.5)
+    save_soft("thunder", mix(crack, rumble, tone(45, 1.2, attack=0.02, decay=0.4, sweep_to=35, volume=0.7)),
+              peak=0.8, fade=0.4)
+    # Trueno lejano de los relámpagos: solo el retumbo, suave y largo.
+    far = [v * min(1.0, i / (0.3 * RATE)) for i, v in enumerate(noise(2.2, decay=0.9, lowpass=0.02, volume=3.5))]
+    save_soft("thunder_far", far, peak=0.6, fade=0.6)
 
 
 def main():
@@ -737,6 +796,7 @@ def main():
                          tone(165, 0.5, "triangle", decay=0.16, sweep_to=82, volume=0.5)), peak=0.45)
     make_jailer()
     make_devourer()
+    make_condor()
     print("Sonidos generados en", OUT)
 
 
@@ -744,5 +804,7 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["devorador"]:
         make_devourer()
+    elif sys.argv[1:] == ["condor"]:
+        make_condor()
     else:
         main()

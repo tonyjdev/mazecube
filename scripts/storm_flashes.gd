@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	if _thunder_left >= 0.0:
 		_thunder_left -= delta
 		if _thunder_left < 0.0:
-			Sfx.play("worm_rumble", 0.1, -14.0, 0.6)
+			Sfx.play("thunder_far", 0.1, -10.0)
 	if _blinks.is_empty():
 		_wait -= delta
 		if _wait <= 0.0:
