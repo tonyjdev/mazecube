@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generador de los niveles 69-74, 151-174 y 176-189 de Maze Cube (aquí, con sus números antiguos: 69-114)
-y de los 133-149 (zona VI, ya con su número definitivo).
+y de los 133-149 (zona VI) y 190-199 (zona VIII), ya con su número definitivo.
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -262,6 +262,43 @@ Z6_FIXES = {
 }
 for _n, _fix in Z6_FIXES.items():
     SPECS[_n].update(_fix)
+
+# Zona VIII, segunda parte (niveles 190-199, ya con su número definitivo): después de «El
+# trono vacío» (189), las salas de la fortaleza con algún laberinto de conductos entre
+# ellas (salas pequeñas y muy juntas: los laberintos de este tamaño, con tantas puertas y
+# portales, no salían con solución), hasta las puertas de El Núcleo (200). Giros en
+# oleadas de 86 a 100.
+_Z8 = [
+    (190, "Los conductos", "ducts", 88),
+    (191, "Los almacenes", "rooms", 90),
+    (192, "El hangar", "rooms", 86),
+    (193, "Los generadores", "rooms", 92),
+    (194, "La sala de control", "ducts", 92),
+    (195, "El puente de mando", "rooms", 90),
+    (196, "Las celdas de energía", "rooms", 96),
+    (197, "El corazón de acero", "rooms", 98),
+    (198, "La última muralla", "rooms", 95),
+    (199, "Las puertas del núcleo", "rooms", 100),
+]
+
+
+def _zone8_spec(k, number, name, kind, turns):
+    t = k / (len(_Z8) - 1)
+    common = dict(name=name, kind=kind, items=_ITEMS[5 + int(t * 2)], patrols=3 + int(t), chasers=2 + int(t * 1.5),
+                  blockers=1, speed=2, turns=turns, spikes=12 + int(t * 6), lasers=12 + int(t * 6),
+                  mortars=4 + int(t * 3), short=1, split=1)
+    if kind == "ducts":
+        common.update(kind="rooms", rooms=(10, 6), slot=(5, 4), gap=2, extra=5, split=0)
+    elif k % 2 == 0:
+        # Como mucho 9x5 salas: con 10x6 salían de 97x58.
+        common.update(rooms=(8 + int(t > 0.5), 5), slot=(7, 6), gap=4, extra=3)
+    else:
+        common.update(rooms=(9 + int(t * 2), 5 + int(t > 0.5)), slot=(6, 5), gap=3, extra=4)
+    return common
+
+
+for _k, (_n, _name, _kind, _turns) in enumerate(_Z8):
+    SPECS[_n] = _zone8_spec(_k, _n, _name, _kind, _turns)
 
 # Ajustes de tamaño de los niveles que salían con muchos menos giros de los
 # previstos (los portales acortan el camino más o menos según dónde caen).

@@ -39,7 +39,7 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos (36)**: 50, 101-125 y 190-199. El 50 y el 125 son de jefe, por decidir.
+**Huecos (26)**: 50 y 101-125. El 50 y el 125 son de jefe, por decidir.
 
 ## Niveles nuevos
 
@@ -54,3 +54,9 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
   Móvil: jugando, 60 fps de media en el 143, 145, 147 y 148 (2-9 fotogramas de 25-37 ms en 40 s); en la medida fija,
   las cuevas grandes (143, 145, 147: 75x48, todo terreno en pantalla) dan 55-58 fps, como el 107 y el 112. Con la mitad
   de figuras no cambiaba: el límite es la GPU por píxel.
+- **190-199 (2026-12-21)**: final de la zona VIII con `tools/build_zones.py` (`_Z8`): salas de la fortaleza con
+  portales y dos de «conductos» (190 y 194, salas pequeñas muy juntas: los laberintos no salían con solución). Giros de
+  85 a 101 (el 189 tiene 97), hasta 98x47; peligros al máximo de `balance_threats.py`, tienda en el 190 y suelo de
+  metal con muros de obsidiana desde el 192.
+  Móvil, jugando 40 s: 59,7-60 fps de media en el 190, 196, 198 y 199, con 14-39 fotogramas de 25-35 ms (el 186 y
+  el 189, ya hechos: 6 y 19); en la medida fija, 55-60 fps.
