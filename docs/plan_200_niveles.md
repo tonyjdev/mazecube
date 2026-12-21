@@ -39,7 +39,7 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos (53)**: 50, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.
+**Huecos (36)**: 50, 101-125 y 190-199. El 50 y el 125 son de jefe, por decidir.
 
 ## Niveles nuevos
 
@@ -47,3 +47,10 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
   `balance_threats.py`, cubito dorado, cofres, inicios y la tienda del 60. El 48 y el 49 son del bosque, de 48 giros
   (entre las 47 del 47 y las 48 del 51); del 56 al 60, montaña de 56 a 59 giros, y el 59 y el 60 bajan al desierto:
   arena y arenisca en el 40 % y el 65 % de la derecha, con cactus y dunas.
+- **133-149 (2026-12-21)**: zona VI con `tools/build_zones.py` (`_Z6`, `Z6_FIXES`): islas nevadas sin portales (7x4
+  islas, hasta 89x42), laberintos helados y cuevas de salas con portales; peligros de `balance_threats.py`, cubito,
+  cofres, inicios y tienda en el 140. Giros de 66 a 83 por oleadas (el 132 tiene 73). Muros de nieve desde el 137 y
+  suelo de nieve desde el 143 (`Levels.THEMES`), y nieva en el 135, 141, 142, 146 y 149 (`Levels.SNOWFALL`).
+  Móvil: jugando, 60 fps de media en el 143, 145, 147 y 148 (2-9 fotogramas de 25-37 ms en 40 s); en la medida fija,
+  las cuevas grandes (143, 145, 147: 75x48, todo terreno en pantalla) dan 55-58 fps, como el 107 y el 112. Con la mitad
+  de figuras no cambiaba: el límite es la GPU por píxel.

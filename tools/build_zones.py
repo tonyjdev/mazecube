@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generador de los niveles 69-74, 151-174 y 176-189 de Maze Cube (aquí, con sus números antiguos: 69-114).
+"""Generador de los niveles 69-74, 151-174 y 176-189 de Maze Cube (aquí, con sus números antiguos: 69-114)
+y de los 133-149 (zona VI, ya con su número definitivo).
 
 Parte de los generadores anteriores para el mapa y sus mecanismos clásicos
 (llaves y puertas, barrotes y botones, muros destructibles, power ups y
@@ -20,7 +21,7 @@ Encima coloca los peligros de la zona III en adelante:
 - Cañones láser ('L'): muros con una sola casilla libre al lado cuyo disparo
   cruza el camino (nunca a lo largo de él) y no pasa por la salida.
 - Cañones de bombas ('M'): muros desde los que hay muchas casillas libres a
-  su alcance (10 hacia delante y 5 a cada lado) sin que la salida lo esté.
+  su alcance (10 casillas en cualquier dirección) sin que la salida lo esté.
   Se escribe hacia dónde mira cada uno en "mortars".
 
 Valida cada candidato con tools/level_solver.py y para cada nivel se queda
@@ -202,6 +203,65 @@ def _zone5_spec(k, number, name, kind, turns):
 
 for _k, (_n, _name, _kind, _turns) in enumerate(_Z5):
     SPECS[_n] = _zone5_spec(_k, _n, _name, _kind, _turns)
+
+# Zona VI, «El reino del hielo» (niveles 133-149, ya con su número definitivo): después de
+# las islas nevadas de 126-132, archipiélagos helados, laberintos de hielo y cuevas (salas),
+# con portales, pinchos, láseres y bombas, hasta la guarida de El Yeti (150). Los suelos
+# de piedra y granito salen de nieve y hielo (Levels.ICE_SWAP).
+_Z6 = [
+    (133, "Hielo quebradizo", "islands", 70),
+    (134, "El laberinto helado", "maze", 71),
+    (135, "Témpanos", "islands", 72),
+    (136, "La cueva de hielo", "rooms", 72),
+    (137, "Carámbanos", "islands", 73),
+    (138, "La fortaleza de hielo", "rooms", 74),
+    (139, "La aurora", "islands", 75),
+    (140, "Escarcha", "maze", 75),
+    (141, "El viento del norte", "islands", 76),
+    (142, "Copos de nieve", "islands", 77),
+    (143, "Las grutas azules", "rooms", 78),
+    (144, "Puentes de hielo", "islands", 78),
+    (145, "Niebla helada", "maze", 79),
+    (146, "La avalancha", "islands", 80),
+    (147, "El santuario helado", "rooms", 81),
+    (148, "Cumbres blancas", "islands", 82),
+    (149, "La guarida", "islands", 83),
+]
+
+
+def _zone6_spec(k, number, name, kind, turns):
+    t = k / (len(_Z6) - 1)
+    ruin = ("granite", "stone_bricks", "wood_planks")[k % 3]
+    items = _ITEMS[min(len(_ITEMS) - 1, 3 + int(t * 5))]
+    common = dict(name=name, kind=kind, items=items, patrols=2 + int(t * 1.5), chasers=1 + int(t * 1.5),
+                  blockers=1, speed=1 + int(t > 0.5), turns=turns,
+                  spikes=6 + int(t * 6), lasers=4 + int(t * 6), mortars=2 + int(t * 3),
+                  short=1, split=int(k % 3 == 1))
+    if kind == "islands":
+        common.update(grid=(6 + int(t * 1.5), 4 + int(t > 0.6)), slot=(9, 7) if k % 2 else (8, 8), gap=4,
+                      kinds=W_HARD, extra=3 + int(t * 1.5), hanging=3 + int(t * 1.5), holes=2 + int(t * 1.5),
+                      path="stone", ruin=ruin, tries=900, valid=30)
+    elif kind == "maze":
+        w = 45 + 2 * int(t * 4)
+        common.update(size=(w, w - 14), braid=0.06)
+    else:
+        common.update(rooms=(6 + int(t * 2), 4 + int(t > 0.5)), slot=(7, 6), gap=4, extra=3)
+    return common
+
+
+for _k, (_n, _name, _kind, _turns) in enumerate(_Z6):
+    SPECS[_n] = _zone6_spec(_k, _n, _name, _kind, _turns)
+# Los que salían con muchos menos giros o demasiado grandes (89x53): islas en 7x4 y sin
+# portales (con el atajo perdían 10-25 giros; los portales quedan para laberintos y salas),
+# más salas o sin el portal que parte el mapa (split).
+_ISLES = dict(grid=(7, 4), short=0, split=0, tries=2500, valid=100)
+Z6_FIXES = {
+    133: _ISLES, 135: _ISLES, 137: _ISLES, 141: _ISLES, 144: _ISLES, 146: _ISLES, 148: _ISLES, 149: _ISLES,
+    138: dict(rooms=(7, 4)), 140: dict(size=(45, 31), split=0), 143: dict(split=0),
+    145: dict(kind="rooms", rooms=(7, 5), slot=(7, 6), gap=4, extra=3, split=0),
+}
+for _n, _fix in Z6_FIXES.items():
+    SPECS[_n].update(_fix)
 
 # Ajustes de tamaño de los niveles que salían con muchos menos giros de los
 # previstos (los portales acortan el camino más o menos según dónde caen).
@@ -576,10 +636,12 @@ def add_lasers(rng, level, count):
 
 
 def _in_reach(cell, facing, target):
+    """Casilla a su alcance (MORTAR_REACH casillas en cualquier dirección, como en el juego)
+    y por delante de hacia donde mira en reposo; con facing None, en cualquier dirección."""
     ox, oz = target[0] - cell[0], target[1] - cell[1]
-    forward = ox * facing[0] + oz * facing[1]
-    side = ox * facing[1] - oz * facing[0]
-    return 1 <= forward <= MORTAR_REACH[0] and abs(side) <= MORTAR_REACH[1]
+    if (ox, oz) == (0, 0) or ox * ox + oz * oz > MORTAR_REACH * MORTAR_REACH:
+        return False
+    return facing is None or ox * facing[0] + oz * facing[1] >= 1
 
 
 def add_mortars(rng, level, count):
@@ -603,7 +665,7 @@ def add_mortars(rng, level, count):
                 n = sum(1 for c in floor if _in_reach((x, z), f, c))
                 if n > best:
                     best, facing = n, f
-            if best < MORTAR_MIN_CELLS or _in_reach((x, z), facing, start):
+            if best < MORTAR_MIN_CELLS or _in_reach((x, z), None, start):
                 continue
             options.append(((x, z), facing))
     rng.shuffle(options)
@@ -706,7 +768,8 @@ def make_level(args):
         tried += 1
         try:
             level = build(spec, seed)
-        except Fail as e:
+        # ValueError: un portal ha caído en la salida o en la meta (el resolvedor no lo acepta).
+        except (Fail, ValueError) as e:
             key = str(e).split(" en ")[0][:40]
             reasons[key] = reasons.get(key, 0) + 1
             continue
