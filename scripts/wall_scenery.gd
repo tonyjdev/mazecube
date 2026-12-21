@@ -175,16 +175,19 @@ static func plan(level: Level) -> Dictionary:
 ## demás, bosque y ruinas. Zona III: en la arena, cactus y dunas; en las cuevas,
 ## cristales.
 static func _later_zones(level: Level, cell: Vector2i, seed_value: int, base_floor: String) -> Dictionary:
+	# En la zona II, la parte de arena de los niveles que bajan al desierto (59 y 60) lleva
+	# lo de la III.
+	var sandy := base_floor == "sand" or (level.scenery_zone == 2 and level._block_at(cell, "floor") == "sand")
 	var green := _noise(cell, seed_value) > FOREST_SHARE
-	if not green and _noise(cell, seed_value + 977) <= (DUNE_SHARE if base_floor == "sand" else ROCK_SHARE - 0.04):
+	if not green and _noise(cell, seed_value + 977) <= (DUNE_SHARE if sandy else ROCK_SHARE - 0.04):
 		return {}
 	var dice := _hash(cell, seed_value + 31)
 	var low := _is_open(level, cell + Vector2i.UP)
 	var kind := ROCK
 	var id := ""
 	var mound := "mossy_stone"
-	if level.scenery_zone == 3:
-		if base_floor != "sand":
+	if level.scenery_zone == 3 or sandy:
+		if not sandy:
 			id = ("shard%d" if low else "crystal%d") % (dice % 2)
 			mound = "crystal"
 		elif not green:

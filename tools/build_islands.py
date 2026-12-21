@@ -30,6 +30,7 @@ bloque "ruin" (el resto del tema sale de Levels.THEMES según la zona).
 
 Uso (desde la raíz del repositorio):
   python3 tools/build_islands.py [primer_nivel] [último_nivel] [intentos] [válidos] > niveles.txt
+  Con --nuevos, los de NEW_SPECS (los de los huecos, ya con su número definitivo).
 """
 import random
 import sys
@@ -132,6 +133,37 @@ SPECS = {
              hanging=4, holes=3, items=["door", "bars", "door", "break", "door", "bars", "door"],
              patrols=3, chasers=2, blockers=1, speed=2, path="stone", ruin="granite", turns=70, tries=900, valid=60),
     # El 60 es el del jefe El Yeti, hecho a mano (ver docs/jefe_yeti.md).
+}
+
+# Niveles nuevos de los huecos, ya con su número definitivo (opción --nuevos). Su semilla
+# empieza en NEW_SEED + número * 1000 para no repetir los mapas de SPECS.
+NEW_SEED = 500000
+NEW_SPECS = {
+    # Zona II, «El bosque salvaje», entre «Las colinas» (47) y el jefe del 50.
+    48: dict(name="Las raíces", grid=(5, 3), slot=(9, 7), gap=4, kinds=W_MID, extra=2,
+             hanging=2, holes=2, items=["door", "bars", "door", "break", "door"], patrols=2,
+             chasers=1, blockers=1, speed=1, path="dirt", ruin="wood_planks", turns=47),
+    49: dict(name="El claro del bosque", grid=(5, 4), slot=(8, 7), gap=4, kinds=W_HARD, extra=2,
+             hanging=2, holes=2, items=["door", "door", "bars", "door", "break"], patrols=2,
+             chasers=1, blockers=1, speed=2, path="dirt", ruin="stone_bricks", turns=48),
+    # Zona III, «Las montañas olvidadas»: después de «La cornisa» (55), y el 59 y el 60
+    # bajando hacia el desierto: "sand" es la parte del mapa, por la derecha, que ya es
+    # arena y arenisca (las islas amuralladas y los puentes siguen con lo suyo).
+    56: dict(name="Los barrancos", grid=(6, 4), slot=(8, 7), gap=4, kinds=W_HARD, extra=3,
+             hanging=3, holes=3, items=["door", "bars", "door", "break", "door"], patrols=2,
+             chasers=2, blockers=1, speed=2, path="dirt", ruin="stone", turns=56),
+    57: dict(name="El mirador", grid=(5, 4), slot=(9, 8), gap=4, kinds=W_HARD, extra=3,
+             hanging=2, holes=2, items=["bars", "door", "door", "bars", "door"], patrols=2,
+             chasers=1, blockers=1, speed=1, path="dirt", ruin="stone_bricks", turns=57),
+    58: dict(name="Riscos", grid=(6, 4), slot=(9, 7), gap=4, kinds=W_HARD, extra=3,
+             hanging=3, holes=3, items=["door", "break", "door", "bars", "door", "door"], patrols=2,
+             chasers=2, blockers=1, speed=2, path="dirt", ruin="stone", turns=58),
+    59: dict(name="La ladera seca", grid=(6, 4), slot=(8, 7), gap=4, kinds=W_HARD, extra=3,
+             hanging=3, holes=2, items=["door", "bars", "door", "door", "break"], patrols=2,
+             chasers=2, blockers=1, speed=2, path="dirt", ruin="stone_bricks", turns=58, sand=0.4),
+    60: dict(name="Las puertas del desierto", grid=(6, 4), slot=(9, 7), gap=4, kinds=W_HARD, extra=3,
+             hanging=3, holes=3, items=["door", "bars", "door", "break", "door", "bars"], patrols=2,
+             chasers=2, blockers=1, speed=2, path="dirt", ruin="stone_bricks", turns=59, sand=0.65),
 }
 
 Fail = bl.Fail
@@ -595,29 +627,48 @@ def _segments(cells):
     return segs
 
 
+def _sand_region(spec, level):
+    width, height = len(level["layout"][0]), len(level["layout"])
+    x = round(width * (1.0 - spec["sand"]))
+    return f'\t\t\t{{"rect": Rect2i({x}, 0, {width - x}, {height}), "floor": "sand", "wall": "sandstone"}},'
+
+
 def to_gdscript(spec, level):
     text = bl.to_gdscript(spec, level)
-    if not level["regions"]:
+    if not level["regions"] and not spec.get("sand"):
         return text
     lines = ['\t\t"theme_regions": [']
-    for (x, z, w, h), part, block in level["regions"]:
+    # Las islas amuralladas van primero y los puentes al final: la arena (que manda sobre
+    # lo de antes) tapa las islas de su parte, pero no los puentes de tierra.
+    regions = level["regions"]
+    bridges = next((i for i, r in enumerate(regions) if r[2] == spec["path"]), len(regions))
+    for i, ((x, z, w, h), part, block) in enumerate(regions):
+        if i == bridges and spec.get("sand"):
+            lines.append(_sand_region(spec, level))
         lines.append(f'\t\t\t{{"rect": Rect2i({x}, {z}, {w}, {h}), "{part}": "{block}"}},')
+    if bridges == len(regions) and spec.get("sand"):
+        lines.append(_sand_region(spec, level))
     lines.append("\t\t],")
     head, tail = text.rsplit("\n\t},", 1)
     return head + "\n" + "\n".join(lines) + "\n\t}," + tail
 
 
 def main():
-    first = int(sys.argv[1]) if len(sys.argv) > 1 else min(SPECS)
-    last = int(sys.argv[2]) if len(sys.argv) > 2 else max(SPECS)
-    attempts = int(sys.argv[3]) if len(sys.argv) > 3 else 300
-    max_valid = int(sys.argv[4]) if len(sys.argv) > 4 else 25
+    new = "--nuevos" in sys.argv
+    argv = [a for a in sys.argv if a != "--nuevos"]
+    specs = NEW_SPECS if new else SPECS
+    first = int(argv[1]) if len(argv) > 1 else min(specs)
+    last = int(argv[2]) if len(argv) > 2 else max(specs)
+    attempts = int(argv[3]) if len(argv) > 3 else 300
+    max_valid = int(argv[4]) if len(argv) > 4 else 25
     for number in range(first, last + 1):
-        spec = SPECS[number]
+        if number not in specs:
+            continue
+        spec = specs[number]
         best, tried, valid = None, 0, 0
         reasons = {}
         t0 = time.time()
-        seed = number * 1000
+        seed = number * 1000 + (NEW_SEED if new else 0)
         limit, enough = spec.get("tries", attempts), spec.get("valid", max_valid)
         while valid < enough and tried < limit:
             seed += 1

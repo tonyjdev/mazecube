@@ -23,8 +23,8 @@ Los 115 actuales conservan recorrido y dificultad; cambian de número y, en la z
   cuevas de cristal como paso hacia las mazmorras.
 - **Partidas guardadas**: se convierten solas la primera vez (`GameState._renumber_progress`, tabla en
   `Levels.OLD_NUMBERS`); queda una copia en `progress_115.cfg`.
-- **Tiendas**: en los niveles 10, 20, 30... y en los de jefe, menos el 100 y el 200. Hasta que se hagan el 50 y el 60 no
-  hay ninguna entre el 40 y el 70.
+- **Tiendas**: en los niveles 10, 20, 30... y en los de jefe, menos el 100 y el 200. El 60 ya la tiene; falta la del
+  50 (jefe).
 
 ## Reparto hecho (2026-12-20)
 
@@ -39,4 +39,11 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos (60)**: 48-50, 56-60, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.
+**Huecos (53)**: 50, 101-125, 133-149 y 190-199. El 50 y el 125 son de jefe, por decidir.
+
+## Niveles nuevos
+
+- **48-49 y 56-60 (2026-12-21)**: islas de `tools/build_islands.py --nuevos` (tabla `NEW_SPECS`), con peligros de
+  `balance_threats.py`, cubito dorado, cofres, inicios y la tienda del 60. El 48 y el 49 son del bosque, de 48 giros
+  (entre las 47 del 47 y las 48 del 51); del 56 al 60, montaña de 56 a 59 giros, y el 59 y el 60 bajan al desierto:
+  arena y arenisca en el 40 % y el 65 % de la derecha, con cactus y dunas.
