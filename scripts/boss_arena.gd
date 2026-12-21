@@ -15,7 +15,7 @@ const REQUEST := "user://boss_arena.txt"
 const DEFAULT := "embestidor"
 const KEYS := {KEY_F9: "embestidor", KEY_F10: "yeti", KEY_F11: "guardian", KEY_F12: "espejos",
 	KEY_F8: "gusano", KEY_F7: "plantas", KEY_F6: "hidra", KEY_F5: "origen",
-	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "mazmorra1", KEY_F1: "carcelero"}
+	KEY_F4: "primer_cubo", KEY_F3: "origen_dentro", KEY_F2: "devorador", KEY_F1: "carcelero"}
 const ARENAS := {
 	"embestidor": {
 		"star_turns": 100,
@@ -110,6 +110,33 @@ const ARENAS := {
 		"collectible": Vector2i(2, 1),
 		"checkpoints": [Vector2i(2, 9)],
 		"theme": {"floor": "sand", "wall": "sandstone"},
+		"whole_board": true,
+	},
+	# El claro de El Devorador, con un árbol en cada esquina de arriba.
+	"devorador": {
+		"star_turns": 100,
+		"start_heading": Vector2i(0, 1),
+		"layout": [
+			"#####################",
+			"#####...........#####",
+			"####.............####",
+			"####.............####",
+			"####.............####",
+			"#A##......J......C.B#",
+			"#.##.............####",
+			"#.##.............####",
+			"#.##.............####",
+			"#................####",
+			"#####################",
+		],
+		"boss": {"name": "El Devorador", "type": "devourer", "area": Rect2i(4, 1, 13, 9), "opens": "c",
+			"trees": [Vector2i(4, 1), Vector2i(16, 1)],
+			"burrows": [Vector2i(10, 0), Vector2i(17, 8), Vector2i(12, 10), Vector2i(3, 3)]},
+		"collectible": Vector2i(1, 7),
+		"checkpoints": [Vector2i(2, 9)],
+		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
+		"theme_regions": [{"rect": Rect2i(4, 1, 1, 1), "wall": "wood_log"},
+			{"rect": Rect2i(16, 1, 1, 1), "wall": "wood_log"}],
 		"whole_board": true,
 	},
 	"hidra": {

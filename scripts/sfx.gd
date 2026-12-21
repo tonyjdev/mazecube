@@ -27,7 +27,11 @@ extends RefCounted
 ## de que embiste o da una cornada, embiste o recibe un golpe), yeti_roar y yeti_hurt (el Yeti
 ## ruge o cae derribado), worm_roar, worm_rumble, worm_leap, worm_land y
 ## worm_hurt (el Gusano de arena despierta, avisa, salta, cae o recibe un
-## golpe), birds (pajaritos sobre un jefe golpeado),
+## golpe), devourer_wake, devourer_warn, devourer_bite, devourer_crouch,
+## devourer_jump, devourer_slam, devourer_eat y devourer_hurt (El Devorador
+## despierta, avisa del mordisco, muerde, se agacha, salta, pisa, come o pierde
+## una placa), tree_shake y fruit_drop (árbol sacudido y fruta que cae),
+## birds (pajaritos sobre un jefe golpeado),
 ## origin_wake, origin_warn, origin_beam, origin_spawn, origin_fall,
 ## origin_crash, origin_rumble, origin_lock y origin_door (El Origen despierta,
 ## carga el rayo, lo lanza, suelta un enemigo, cae, se estrella, tiembla al

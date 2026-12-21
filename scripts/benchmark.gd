@@ -639,7 +639,16 @@ func _bench_pair(number: int, game: Node) -> void:
 			node.visible = which != 2
 		for node: GeometryInstance3D in get_tree().get_nodes_in_group("decor"):
 			node.visible = which != 1
-		_put(game, level.start_cell, level.start_heading)
+		# En los niveles de jefe, desde la última casilla de inicio (la de la sala):
+		# así se mide el combate y no el tramo de entrada.
+		if level.boss != null and not level._checkpoints.is_empty():
+			var far: Vector2i = level._checkpoints.keys()[0]
+			for c: Vector2i in level._checkpoints:
+				if Vector2(c).distance_to(Vector2(level.start_cell)) > Vector2(far).distance_to(Vector2(level.start_cell)):
+					far = c
+			_put(game, far, Vector2i(1, 0))
+		else:
+			_put(game, level.start_cell, level.start_heading)
 		await _wait(1.0)
 		var begin := Time.get_ticks_usec()
 		var last := begin

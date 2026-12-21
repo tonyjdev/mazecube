@@ -755,6 +755,70 @@ def draw_worm(b):
     b.burst((s[0] + 44, s[1] - 16), 6, 22, 8, "yellow", 3.5)
 
 
+def draw_devourer(b):
+    iso = Iso(b, 330, 250, 58)
+    iso.tiles([(x, y) for x in range(-1, 7) for y in range(-1, 4)], "grey", 2.2, alpha=0.5)
+    # Árbol: tronco y ramas que se abren hacia el claro.
+    root = (96, 330)
+    b.line([root, (104, 240), (112, 150)], "brown", 9)
+    b.line([(root[0] - 22, root[1]), (root[0] + 24, root[1])], "brown", 4)
+    for start, mid, end in (((106, 210), (150, 170), (215, 150)), ((110, 165), (150, 110), (205, 85)),
+                            ((112, 150), (100, 95), (120, 40)), ((104, 235), (70, 190), (40, 150)),
+                            ((112, 150), (160, 135), (250, 125))):
+        b.line(b.curve(start, mid, end), "brown", 4.5)
+        b.line([mid, (mid[0] + 18, mid[1] - 26)], "brown", 3)
+    for at in ((215, 150), (205, 85), (120, 40), (40, 150), (250, 125)):
+        b.cloud(at, 20, "green", 3, blobs=4)
+    # El cubo pisa al lado del tronco: onda en el suelo y flecha hacia abajo.
+    stomp = (178, 330)
+    for k, r in enumerate((40, 66)):
+        b.line(b.ellipse_pts(stomp, r, r * 0.45, 0, 360), "yellow", 3.5 - k, alpha=0.85 - k * 0.25, overshoot=False)
+    cube_front(b, (stomp[0], stomp[1] - 70), 50)
+    b.arrow([(stomp[0] + 48, stomp[1] - 120), (stomp[0] + 48, stomp[1] - 40)], "yellow", 4.5, 14)
+    # La fruta cae y El Devorador se la come.
+    fruit = iso.p(1.55, 2.3, 0.25)
+    b.dashed(b.curve((205, 92), (300, 40), (fruit[0] - 6, fruit[1] - 30)), "white", 3, 12, 9, arrow=True)
+    b.smear(b.circle_mask(fruit, 18), "red", 0.5, 2)
+    b.poly([(fruit[0] - 16, fruit[1] - 16), (fruit[0] + 16, fruit[1] - 16), (fruit[0] + 16, fruit[1] + 16),
+            (fruit[0] - 16, fruit[1] + 16)], "red", 4)
+    b.line([(fruit[0], fruit[1] - 16), (fruit[0] + 4, fruit[1] - 28)], "green", 3.5)
+    # Cuerpo de 2×2 con la cabeza hacia la fruta y las placas abiertas.
+    x0, y0, z0 = 2.3, 1.1, 0.55
+    iso.box(x0, y0, 0.0, 2.2, 1.9, z0, "green", 4.5, fill="green")
+    top = [iso.p(x0, y0, z0), iso.p(x0 + 2.2, y0, z0), iso.p(x0 + 2.2, y0 + 1.9, z0), iso.p(x0, y0 + 1.9, z0)]
+    b.smear(b.poly_mask(top), "orange", 0.55, 2)
+    for row in range(3):
+        for col in range(2):
+            px = x0 + 0.15 + row * 0.68
+            py = y0 + 0.12 + col * 0.85
+            plate = [iso.p(px, py, z0 + 0.02), iso.p(px, py + 0.75, z0 + 0.02),
+                     iso.p(px + 0.62, py + 0.75, z0 + 0.5), iso.p(px + 0.62, py, z0 + 0.45)]
+            b.smear(b.poly_mask(plate), "brown", 0.35, 2)
+            b.poly(plate, "brown", 3.5)
+    head = iso.box(x0 - 0.5, y0 + 0.5, 0.05, 0.5, 0.9, 0.4, "green", 4)
+    jaw = iso.p(x0 - 0.5, y0 + 0.95, 0.2)
+    for side in (-1, 1):
+        b.line([(jaw[0] + side * 10, jaw[1] + side * 6), (jaw[0] - 30 + side * 4, jaw[1] - 4 + side * 18),
+                (jaw[0] - 40, jaw[1] + 6)], "white", 3.5)
+    eyes(b, iso.p(x0 - 0.2, y0 + 0.95, 0.55), 12, 7, (-1, 0.3), False, "yellow")
+    # Mientras come, el cubo choca de frente y le arranca una placa.
+    hit = iso.p(4.5, 2.05, 0.3)
+    cube_front(b, iso.p(6.3, 2.05, 0.5), 54)
+    b.arrow([iso.p(5.9, 2.05, 0.4), iso.p(4.75, 2.05, 0.4)], "yellow", 5)
+    b.burst(hit, 14, 34, 8, "yellow", 3.5)
+    for k, (dx, dy) in enumerate(((40, -150), (80, -120))):
+        at = (hit[0] + dx, hit[1] + dy)
+        b.poly([(at[0] - 14, at[1] - 9), (at[0] + 14, at[1] - 13), (at[0] + 12, at[1] + 9), (at[0] - 12, at[1] + 11)],
+               "brown", 3.5)
+    # Abajo: su pisotón, con las casillas de alrededor en rojo.
+    z = Iso(b, 120, 440, 17)
+    zone = [z.p(-2, -2), z.p(4, -2), z.p(4, 4), z.p(-2, 4)]
+    b.smear(b.poly_mask(zone), "red", 0.4, 2)
+    b.poly(zone, "red", 3.5)
+    z.box(0, 0, 1.6, 2, 2, 0.8, "green", 3.5, fill="green")
+    b.arrow([z.p(1, 1, 3.6), z.p(1, 1, 2.6)], "yellow", 4, 12)
+
+
 def plant_head(b, at, size, gape, angle):
     """Cabeza de la planta de perfil: dos mandíbulas redondas con dientes."""
     back = (at[0] - math.cos(math.radians(angle)) * size * 0.5, at[1] - math.sin(math.radians(angle)) * size * 0.5)
@@ -1700,6 +1764,7 @@ def draw_jailer(b):
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
     "turret": draw_turret, "planter": draw_planter, "plant": draw_plant, "charger": draw_charger, "yeti": draw_yeti,
+    "devourer": draw_devourer,
     "worm": draw_worm, "hydra": draw_hydra, "sentinel": draw_sentinel, "shard": draw_shard, "ram": draw_ram,
     "origin": draw_origin, "first_cube": draw_first_cube,
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,

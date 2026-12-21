@@ -34,6 +34,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "plant", "symbols": "V"},
 		{"id": "charger", "symbols": "", "boss": "charger"},
 		{"id": "yeti", "symbols": "", "boss": "yeti"},
+		{"id": "devourer", "symbols": "", "boss": "devourer"},
 		{"id": "worm", "symbols": "", "boss": "worm"},
 		{"id": "jailer", "symbols": "", "boss": "jailer"},
 		{"id": "hydra", "symbols": "", "boss": "hydra"},

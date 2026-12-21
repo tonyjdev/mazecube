@@ -54,7 +54,8 @@ extends RefCounted
 ## bajan al desierto, también la arena de la parte derecha (las figuras de esa
 ## parte son cactus y dunas, ver WallScenery).
 ## Jefes: nivel 25, «El ruedo», con El Embestidor (ver ChargerBoss y
-## docs/jefe_embestidor.md), nivel 150, «El techo del mundo», con El Yeti (ver
+## docs/jefe_embestidor.md), nivel 50, «El claro del Devorador», con El
+## Devorador (ver DevourerBoss y docs/jefe_devorador.md), nivel 150, «El techo del mundo», con El Yeti (ver
 ## YetiBoss y docs/jefe_yeti.md), nivel 75, «El mar de arena», con El Gusano
 ## de arena (ver WormBoss y docs/jefe_gusano.md), nivel 100, «La última
 ## celda», con El Carcelero (ver JailerBoss y docs/jefe_carcelero.md), y nivel
@@ -2194,7 +2195,40 @@ const LIST: Array[Dictionary] = [
 			{"rect": Rect2i(20, 17, 5, 1), "floor": "dirt"},
 		],
 	},
-	{},  # 50
+	{
+		"name": "El claro del Devorador",
+		"turns": 10,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"##############################",
+			"#A.....#....##...........#####",
+			"######.#.##.#.............####",
+			"#......#.#..#.............####",
+			"#.######.#.##.............####",
+			"#........#..#......J......C.B#",
+			"#####.####.##.............####",
+			"#.........#.#.............####",
+			"#.####.##...#.............####",
+			"#.......#.................####",
+			"##############################",
+		],
+		"collectible": Vector2i(11, 1),
+		"star_turns": 150,
+		"shop": Vector2i(6, 0),
+		"shop_front": Vector2i(6, 1),
+		"chests": [Vector2i(1, 8)],
+		"checkpoints": [Vector2i(11, 9)],
+		"theme": {"floor": "grass_flowers", "wall": "mossy_stone"},
+		"theme_regions": [
+			{"rect": Rect2i(0, 0, 13, 11), "floor": "grass", "wall": "wood_log"},
+			{"rect": Rect2i(13, 1, 1, 1), "wall": "wood_log"},
+			{"rect": Rect2i(25, 1, 1, 1), "wall": "wood_log"},
+		],
+		"boss": {"name": "El Devorador", "type": "devourer", "area": Rect2i(13, 1, 13, 9), "opens": "c",
+			"trees": [Vector2i(13, 1), Vector2i(25, 1)],
+			"burrows": [Vector2i(19, 0), Vector2i(26, 8), Vector2i(21, 10), Vector2i(12, 6)],
+			"view": Rect2i(10, 0, 20, 11)},
+	},
 	{
 		"name": "Desfiladero",
 		"turns": 48,

@@ -4,7 +4,7 @@
 Todos los sonidos se generan aquí a partir de ondas simples, ruido y
 envolventes (no hay grabaciones externas). WAV mono de 16 bits a 22 050 Hz.
 
-Uso (desde la raíz del repositorio): python3 tools/make_sfx.py
+Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador]
 """
 import math
 import random
@@ -173,6 +173,68 @@ def make_jailer():
     save_soft("jailer_sword", mix(noise(0.16, decay=0.06, lowpass=0.22, attack=0.04, volume=1.6),
                                   offset(mix(iron(215, 0.3, 0.06, 0.7), tone(110, 0.14, decay=0.035, sweep_to=55),
                                              noise(0.06, decay=0.014, lowpass=0.4, volume=0.7)), 0.07)), peak=0.65)
+
+
+def make_devourer():
+    """El Devorador: mandíbulas que chascan, tierra que cruje y golpes hondos. Nada agudo.
+    Vuelve a sembrar el ruido, así que sale igual tanto si se generan todos los sonidos como
+    si solo estos (python3 tools/make_sfx.py devorador)."""
+    rng.seed(2050)
+
+    def clacks(count, gap, volume=0.6, freq=170):
+        """Mandíbulas que chocan, una tras otra."""
+        out = []
+        for k in range(count):
+            out.append(offset(mix(tone(freq, 0.07, "triangle", decay=0.018, sweep_to=freq * 0.6, volume=volume),
+                                  noise(0.04, decay=0.01, lowpass=0.4, volume=volume * 0.7)), k * gap))
+        return mix(*out)
+
+    # Despierta: bramido grave con chasquidos de mandíbulas.
+    save_soft("devourer_wake", mix(tone(60, 1.1, "rich", attack=0.2, decay=0.55, sweep_to=92, vibrato=0.07),
+                                   noise(1.1, decay=0.5, lowpass=0.08, attack=0.2, volume=1.8),
+                                   offset(clacks(6, 0.12, 0.5), 0.3)), peak=0.75)
+    # Aviso del mordisco: abre las mandíbulas y las hace chascar deprisa, gruñendo.
+    save_soft("devourer_warn", mix(clacks(8, 0.09, 0.55, 150),
+                                   tone(78, 0.8, "rich", attack=0.1, sweep_to=120, vibrato=0.12, volume=0.8),
+                                   noise(0.8, decay=0.5, lowpass=0.1, attack=0.1, volume=1.0)), peak=0.65)
+    # Muerde el suelo: tierra arrancada a bocados.
+    crunch = [noise(0.45, decay=0.2, lowpass=0.2, volume=1.2)]
+    for k in range(5):
+        crunch.append(offset(mix(tone(95, 0.1, decay=0.03, sweep_to=50, volume=0.9),
+                                 noise(0.07, decay=0.02, lowpass=0.35, volume=0.9)), k * 0.075))
+    save_soft("devourer_bite", mix(*crunch), peak=0.75)
+    # Se agacha para el pisotón: la tierra retumba y sube.
+    save_soft("devourer_crouch", mix(tone(50, 0.75, "rich", attack=0.4, sweep_to=80, volume=0.9),
+                                     noise(0.75, decay=0.6, lowpass=0.07, attack=0.45, volume=2.0)), peak=0.6)
+    # Salta: soplido corto que sube.
+    save_soft("devourer_jump", mix(noise(0.3, decay=0.12, lowpass=0.15, attack=0.05, volume=1.4),
+                                   tone(80, 0.25, "triangle", attack=0.02, decay=0.1, sweep_to=140, volume=0.5)),
+              peak=0.55)
+    # Cae: porrazo muy hondo y tierra que salta.
+    save_soft("devourer_slam", mix(tone(70, 0.6, decay=0.16, sweep_to=30, volume=1.4),
+                                   noise(0.25, decay=0.07, lowpass=0.25, volume=1.2),
+                                   offset(noise(0.7, decay=0.25, lowpass=0.2, attack=0.04, volume=0.6), 0.05)),
+              peak=0.85)
+    # Come: masca la fruta con bocados blandos.
+    munch = []
+    for k in range(7):
+        munch.append(offset(mix(tone(115 - (k % 2) * 15, 0.12, "triangle", decay=0.035, sweep_to=70, volume=0.7),
+                                noise(0.1, decay=0.03, lowpass=0.22, volume=0.8)), k * 0.2 + (k % 3) * 0.02))
+    save_soft("devourer_eat", mix(*munch), peak=0.55)
+    # Le arrancan una placa: crujido de caparazón y quejido grave que cae.
+    save_soft("devourer_hurt", mix(tone(150, 0.12, "triangle", decay=0.03, sweep_to=70, volume=1.0),
+                                   noise(0.12, decay=0.03, lowpass=0.45, volume=1.0),
+                                   offset(tone(180, 0.6, "rich", attack=0.03, decay=0.28, sweep_to=65, vibrato=0.1,
+                                               volume=0.9), 0.05)), peak=0.75)
+    # Árbol sacudido: crujido de madera y hojas que se agitan.
+    rustle = [noise(0.9, decay=0.35, lowpass=0.3, attack=0.05, volume=0.8),
+              tone(120, 0.35, "triangle", attack=0.02, decay=0.12, sweep_to=90, volume=0.5)]
+    for k in range(6):
+        rustle.append(offset(noise(0.08, decay=0.03, lowpass=0.5, volume=0.5), 0.1 + k * 0.11))
+    save_soft("tree_shake", mix(*rustle), peak=0.5)
+    # La fruta cae al suelo: golpe blando.
+    save_soft("fruit_drop", mix(tone(140, 0.2, decay=0.05, sweep_to=80, volume=0.9),
+                                noise(0.1, decay=0.025, lowpass=0.3, volume=0.6)), peak=0.55)
 
 
 def main():
@@ -674,8 +736,13 @@ def main():
     save_soft("torch_out", mix(noise(0.7, decay=0.22, lowpass=0.3, attack=0.02, volume=1.0),
                          tone(165, 0.5, "triangle", decay=0.16, sweep_to=82, volume=0.5)), peak=0.45)
     make_jailer()
+    make_devourer()
     print("Sonidos generados en", OUT)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["devorador"]:
+        make_devourer()
+    else:
+        main()

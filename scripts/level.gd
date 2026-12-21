@@ -2118,7 +2118,7 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 		var offset := cell - center
 		if maxi(absi(offset.x), absi(offset.y)) <= radius:
 			flip_light_mirror(cell)
-	if boss is WormBoss:
+	if boss is WormBoss or boss is DevourerBoss:
 		boss.stomped_near(center, radius)
 	var broke := false
 	var cracked := false
@@ -3317,6 +3317,10 @@ func _add_boss(cell: Vector2i) -> void:
 		boss = GuardianBoss.new()
 	elif type == "worm":
 		boss = WormBoss.new()
+	elif type == "devourer":
+		var devourer := DevourerBoss.new()
+		devourer.trees = boss_settings.get("trees", [])
+		boss = devourer
 	elif type == "jailer":
 		boss = JailerBoss.new()
 	elif type == "hydra":
