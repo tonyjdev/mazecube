@@ -8376,6 +8376,17 @@ const THEMES := [
 ]
 ## Figuras de los muros (Level.scenery_zone, ver WallScenery), por tramos como THEMES.
 const SCENERY := [[0, 1], [34, 2], [60, 3], [75, 6], [100, 2], [150, 4], [175, 5]]
+## Los primeros niveles empiezan sencillos y van ganando decorado hasta el del 5:
+## el 1 solo con bloques; el 2 con algún matorral y alguna roca; el 3 con árboles
+## y el 4 con un río. "amount" (0-1) dice cuántas figuras hay respecto a las de
+## siempre, "trees" y "rivers" si las hay y "decor" qué lleva en el aire (ver
+## WallScenery.plan y decor_for).
+const FIRST_STEPS: Array[Dictionary] = [
+	{"amount": 0.0, "decor": []},
+	{"amount": 0.35, "trees": false, "rivers": false, "decor": ["leaves"]},
+	{"amount": 0.65, "rivers": false, "decor": ["birds"]},
+	{"amount": 0.85, "decor": ["leaves", "birds"]},
+]
 
 ## Numeración de antes de repartir los niveles en ocho zonas (2026-12-20), por
 ## tramos: [primer nivel antiguo, último, primero nuevo], contando desde 1.
@@ -8449,6 +8460,10 @@ static func decor_for(index: int) -> Array[Dictionary]:
 	var number := index + 1
 	var islands := (LIST[index]["layout"] as Array).any(func(row: String) -> bool: return row.contains("~"))
 	var result: Array[Dictionary] = []
+	if index < FIRST_STEPS.size():
+		for kind: String in FIRST_STEPS[index]["decor"]:
+			result.append({"kind": kind, "phase": float(number * 13 % 37)} if kind == "birds" else {"kind": kind})
+		return result
 	if islands:
 		result.append({"kind": "clouds" if number <= 60 or (number > 100 and number <= 125)
 			else "snow_clouds" if number > 125 and number <= 150
@@ -8491,6 +8506,8 @@ static func get_level(index: int) -> Dictionary:
 		data["decor"] = decor_for(index)
 	if not data.has("shop"):
 		data["shop"] = has_shop(index)
+	if index < FIRST_STEPS.size() and not data.has("scenery_step"):
+		data["scenery_step"] = FIRST_STEPS[index]
 	if data.has("theme"):
 		return data
 	for entry: Array in THEMES:

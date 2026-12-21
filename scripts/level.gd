@@ -494,6 +494,9 @@ var _wall_set := {}
 ## Zona con cuyas figuras se cambian muros de este nivel (0 = ninguna; lo pide
 ## Game antes de construirlo) y los que la tienen (ver WallScenery.plan).
 var scenery_zone := 0
+## Cuánto decorado lleva en los primeros niveles (campo "scenery_step", ver
+## Levels.FIRST_STEPS; vacío = el de siempre).
+var scenery_step := {}
 var _scenery := {}
 ## Entradas y salidas de mazmorra (campo "gates", ver Gateway) y las casillas de muro que tapan.
 var gates: Array = []
@@ -524,6 +527,7 @@ func configure(data: Dictionary) -> void:
 	block_theme = data.get("theme", {})
 	block_regions = data.get("theme_regions", [])
 	scenery_zone = data.get("scenery", 0)
+	scenery_step = data.get("scenery_step", {})
 	decor_settings = data.get("decor", [])
 	gates = data.get("gates", [])
 	gate_cells = Gateway.cells_of(gates)

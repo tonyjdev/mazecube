@@ -39,6 +39,8 @@ const MOUND_TINTS := {"snow": Color(0.74, 0.82, 0.94), "sand": Color(0.80, 0.66,
 const FOREST_SHARE := 0.60
 const ROCK_SHARE := 0.64
 const PATCH := 3.5
+## Lo que suben FOREST_SHARE y ROCK_SHARE en un nivel sin figuras (ver plan).
+const STEP_SHRINK := 0.32
 const RIVER_MIN := 5
 const LAVA_MIN := 3
 const RIVER_MAX := 16
@@ -120,6 +122,11 @@ static func plan(level: Level) -> Dictionary:
 	# La tienda sin sitio fijo se elige después y podría caer en cualquier muro.
 	if level.has_shop and level._shop_config == Level.NO_CELL:
 		return {}
+	# Los primeros niveles, con menos (ver Levels.FIRST_STEPS): las manchas encogen.
+	var amount: float = level.scenery_step.get("amount", 1.0)
+	if amount <= 0.0:
+		return {}
+	var fewer := (1.0 - amount) * STEP_SHRINK
 	var rows := level.layout
 	var seed_value := hash("".join(rows))
 	var usable := {}
@@ -129,7 +136,8 @@ static func plan(level: Level) -> Dictionary:
 			if _usable(level, cell):
 				usable[cell] = true
 	var result := {}
-	_plan_rivers(level, usable, seed_value, result)
+	if level.scenery_step.get("rivers", true):
+		_plan_rivers(level, usable, seed_value, result)
 	var base_floor: String = level.block_theme.get("floor", "grass")
 	for cell: Vector2i in usable:
 		if result.has(cell):
@@ -142,15 +150,15 @@ static func plan(level: Level) -> Dictionary:
 				result[cell] = item
 			continue
 		var kind := -1
-		if _noise(cell, seed_value) > FOREST_SHARE:
+		if _noise(cell, seed_value) > FOREST_SHARE + fewer:
 			kind = TREE
-		elif _noise(cell, seed_value + 977) > ROCK_SHARE:
+		elif _noise(cell, seed_value + 977) > ROCK_SHARE + fewer:
 			kind = ROCK
 		else:
 			continue
 		var dice := _hash(cell, seed_value + 31)
 		var low := _is_open(level, cell + Vector2i.UP)
-		if kind == TREE and (low or dice % 7 == 0):
+		if kind == TREE and (low or dice % 7 == 0 or not level.scenery_step.get("trees", true)):
 			kind = BUSH
 		var id := ""
 		match kind:
