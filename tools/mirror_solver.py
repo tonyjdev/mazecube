@@ -9,7 +9,7 @@ rumbo, espejos, receptores encendidos y edad de cada tramo del rayo) y exige:
   a un rayo, no porque dé vueltas sin salida;
 - que después de girar un espejo siempre haya forma de apartarse del rayo.
 
-Mapa: '#' muro, 'E' emisor, 'X' receptor, 'S' espejo en \\, 'Z' espejo en /,
+Mapa: '#' muro, '*' emisor, 'X' receptor, 'S' espejo en \\, 'Z' espejo en /,
 'C' barrotes que se abren al encender todos los receptores, 'A' y 'B'.
 
   python3 tools/mirror_solver.py              comprueba la arena «espejos»
@@ -40,7 +40,7 @@ class Room:
                 if ch in "SZ":
                     self.initial |= (ch == "Z") << len(self.mirrors)
                     self.mirrors.append(c)
-                elif ch == "E":
+                elif ch == "*":
                     self.emitters.append(c)
                 elif ch == "X":
                     self.receivers.append(c)
@@ -57,7 +57,7 @@ class Room:
 
     def free(self, c, lit):
         ch = self.at(c)
-        return ch not in "#EXSZ" and (ch != "C" or lit == self.all_lit)
+        return ch not in "#*XSZ" and (ch != "C" or lit == self.all_lit)
 
     def beams(self, mirrors, lit):
         """Tramos: (inicio, fin, casillas libres, receptor o None)."""
@@ -67,7 +67,7 @@ class Room:
         out = []
         for e in self.emitters:
             d = next(d for d in DIRS if 0 <= e[1] + d[1] < len(self.rows) and 0 <= e[0] + d[0] < len(self.rows[0])
-                     and self.at((e[0] + d[0], e[1] + d[1])) not in "#EX")
+                     and self.at((e[0] + d[0], e[1] + d[1])) not in "#*X")
             a, c, cells, seen = e, (e[0] + d[0], e[1] + d[1]), [], set()
             while (c, d) not in seen:
                 seen.add((c, d))
@@ -244,7 +244,7 @@ def carve(rnd):
     for x in range(min(m1[0], m2[0]), max(m1[0], m2[0])):
         rows[m1[1]][x] = "."
     rows[m1[1]][m1[0]], rows[m2[1]][m2[0]] = rnd.choice("SZ"), rnd.choice("SZ")
-    rows[ey][m1[0]], rows[ry][m2[0]] = "E", "X"
+    rows[ey][m1[0]], rows[ry][m2[0]] = "*", "X"
     start = rnd.choice([(1, 1), (1, h - 2)])
     if rows[start[1]][start[0]] != ".":
         return None

@@ -11,7 +11,7 @@ extends Node3D
 ##   un espejo suele salir rebotado por donde va a pasar el rayo.
 ## - Un receptor se enciende cuando su tramo acaba el aviso.
 ##
-## Los crea Level con las 'E' del mapa. tools/mirror_solver.py comprueba las
+## Los crea Level con los '*' del mapa. tools/mirror_solver.py comprueba las
 ## salas y cuenta con este WARN_TIME.
 
 const COLOR := Color(1.0, 0.22, 0.48)

@@ -64,7 +64,7 @@ extends Node3D
 ##   x). Si no se indica, en reposo mira hacia donde tiene más casillas libres
 ##   a su alcance. Ver MortarCannon y
 ##   Bomb.
-##   Rayos fijos: 'E' = muro con un cristal del que sale siempre un rayo mortal
+##   Rayos fijos: '*' = muro con un cristal del que sale siempre un rayo mortal
 ##   hacia su única casilla libre; 'S' y 'Z' = espejo en '\' o en '/', un
 ##   obstáculo que gira cada vez que el cubo choca con él; 'X' = muro con un
 ##   receptor. Al encender todos los receptores se abren los grupos de barrotes
@@ -164,7 +164,7 @@ const GUARDIAN_CHAR := "K"
 const MIRROR_CHAR := "N"
 ## Rayos fijos: emisor y receptor (en un muro) y espejo en '\' o en '/' (ver
 ## LightBeam, LightReceiver y LightMirror).
-const LIGHT_CHAR := "E"
+const LIGHT_CHAR := "*"
 const RECEIVER_CHAR := "X"
 const LIGHT_MIRROR_CHARS := "SZ"
 ## Antorchas: la que se coge y las de los muros, apagada y encendida.
