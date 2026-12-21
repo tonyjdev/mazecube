@@ -48,6 +48,10 @@ const MESSAGES := {
 		"ENC_WORM_NAME": "El Gusano de arena",
 		"ENC_WORM_DESC": "Un jefe enorme que nada bajo el suelo: solo verás un bulto dando vueltas a tu alrededor. Cuando tiembla, va a saltar a la casilla que se pone roja. Si lo esquivas, se clava de cabeza y deja la cola fuera: choca de frente con ella para quitarle un anillo. Aguanta siete golpes.",
 		"ENC_WORM_FACTS": "Apunta a donde estarás si no giras: gira una vez y fallará.\nSolo hace daño al caer. El bulto y el resto del cuerpo no te harán nada.\nCon el daño salta varias veces seguidas y solo se clava en la última.\nDonde cae, el suelo se hunde un rato.\nCada vez esconde antes la cola: ve hacia la casilla roja desde que aparece.",
+		"ENC_JAILER_NAME": "El Carcelero",
+		"ENC_JAILER_DESC": "Un caballero de hierro con una bola encadenada y seis llaves en el cinturón, en una sala a oscuras. A oscuras no se le puede hacer daño. Enciende un hachero: irá a apagarlo y, por el camino, te lanzará la bola a la casilla que se pone roja. Si falla junto a un hachero encendido, la luz lo deslumbra: choca de frente con él para quitarle una llave.",
+		"ENC_JAILER_FACTS": "El penacho dice cómo está: naranja, no se le puede dañar; claro, está en la luz.\nSolo cuenta la luz de los hacheros, a 3 pasos o menos; tu antorcha no lo deslumbra.\nDonde cae la bola, el suelo se hunde unos segundos. A oscuras no verás los hoyos.\nSi pasas pegado a él, marca la casilla en rojo y da un tajo con la espada.\nCon cada golpe apaga todos los hacheros, lanza más bolas y llama a más perseguidores.\nCuando está muy dañado, a veces da un mazazo que hunde nueve casillas a la vez.",
+
 		"ENC_HYDRA_NAME": "La Hidra",
 		"ENC_HYDRA_DESC": "Una máquina enterrada bajo la sala. Sus cabezas asoman por las trampillas de los muros y muerden la casilla que se pone roja. La que falla se queda clavada: choca de frente con ella para reventarla. Cuando no queda ninguna, el núcleo del centro se abre unos segundos y puedes golpearlo. Aguanta cinco golpes.",
 		"ENC_HYDRA_FACTS": "Las luces dicen cómo está cada cabeza: azul, tranquila; roja, va a morder; amarilla, clavada.\nReventar cabezas no le quita vida: solo los golpes al núcleo.\nLos bloques del núcleo se van cerrando: así se ve cuánto tiempo queda.\nAl golpear el núcleo, o si se cierra, salen cabezas nuevas.\nCada vez salen más cabezas y muerden más deprisa.",
@@ -98,6 +102,10 @@ const MESSAGES := {
 		"ENC_SPEED_DESC": "Un cubito azul translúcido. Cada uno que coges suma un 25 % a la velocidad del cubo, hasta el doble de rápido, y mientras dura deja un rastro de polvo.",
 		"ENC_SPEED_FACTS": "No tiene límite de tiempo: chocar contra una pared, el borde del tablero o una puerta no lo quita.\nSolo se pierde al dar media vuelta, y al morir, por supuesto.",
 
+		"ENC_TORCH_NAME": "Antorcha",
+		"ENC_TORCH_DESC": "Un palo con una llama que flota sobre el suelo. Pasa por encima para cogerla: el cubo la lleva consigo y alumbra a su alrededor. Sirve para encender los hacheros apagados: choca de frente con uno.",
+		"ENC_TORCH_FACTS": "Da para encender tres hacheros. Con cada uno el palo se acorta y la llama se hace más pequeña.\nCuanto más le queda, más lejos alumbra. Sin antorcha, el cubo apenas ve las casillas de al lado.\nSi coges otra, cambias la gastada por una nueva.\nLa que coges vuelve a salir en su sitio a los 5 segundos.",
+
 		"ENC_DOOR_NAME": "Puerta",
 		"ENC_DOOR_DESC": "Un bloque de color que corta el paso como una pared. Para abrirla, choca de frente contra ella llevando la llave de su mismo color: la puerta y la llave desaparecen.",
 		"ENC_DOOR_FACTS": "Los enemigos tampoco pueden atravesar una puerta cerrada.\nLos giros hacia una puerta cerrada se descartan, como hacia una pared.",
@@ -133,6 +141,10 @@ const MESSAGES := {
 		"ENC_MORTAR_NAME": "Cañón de bombas",
 		"ENC_MORTAR_DESC": "Un mortero encima de un muro. Cuando estás a su alcance, te lanza bombas que caen en tu camino. Las casillas a las que llega la explosión se tiñen de rojo: sal de ellas antes de que estalle.",
 		"ENC_MORTAR_FACTS": "Gira hacia ti en cualquier dirección y dispara si estás a 10 casillas o menos.\nLa bomba explota de 2 a 3 segundos después de tocar el suelo, y alcanza 2 casillas a la redonda.\nLas bombas son muy pesadas: rebotan poco y el cubo puede empujarlas.\nA los enemigos no les hacen nada.",
+
+		"ENC_WALL_TORCH_NAME": "Hachero",
+		"ENC_WALL_TORCH_DESC": "Un pilar de piedra con una antorcha encima, metido en el muro. Si llevas una antorcha y chocas de frente con él, se enciende y alumbra el pasillo. Solo ilumina: no hace nada más.",
+		"ENC_WALL_TORCH_FACTS": "Una vez encendido, se queda así: solo lo apaga El Carcelero.\nSu luz llega a unos 5 pasos, pero no atraviesa los muros.\nAlgunos ya están encendidos al llegar.\nEl que está suelto en medio de una sala alumbra hacia los cuatro lados.",
 	},
 	"en": {
 		"MENU_ENCYCLOPEDIA": "Encyclopedia",
@@ -175,6 +187,10 @@ const MESSAGES := {
 		"ENC_WORM_NAME": "The Sandworm",
 		"ENC_WORM_DESC": "A huge boss that swims under the floor: all you see is a mound circling around you. When it shakes, it is about to leap at the tile that turns red. Dodge it and it gets stuck head first with its tail sticking out: bump into the tail head-on to knock off a ring. It takes seven hits.",
 		"ENC_WORM_FACTS": "It aims at where you will be if you do not turn: turn once and it misses.\nIt only hurts when it lands. The mound and the rest of its body are harmless.\nAs it takes damage it leaps several times in a row and only gets stuck on the last one.\nThe floor caves in for a while where it lands.\nIt hides its tail sooner each time: head for the red tile as soon as it appears.",
+		"ENC_JAILER_NAME": "The Jailer",
+		"ENC_JAILER_DESC": "An iron knight with a ball and chain and six keys on his belt, in a dark room. In the dark he can't be hurt. Light a wall torch: he'll go and put it out, and on the way he'll throw the ball at the tile that turns red. If he misses next to a lit torch, the light dazzles him: bump into him head-on to knock off a key.",
+		"ENC_JAILER_FACTS": "His plume tells you how he is: orange, he can't be hurt; pale, he's in the light.\nOnly the light of wall torches counts, 3 steps away or less; your own torch doesn't dazzle him.\nWhere the ball lands, the floor caves in for a few seconds. In the dark you won't see the holes.\nIf you pass right next to him, he marks the tile in red and slashes with his sword.\nWith each hit he puts out every torch, throws more balls and calls more chasers.\nWhen badly hurt, he sometimes slams down and sinks nine tiles at once.",
+
 		"ENC_HYDRA_NAME": "The Hydra",
 		"ENC_HYDRA_DESC": "A machine buried under the room. Its heads come out of hatches in the walls and bite the tile that turns red. A head that misses gets stuck: bump into it head-on to smash it. When none are left, the core in the middle opens for a few seconds and you can hit it. It takes five hits.",
 		"ENC_HYDRA_FACTS": "The lights tell you how each head is: blue, calm; red, about to bite; yellow, stuck.\nSmashing heads does not hurt it: only hits to the core do.\nThe blocks of the core close little by little: they show how much time is left.\nWhen the core is hit, or when it closes, new heads come out.\nEach time there are more heads, and they bite faster.",
@@ -225,6 +241,10 @@ const MESSAGES := {
 		"ENC_SPEED_DESC": "A translucent blue cube. Each one you pick up adds 25% to the cube's speed, up to twice as fast, and while it lasts the cube leaves a trail of dust.",
 		"ENC_SPEED_FACTS": "It has no time limit: hitting a wall, the edge of the board or a door doesn't remove it.\nIt's only lost when you turn around, and when you die, of course.",
 
+		"ENC_TORCH_NAME": "Torch",
+		"ENC_TORCH_DESC": "A stick with a flame, floating above the floor. Roll over it to pick it up: the cube carries it along and it lights up the area around you. Use it to light unlit wall torches: bump into one head-on.",
+		"ENC_TORCH_FACTS": "It can light three wall torches. With each one the stick gets shorter and the flame smaller.\nThe more it has left, the farther it shines. Without a torch, the cube can barely see the tiles next to it.\nPicking up another one swaps your spent torch for a fresh one.\nThe one you take comes back in its place after 5 seconds.",
+
 		"ENC_DOOR_NAME": "Door",
 		"ENC_DOOR_DESC": "A coloured block that blocks the way like a wall. To open it, hit it head-on while carrying the key of the same colour: the door and the key disappear.",
 		"ENC_DOOR_FACTS": "Enemies can't pass through a closed door either.\nTurns into a closed door are ignored, just like into a wall.",
@@ -260,5 +280,9 @@ const MESSAGES := {
 		"ENC_MORTAR_NAME": "Bomb cannon",
 		"ENC_MORTAR_DESC": "A mortar on top of a wall. When you're in range, it lobs bombs that land in your path. The tiles the blast will reach turn red: get off them before it goes off.",
 		"ENC_MORTAR_FACTS": "It turns to face you in any direction and fires if you're within 10 tiles.\nA bomb explodes 2 to 3 seconds after touching the ground, reaching 2 tiles all around.\nBombs are very heavy: they barely bounce and the cube can push them.\nThey don't hurt enemies.",
+
+		"ENC_WALL_TORCH_NAME": "Wall torch",
+		"ENC_WALL_TORCH_DESC": "A stone pillar with a torch on top, built into the wall. If you're carrying a torch and bump into it head-on, it lights up and brightens the corridor. It only gives light: it does nothing else.",
+		"ENC_WALL_TORCH_FACTS": "Once lit, it stays lit: only the Jailer puts it out.\nIts light reaches about 5 steps, but doesn't go through walls.\nSome are already lit when you arrive.\nThe one standing alone in the middle of a room lights all four sides.",
 	},
 }

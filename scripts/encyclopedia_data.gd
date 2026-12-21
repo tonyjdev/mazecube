@@ -35,6 +35,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "charger", "symbols": "", "boss": "charger"},
 		{"id": "yeti", "symbols": "", "boss": "yeti"},
 		{"id": "worm", "symbols": "", "boss": "worm"},
+		{"id": "jailer", "symbols": "", "boss": "jailer"},
 		{"id": "hydra", "symbols": "", "boss": "hydra"},
 		{"id": "sentinel", "symbols": "", "boss": "origin"},
 		{"id": "shard", "symbols": "", "boss": "origin"},
@@ -53,6 +54,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "golden_cube", "symbols": ""},
 		{"id": "key", "symbols": "yorug"},
 		{"id": "speed", "symbols": "s"},
+		{"id": "torch", "symbols": "a"},
 	]},
 	{"id": "obstacles", "title": "ENC_TAB_OBSTACLES", "pages": [
 		{"id": "door", "symbols": "YORUG"},
@@ -64,6 +66,7 @@ const TABS: Array[Dictionary] = [
 		{"id": "spikes", "symbols": "^"},
 		{"id": "laser", "symbols": "L"},
 		{"id": "mortar", "symbols": "M"},
+		{"id": "wall_torch", "symbols": "WQ"},
 	]},
 ]
 

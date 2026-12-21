@@ -1577,6 +1577,126 @@ def draw_mortar(b):
     b.arrow([iso.p(2.9, 4.6, 0.6), iso.p(1.6, 4.6, 0.6)], "white", 4)
 
 
+def torch_shape(b, base, h, uses=3, lit=True, width=4.0):
+    """Antorcha de pie: palo de tres tramos (los que le quedan), cazoleta y llama."""
+    x, y = base
+    seg = h / 3
+    top = y - seg * max(uses, 1)
+    stick = [(x - 9, y), (x + 9, y), (x + 9, top), (x - 9, top)]
+    b.hatch(b.poly_mask(stick), "brown", 6, 40, 2, 0.6)
+    b.poly(stick, "brown", width)
+    for k in range(1, max(uses, 1)):
+        b.line([(x - 9, y - seg * k), (x + 9, y - seg * k)], "brown", 2.5, alpha=0.7, passes=1)
+    cup = [(x - 20, top - 16), (x + 20, top - 16), (x + 12, top), (x - 12, top)]
+    b.poly(cup, "grey", width)
+    if not lit:
+        b.cloud((x + 4, top - 44), 18, "grey", 3)
+        return
+    r = 14 + 8 * uses
+    flame = [(x - r * 0.75, top - 16), (x - r * 0.55, top - 16 - r * 1.0), (x - r * 0.1, top - 16 - r * 0.8),
+             (x + r * 0.1, top - 16 - r * 1.9), (x + r * 0.45, top - 16 - r * 0.9), (x + r * 0.75, top - 16)]
+    b.smear(b.poly_mask(flame), "orange", 0.45, 3)
+    b.poly(flame, "orange", width)
+    inner = [(x - r * 0.35, top - 18), (x, top - 16 - r * 0.95), (x + r * 0.35, top - 18)]
+    b.smear(b.poly_mask(inner), "yellow", 0.6, 2)
+    b.line(inner, "yellow", 3)
+
+
+def glow(b, c, rx, ry, color="yellow", alpha=0.16):
+    """Luz: mancha suave con un borde discontinuo."""
+    b.smear(b.circle_mask(c, rx, ry), color, alpha, 18)
+    b.dashed(b.ellipse_pts(c, rx, ry), color, 2.5, 12, 12, alpha=0.6)
+
+
+def draw_torch(b):
+    # La antorcha que flota, con su luz.
+    c = (220, 330)
+    glow(b, (c[0], c[1] + 120), 190, 80)
+    b.circle((c[0], c[1] + 120), 60, 18, "grey", 3, alpha=0.5)
+    torch_shape(b, c, 170, 3, True, 5)
+    for sp in ((c[0] - 120, c[1] - 170, 16), (c[0] + 110, c[1] - 120, 12)):
+        b.sparkle(sp[:2], sp[2], "yellow", 3)
+    # Con cada hachero que enciende, se gasta un tramo y alumbra menos.
+    for k, uses in enumerate((3, 2, 1)):
+        x = 480 + k * 90
+        glow(b, (x, 420), 24 + 14 * uses, 10 + 5 * uses, alpha=0.14)
+        torch_shape(b, (x, 420), 110, uses, True, 3.5)
+    b.arrow([(450, 480), (660, 480)], "white", 4)
+    # Sin antorcha: el cubo apenas ve a su alrededor.
+    cube_front(b, (560, 560), 46)
+    b.dashed(b.ellipse_pts((560, 575), 70, 22), "grey", 2.5, 10, 10, alpha=0.6)
+
+
+def draw_wall_torch(b):
+    iso = Iso(b, 140, 170, 70)
+    iso.tiles([(x, y) for x in range(0, 6) for y in range(1, 3)], "grey", 2.2, alpha=0.5)
+    # Muro con el hachero, más alto, y su luz sobre el pasillo.
+    glow(b, iso.p(3.0, 1.6), 260, 90)
+    for x in range(0, 6):
+        if x != 2:
+            iso.box(x, 0, 0, 1, 1, 0.55, "grey", 3.5)
+    iso.box(2.15, 0.1, 0, 0.7, 0.9, 1.15, "white", 4.5, hatch_color="grey")
+    b.line([iso.p(2.15, 1.0, 0.25), iso.p(2.85, 1.0, 0.25)], "orange", 3.5)
+    b.line([iso.p(2.15, 1.0, 0.95), iso.p(2.85, 1.0, 0.95)], "orange", 3.5)
+    torch_shape(b, iso.p(2.5, 0.75, 1.15), 70, 3, True, 4)
+    # El cubo, con su antorcha, choca de frente.
+    cube_front(b, iso.p(2.5, 2.9, 0), 58)
+    torch_shape(b, (iso.p(2.5, 2.9, 0)[0] - 52, iso.p(2.5, 2.9, 0)[1] - 40), 46, 2, True, 3)
+    b.arrow([iso.p(2.5, 2.3, 0.4), iso.p(2.5, 1.3, 0.4)], "yellow", 5)
+    b.burst(iso.p(2.5, 1.0, 0.5), 8, 26, 8, "yellow", 3)
+    # El suelto, en medio de una sala, alumbra hacia los cuatro lados.
+    s = Iso(b, 560, 410, 44)
+    s.tiles([(x, y) for x in range(-1, 2) for y in range(-1, 2)], "grey", 2, alpha=0.5)
+    s.box(-0.35, -0.35, 0, 0.7, 0.7, 1.1, "white", 4, hatch_color="grey")
+    torch_shape(b, s.p(0, 0, 1.1), 44, 3, True, 3)
+    for dx, dy in ((1.3, 0), (-1.3, 0), (0, 1.3), (0, -1.3)):
+        b.arrow([s.p(dx * 0.55, dy * 0.55, 0.05), s.p(dx, dy, 0.05)], "yellow", 3.5, head=11)
+
+
+def draw_jailer(b):
+    iso = Iso(b, 210, 230, 62)
+    iso.tiles([(x, y) for x in range(-1, 6) for y in range(-1, 4)], "grey", 2.2, alpha=0.45)
+    # Hachero encendido: su luz lo deslumbra.
+    glow(b, iso.p(1.0, 2.0), 210, 85)
+    iso.box(-1, 1.6, 0, 0.8, 0.8, 1.0, "white", 4, hatch_color="grey")
+    torch_shape(b, iso.p(-0.6, 2.0, 1.0), 60, 3, True, 3.5)
+    # La casilla en rojo y la bola que cae (falla: el cubo ya se ha apartado).
+    quad = [iso.p(3.06, 2.06), iso.p(3.94, 2.06), iso.p(3.94, 2.94), iso.p(3.06, 2.94)]
+    b.smear(b.poly_mask(quad), "red", 0.45, 2)
+    b.poly(quad, "red", 4)
+    ball = iso.p(3.5, 2.5, 0.45)
+    b.hatch(b.circle_mask(ball, 26), "grey", 6, 30, 2, 0.7)
+    b.circle(ball, 26, color="white", width=4.5)
+    for a in range(0, 360, 60):
+        t = math.radians(a)
+        b.line([(ball[0] + math.cos(t) * 26, ball[1] + math.sin(t) * 26),
+                (ball[0] + math.cos(t) * 38, ball[1] + math.sin(t) * 38)], "white", 3.5)
+    # El Carcelero: cuerpo de hierro, yelmo con penacho claro y llaves al cinto.
+    k = iso.p(1.0, 1.2)
+    body = [(k[0] - 52, k[1] - 10), (k[0] + 52, k[1] - 10), (k[0] + 58, k[1] - 140), (k[0] - 58, k[1] - 140)]
+    b.hatch(b.poly_mask(body), "grey", 8, -50, 2.4, 0.65)
+    b.poly(body, "white", 5)
+    helm = [(k[0] - 38, k[1] - 140), (k[0] + 38, k[1] - 140), (k[0] + 38, k[1] - 210), (k[0] - 38, k[1] - 210)]
+    b.smear(b.poly_mask(helm), "grey", 0.3, 3)
+    b.poly(helm, "white", 5)
+    b.line([(k[0] - 26, k[1] - 180), (k[0] + 26, k[1] - 180)], "yellow", 5)
+    plume = [(k[0] - 6, k[1] - 210), (k[0] - 30, k[1] - 262), (k[0] + 10, k[1] - 250), (k[0] + 22, k[1] - 212)]
+    b.smear(b.poly_mask(plume), "white", 0.4, 3)
+    b.poly(plume, "white", 4)
+    for kk in range(6):
+        key_shape(b, (k[0] - 40 + kk * 16, k[1] - 52), 18, "yellow", 3, 90)
+    b.dashed(b.curve((k[0] + 58, k[1] - 110), (k[0] + 160, k[1] - 190), (ball[0] - 20, ball[1] - 26)), "white", 3,
+             10, 8)
+    for sp in ((k[0] - 70, k[1] - 250, 14), (k[0] + 60, k[1] - 240, 12), (k[0] - 6, k[1] - 290, 10)):
+        b.sparkle(sp[:2], sp[2], "yellow", 3)
+    # El cubo esquiva y choca de frente con él.
+    cube_front(b, iso.p(4.6, 1.3, 0), 54)
+    b.arrow([iso.p(4.0, 1.25, 0.5), iso.p(2.2, 1.25, 0.5)], "yellow", 5)
+    # Pierde una llave.
+    key_shape(b, (560, 120), 40, "yellow", 4.5, -30)
+    b.burst((560, 120), 30, 52, 8, "yellow", 3)
+
+
 DRAWINGS = {
     "chaser": draw_chaser, "patroller": draw_patroller, "blocker": draw_blocker,
     "turret": draw_turret, "planter": draw_planter, "plant": draw_plant, "charger": draw_charger, "yeti": draw_yeti,
@@ -1587,7 +1707,7 @@ DRAWINGS = {
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,
     "breakable": draw_breakable, "door": draw_door, "bars": draw_bars, "void": draw_void,
     "bridge": draw_bridge, "teleport": draw_teleport, "spikes": draw_spikes, "laser": draw_laser,
-    "mortar": draw_mortar,
+    "mortar": draw_mortar, "torch": draw_torch, "wall_torch": draw_wall_torch, "jailer": draw_jailer,
 }
 
 
