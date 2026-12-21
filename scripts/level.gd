@@ -187,6 +187,16 @@ const VOID_CHAR := "~"
 const BRIDGE_CHAR := "="
 const TELEPORT_CHARS := "6789"
 const SPIKE_CHAR := "^"
+## Géiser (zona V): cada pocos segundos avisa y sopla un rato (ver Geyser);
+## si el cubo entra mientras sopla, sale volando GEYSER_REACH casillas en su
+## rumbo por encima de lo que haya (ver RollingCube). Si no, es suelo.
+const GEYSER_CHAR := "&"
+const GEYSER_REACH := 3
+## Roca que se desmorona (zona V): cuando el cubo sale de ella, tiembla
+## CRUMBLE_DELAY s, se hunde y vuelve CRUMBLE_OPEN s después (ver CrumbleRock).
+const CRUMBLE_CHAR := "%"
+const CRUMBLE_DELAY := 0.3
+const CRUMBLE_OPEN := 3.5
 ## Distancia (en casillas, en x y en z) entre el centro del cubo y el de una
 ## casilla con los pinchos fuera a partir de la cual el cubo muere (las
 ## lanzas están a SpikeTrap.SPEAR_OFFSET del centro).
@@ -455,6 +465,9 @@ var _enemies_frozen := false
 var _teleports := {}
 ## casilla -> SpikeTrap
 var _spikes := {}
+## Corrientes de aire y rocas que se desmoronan: casilla -> nodo.
+var _geysers := {}
+var _crumbles := {}
 ## casilla -> { "node": LaserCannon, "facing": Vector2i }
 var _cannons := {}
 ## Láseres en vuelo.
@@ -587,6 +600,8 @@ func build() -> void:
 	_holes.clear()
 	_teleports.clear()
 	_spikes.clear()
+	_geysers.clear()
+	_crumbles.clear()
 	_cannons.clear()
 	_lasers.clear()
 	_mortars.clear()
@@ -712,6 +727,10 @@ func build() -> void:
 				_group(teleport_cells, symbol, cell)
 			elif symbol == SPIKE_CHAR:
 				_add_spikes(cell)
+			elif symbol == GEYSER_CHAR:
+				_add_geyser(cell)
+			elif symbol == CRUMBLE_CHAR:
+				_add_crumble(cell)
 	# Los cañones láser no tapan: su muro está recortado y deja ver el lado
 	# del muro de al lado.
 	for cell in wall_cells:
@@ -797,7 +816,7 @@ func build() -> void:
 
 ## Hay quien agriete el suelo: plantadores o un jefe.
 func _floor_can_crack() -> bool:
-	return boss != null or interior != null or _spawners.any(func(spawner: EnemySpawner) -> bool: return spawner.symbol == PLANTER_CHAR)
+	return boss != null or interior != null or not _crumbles.is_empty() or _spawners.any(func(spawner: EnemySpawner) -> bool: return spawner.symbol == PLANTER_CHAR)
 
 
 ## Precalentamiento de efectos: en el renderizador Compatibility cada tipo
@@ -956,6 +975,8 @@ func bridge_stability(cell: Vector2i) -> int:
 ## puente, pierde estabilidad y, si llega a 0, el puente empieza a romperse
 ## (se cae unos segundos después, ver _on_bridge_break_due).
 func cube_left_cell(cell: Vector2i) -> void:
+	if _crumbles.has(cell):
+		_crumble(cell)
 	if not _bridges.has(cell):
 		return
 	var bridge: HangingBridge = _bridges[cell]
@@ -1047,7 +1068,7 @@ func _prepare_holes() -> void:
 		FloorHole.prepare(_block_at(start_cell, "floor"), _hole_tint(start_cell))
 		return
 	for cell: Vector2i in _walkable:
-		if layout[cell.y][cell.x] == ".":
+		if layout[cell.y][cell.x] == "." or _crumbles.has(cell):
 			FloorHole.prepare(_block_at(cell, "floor"), _hole_tint(cell))
 
 
@@ -1071,6 +1092,8 @@ func _update_holes(delta: float) -> void:
 			hole.hold()
 		match hole.update(delta):
 			FloorHole.Event.OPENED:
+				if _crumbles.has(cell):
+					_crumbles[cell].visible = false
 				_walkable.erase(cell)
 				_void[cell] = true
 				_cells_changed([cell], true)
@@ -1080,6 +1103,8 @@ func _update_holes(delta: float) -> void:
 					Sfx.play("collapse", 0.1, volume - 6.0)
 				_drop_cube_if_over(cell)
 			FloorHole.Event.CLOSED:
+				if _crumbles.has(cell):
+					_crumbles[cell].visible = true
 				_holes.erase(cell)
 				_void.erase(cell)
 				_walkable[cell] = true
@@ -1109,6 +1134,7 @@ func has_floor(cell: Vector2i) -> bool:
 func enemy_can_pass(cell: Vector2i) -> bool:
 	return is_terrain_walkable(cell) and cell != start_cell and cell != goal_cell \
 		and not is_bridge(cell) and not _teleports.has(cell) and not _spikes.has(cell) \
+		and not _geysers.has(cell) and not _crumbles.has(cell) \
 		and not _checkpoints.has(cell) and not _protected.has(cell)
 
 
@@ -1440,6 +1466,69 @@ func _check_enemy_hits() -> void:
 		if enemy.touches_cube(cube_pos):
 			cube.die()
 			return
+
+
+## Casillas que lanza hacia delante el géiser de `cell` ahora mismo (0 si no
+## es un géiser o no está soplando).
+func geyser_reach(cell: Vector2i) -> int:
+	return GEYSER_REACH if _geysers.has(cell) and _geysers[cell].is_erupting() else 0
+
+
+func is_geyser(cell: Vector2i) -> bool:
+	return _geysers.has(cell)
+
+
+func is_crumble(cell: Vector2i) -> bool:
+	return _crumbles.has(cell)
+
+
+## El géiser de `cell` lanza al cubo.
+func launch_from_geyser(cell: Vector2i) -> void:
+	if _geysers.has(cell):
+		_geysers[cell].launch()
+		Sfx.play("geyser_launch", 0.08, -2.0)
+
+
+func _add_geyser(cell: Vector2i) -> void:
+	var geyser := Geyser.create(_cell_hash(cell))
+	geyser.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+	add_child(geyser)
+	geyser.phase_changed.connect(_on_geyser_phase.bind(cell))
+	_geysers[cell] = geyser
+
+
+## Avisa y sopla con su sonido, más bajo cuanto más lejos del cubo.
+func _on_geyser_phase(phase: int, cell: Vector2i) -> void:
+	if phase == Geyser.Phase.CALM:
+		return
+	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
+	if not is_nan(volume):
+		Sfx.play("geyser_warn" if phase == Geyser.Phase.WARN else "geyser_burst", 0.08, volume - 4.0)
+
+
+func _add_crumble(cell: Vector2i) -> void:
+	var rock := CrumbleRock.create(_cell_hash(cell))
+	rock.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+	add_child(rock)
+	_crumbles[cell] = rock
+
+
+## El cubo ha salido de una roca que se desmorona: tiembla y se hunde (como
+## una baldosa agrietada, ver FloorHole) y vuelve al rato.
+func _crumble(cell: Vector2i) -> void:
+	if _holes.has(cell):
+		return
+	var hole := _make_hole(cell)
+	hole.silent = true
+	hole.set_crack_time(CRUMBLE_DELAY)
+	hole.set_open_time(CRUMBLE_OPEN)
+	hole.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+	add_child(hole)
+	_holes[cell] = hole
+	_crumbles[cell].shake(CRUMBLE_DELAY)
+	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
+	if not is_nan(volume):
+		Sfx.play("rock_crumble", 0.1, volume - 2.0)
 
 
 func is_spikes(cell: Vector2i) -> bool:

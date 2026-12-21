@@ -74,6 +74,16 @@ Simula las reglas de scripts/rolling_cube.gd:
   encendido). Solo iluminan: para el resolvedor, 'a' es suelo y los hacheros,
   muro. "validate" comprueba que cada hachero se puede encender. La oscuridad
   (campo "dark") tampoco cambia las reglas.
+- Géiseres ('&', zona V): soplan a ratos (en tiempo real). Si el cubo entra
+  mientras sopla, sale volando GEYSER_REACH casillas en su rumbo por encima de
+  lo que haya; si no, es suelo. El resolvedor prueba las dos cosas cada vez
+  (el jugador puede dar vueltas hasta que sople). Si cae en el vacío, se cae
+  (se descarta); si cae en un muro, sube y vuelve al géiser, de vuelta (rumbo
+  invertido). Los enemigos no los pisan.
+- Roca que se desmorona ('%', zona V): suelo que se hunde un rato justo
+  después de que el cubo salga de ella. El resolvedor solo simula el caso
+  inmediato: volver a ella al rebotar en la casilla siguiente es caer. Más
+  tarde ya ha vuelto a salir (aproximación: está hundida CRUMBLE_OPEN s).
 - Cofres (campo "chests", los coloca place_extras.py): obstáculos que solo
   se abren con un dash o un pisotón; "validate" los trata como muros (el
   nivel debe poder resolverse sin abrirlos). La tienda ("shop") y las
@@ -126,6 +136,9 @@ VOID_CHAR = "~"
 BRIDGE_CHAR = "="
 TELEPORT_CHARS = "6789"
 SPIKE_CHAR = "^"
+GEYSER_CHAR = "&"
+GEYSER_REACH = 3
+CRUMBLE_CHAR = "%"
 LASER_CHAR = "L"
 MORTAR_CHAR = "M"
 # Sala de El Embestidor: columna (cuenta como muro) y sitio del jefe (suelo).
@@ -151,7 +164,7 @@ PATROL_MIN_EXITS = 3
 LEVEL_CHARS = ("#.AB" + KEY_CHARS + DOOR_CHARS + POWERUP_CHARS + BREAKABLE_CHARS
                + BAR_CHARS + BAR_CHARS.upper() + BUTTON_CHARS + ENEMY_CHARS + VOID_CHAR + BRIDGE_CHAR
                + TELEPORT_CHARS + SPIKE_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR + CHARGER_CHAR
-               + TORCH_CHAR + UNLIT_CHAR + LIT_CHAR)
+               + TORCH_CHAR + UNLIT_CHAR + LIT_CHAR + GEYSER_CHAR + CRUMBLE_CHAR)
 
 
 def turn_left(h):
@@ -238,6 +251,8 @@ class Board:
         self.initial_wear = (BRIDGE_STABILITY,) * len(self.bridge_at)
         # Teletransporte: casilla -> casilla pareja.
         self.teleport_at = find_teleports(layout)
+        self.geysers = {(x, z) for z, row in enumerate(layout) for x, c in enumerate(row) if c == GEYSER_CHAR}
+        self.crumbles = {(x, z) for z, row in enumerate(layout) for x, c in enumerate(row) if c == CRUMBLE_CHAR}
 
     def is_void(self, cell):
         """Casilla de vacío ('~' o fuera del mapa)."""
@@ -264,7 +279,7 @@ class Board:
         return door is None or bool(opened >> door[0] & 1)
 
 
-def step(board, state, turn):
+def step(board, state, turn, erupt=True):
     """Aplica una decisión (0, -1 izquierda, 1 derecha) y avanza una casilla.
 
     state = (casilla, rumbo, llave_llevada o None, puertas_abiertas, llaves_cogidas,
@@ -272,12 +287,15 @@ def step(board, state, turn):
     (puertas_abiertas, llaves_cogidas y barrotes_conmutados son máscaras de
     bits; golpes_restantes es una tupla con los golpes que le quedan a cada
     muro destructible; desgaste_de_puentes, las salidas que le quedan a cada
-    casilla de puente colgante). Devuelve None si el cubo cae al vacío.
+    casilla de puente colgante). Devuelve None si el cubo cae al vacío. Con
+    erupt=False los géiseres no soplan (son suelo).
     """
     cell, heading, held, opened, taken, hits, flipped, wear = state
+    # Casilla de la que viene (si es roca que se desmorona, se está hundiendo).
+    came_from = (cell[0] - heading[0], cell[1] - heading[1])
 
     def void(c):
-        return board.is_void(c) or board.fallen(c, wear)
+        return board.is_void(c) or board.fallen(c, wear) or (c == came_from and c in board.crumbles)
 
     if turn:
         candidate = turn_left(heading) if turn < 0 else turn_right(heading)
@@ -315,6 +333,18 @@ def step(board, state, turn):
             if board.bridge_at.get(nxt) in group:
                 return None
     nxt = board.teleport_at.get(nxt, nxt)
+    # Géiser soplando: vuela GEYSER_REACH casillas (y otro géiser donde cae
+    # puede volver a lanzarlo).
+    for _ in range(4):
+        if not erupt or nxt not in board.geysers:
+            break
+        land = (nxt[0] + heading[0] * GEYSER_REACH, nxt[1] + heading[1] * GEYSER_REACH)
+        if board.is_void(land) or board.fallen(land, wear):
+            return None
+        if not board.passable(land, opened, hits, flipped):
+            heading = (-heading[0], -heading[1])
+            break
+        nxt = land
     key = board.key_at.get(nxt)
     if key is not None and held is None and not taken >> key[0] & 1:
         held = key[1]
@@ -363,8 +393,8 @@ def solve(layout, start_heading, doors_as_walls=False, breakables_as_walls=False
             return turns, steps, path[::-1]
         # En la salida y al llegar por un teletransporte no se puede girar.
         options = (0,) if steps == 0 or state[0] in board.teleport_at else (0, -1, 1)
-        for turn in options:
-            nstate = step(board, state[:-1], turn)
+        for turn, erupt in [(t, e) for t in options for e in ((True, False) if board.geysers else (True,))]:
+            nstate = step(board, state[:-1], turn, erupt)
             if nstate is None:
                 continue
             nstate = nstate + (state[-1] or nstate[0] == collectible,)

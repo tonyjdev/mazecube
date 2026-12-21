@@ -4,7 +4,7 @@
 Todos los sonidos se generan aquí a partir de ondas simples, ruido y
 envolventes (no hay grabaciones externas). WAV mono de 16 bits a 22 050 Hz.
 
-Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador|condor]
+Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador|condor|cumbres]
 """
 import math
 import random
@@ -294,6 +294,32 @@ def make_condor():
     # Trueno lejano de los relámpagos: solo el retumbo, suave y largo.
     far = [v * min(1.0, i / (0.3 * RATE)) for i, v in enumerate(noise(2.2, decay=0.9, lowpass=0.02, volume=3.5))]
     save_soft("thunder_far", far, peak=0.6, fade=0.6)
+
+
+def make_peaks():
+    """Zona V: géiser que lanza al cubo y roca que se desmorona. Graves.
+    (python3 tools/make_sfx.py cumbres)."""
+    rng.seed(1010)
+    # Géiser: borboteo grave que avisa, chorro que sale silbando y salpicón al lanzar.
+    bubbles = [noise(0.9, decay=0.6, lowpass=0.05, attack=0.1, volume=1.0)]
+    for k in range(9):
+        f = 95 + (k * 37) % 60
+        bubbles.append(offset(tone(f, 0.09, decay=0.03, sweep_to=f * 1.5, volume=0.6), k * 0.09 + (k % 3) * 0.02))
+    save_soft("geyser_warn", mix(*bubbles), peak=0.55)
+    burst = [v * min(1.0, i / (0.08 * RATE)) for i, v in enumerate(noise(1.8, decay=1.2, lowpass=0.18, volume=1.6))]
+    save_soft("geyser_burst", mix(burst, noise(1.8, decay=1.0, lowpass=0.05, volume=1.4),
+                                  tone(70, 1.2, "triangle", attack=0.05, decay=0.5, volume=0.4)), peak=0.6, fade=0.5)
+    save_soft("geyser_launch", mix(noise(0.5, decay=0.15, lowpass=0.25, attack=0.01, volume=1.4),
+                                   tone(110, 0.3, "triangle", attack=0.01, decay=0.1, sweep_to=170, volume=0.5)),
+              peak=0.6)
+    # Roca que se desmorona: crujido seco y piedras que caen.
+    rocks = [noise(0.18, decay=0.05, lowpass=0.3, volume=1.0),
+             tone(120, 0.2, "triangle", decay=0.05, sweep_to=60, volume=0.7)]
+    for k in range(5):
+        rocks.append(offset(mix(tone(150 - k * 12, 0.08, "triangle", decay=0.02, sweep_to=80, volume=0.5),
+                                noise(0.05, decay=0.015, lowpass=0.35, volume=0.5)), 0.12 + k * 0.07 + (k % 2) * 0.02))
+    rocks.append(offset(noise(0.6, decay=0.25, lowpass=0.08, volume=1.0), 0.15))
+    save_soft("rock_crumble", mix(*rocks), peak=0.65)
 
 
 def main():
@@ -797,6 +823,7 @@ def main():
     make_jailer()
     make_devourer()
     make_condor()
+    make_peaks()
     print("Sonidos generados en", OUT)
 
 
@@ -806,5 +833,7 @@ if __name__ == "__main__":
         make_devourer()
     elif sys.argv[1:] == ["condor"]:
         make_condor()
+    elif sys.argv[1:] == ["cumbres"]:
+        make_peaks()
     else:
         main()

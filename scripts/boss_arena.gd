@@ -113,6 +113,30 @@ const ARENAS := {
 		"whole_board": true,
 	},
 	# El claro de El Devorador, con un árbol en cada esquina de arriba.
+	# Zona V: géiseres ('&', soplando lanzan 3 casillas: uno cruza al vacío, otro
+	# tira al vacío y el del centro rebota contra el muro si se entra hacia la
+	# izquierda) y rocas que se desmoronan ('%': un pasillo sin salida y un puente).
+	"cumbres": {
+		"star_turns": 100,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~#######~~#########~~~~~~~",
+			"~#A....#~~#...%%%%#~~~~~~~",
+			"~#.....#~~#.......#~~~~~~~",
+			"~#.....&~~........#~~~###~",
+			"~#.....#~~#.......%%%%.B#~",
+			"~#.....#~~#..&....#~~~###~",
+			"~###&###~~#.......#~~~~~~~",
+			"~~~~~~~~~~#########~~~~~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		],
+		"theme": {"floor": "stone", "wall": "granite"},
+		"decor": [{"kind": "clouds"}],
+		"whole_board": true,
+	},
 	"condor": {
 		"star_turns": 100,
 		"start_heading": Vector2i(1, 0),

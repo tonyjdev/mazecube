@@ -146,6 +146,8 @@ signal immunity_started(duration: float)
 ## Se ha acabado la inmunidad (por tiempo, al morir, al reiniciar o en la meta).
 signal immunity_ended
 ## Ha entrado en una casilla de teletransporte y empieza a disolverse.
+## Un géiser lo lanza de `from` a `to` (ver Level.GEYSER_CHAR).
+signal geyser_launched(from: Vector2i, to: Vector2i)
 signal teleport_started(from: Vector2i, to: Vector2i)
 ## Ya ha desaparecido y está en la casilla de destino (`to`): la cámara tiene
 ## `duration` segundos para llegar hasta allí antes de que reaparezca.
@@ -221,6 +223,11 @@ const FALL_SPIN := 6.5
 ## desaparecer, viaje de la cámara, quieto en el destino y desvanecido del
 ## efecto; y lo que tarda en desaparecer al final de la ida y en hacerse
 ## visible al principio de la llegada.
+## Vuelo de un géiser: altura máxima, segundos por casilla
+## recorrida y de más (subida y caída).
+const GEYSER_HEIGHT := 2.0
+const GEYSER_STEP_TIME := 0.2
+const GEYSER_EXTRA_TIME := 0.3
 const TELEPORT_OUT_TIME := 1.0
 const TELEPORT_TRAVEL_TIME := 1.0
 const TELEPORT_IN_TIME := 1.0
@@ -287,6 +294,8 @@ var _teleport_to := Vector2i.ZERO
 ## desaparecer y crece al aparecer).
 var _teleport_key_scale := Vector3.ONE
 var _rolling := false
+## Volando por un géiser.
+var _flying := false
 ## Casilla hacia la que está volcando (solo vale mientras _rolling).
 var _roll_target := Vector2i.ZERO
 var _dead := false
@@ -358,6 +367,7 @@ func reset(target_level: Level) -> void:
 	_clear_pending()
 	_strength = 1.0
 	_dashing = false
+	_flying = false
 	_stomping = false
 	_teleport_phase = 0
 	_drop_held_key()
@@ -897,6 +907,9 @@ func _on_roll_finished(next: Vector2i) -> void:
 	if partner != Level.NO_CELL:
 		_start_teleport(partner)
 		return
+	if level.geyser_reach(cell) > 0:
+		_start_geyser_jump()
+		return
 	if cell == level.goal_cell:
 		is_finished = true
 		# La inmunidad se acaba (el efecto sale poco a poco).
@@ -913,6 +926,59 @@ func _on_roll_finished(next: Vector2i) -> void:
 
 ## Segundos que dura un teletransporte entero (desde que entra hasta que
 ## sigue rodando).
+## El géiser lo lanza hacia delante por encima de lo que haya. Si donde cae
+## hay un muro, sube y vuelve a caer en el géiser, de vuelta; si hay vacío, se
+## cae. Los giros pedidos en el aire se aplican al aterrizar.
+func _start_geyser_jump() -> void:
+	var reach := level.geyser_reach(cell)
+	var landing := cell + heading * reach
+	var blocked := not level.is_walkable(landing) and not level.is_void(landing)
+	if blocked:
+		landing = cell
+	_rolling = true
+	_flying = true
+	_roll_target = landing
+	level.launch_from_geyser(cell)
+	geyser_launched.emit(cell, landing)
+	var dir := Vector3(heading.x, 0, heading.y)
+	var axis := Vector3.UP.cross(dir)
+	var turns := 2 if blocked else reach
+	var time := GEYSER_STEP_TIME * (2 if blocked else reach) + GEYSER_EXTRA_TIME
+	_tween = create_tween()
+	_tween.tween_method(_apply_geyser_jump.bind(global_position, level.cell_to_world(landing),
+			_body.transform.basis, axis, turns), 0.0, 1.0, time)
+	_tween.finished.connect(_on_geyser_landed.bind(landing, blocked))
+
+
+func _apply_geyser_jump(t: float, from: Vector3, to: Vector3, start_basis: Basis, axis: Vector3, turns: int) -> void:
+	global_position = from.lerp(to, t)
+	var lift := sin(t * PI) * GEYSER_HEIGHT
+	var spin := smoothstep(0.1, 0.9, t)
+	_body.transform = Transform3D(Basis(axis, turns * PI * 0.5 * spin) * start_basis, Vector3(0, HALF + lift, 0))
+	_update_held_key(Vector3(0, lift, 0))
+
+
+func _on_geyser_landed(landing: Vector2i, blocked: bool) -> void:
+	_flying = false
+	if blocked:
+		_rolling = false
+		global_position = level.cell_to_world(cell)
+		_body.transform = Transform3D(_snap_basis(_body.transform.basis), Vector3(0, HALF, 0))
+		heading = -heading
+		bounced.emit(cell)
+		_update_held_key(Vector3.ZERO)
+		_cooldown = pause_between_rolls / speed_multiplier()
+		return
+	if level.is_void(landing):
+		_rolling = false
+		cell = landing
+		global_position = level.cell_to_world(cell)
+		_body.transform = Transform3D(_snap_basis(_body.transform.basis), Vector3(0, HALF, 0))
+		drop()
+		return
+	_on_roll_finished(landing)
+
+
 static func teleport_duration() -> float:
 	return TELEPORT_OUT_TIME + TELEPORT_TRAVEL_TIME + TELEPORT_IN_TIME + TELEPORT_FADE_TIME
 
@@ -1032,7 +1098,7 @@ func is_alive() -> bool:
 func is_vulnerable() -> bool:
 	return not _dead and not is_finished and _grace_left <= 0.0 and _immunity_left <= 0.0 \
 		and not is_appearing() \
-		and not _dashing and not _stomping and not is_teleporting()
+		and not _dashing and not _stomping and not is_teleporting() and not _flying
 
 
 ## Casilla en la que está o hacia la que está volcando.

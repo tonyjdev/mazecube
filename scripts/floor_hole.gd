@@ -65,6 +65,7 @@ var silent := false
 var phase := Phase.CRACKING
 
 var _crack_time := CRACK_TIME
+var _open_time := OPEN_TIME
 var _time_left := CRACK_TIME
 var _vibrate_left := VIBRATE_TIME
 var _meshes: Dictionary
@@ -97,6 +98,15 @@ static func create(variant: int, block: String, tint: Color, turns: int) -> Floo
 	hole._crack_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hole._crack_mat.albedo_color = Color(1, 1, 1, 0)
 	return hole
+
+
+## Texturas de las grietas (también las pinta CrumbleRock).
+static func prepare_cracks() -> void:
+	_ensure_resources()
+
+
+static func crack_textures() -> Array[ImageTexture]:
+	return _crack_textures
 
 
 ## Deja hecho lo que se comparte entre las baldosas de ese tipo.
@@ -143,6 +153,11 @@ func set_crack_time(seconds: float) -> void:
 	_time_left = seconds
 
 
+## Cambia lo que está abierto el pozo. Solo antes de que se abra.
+func set_open_time(seconds: float) -> void:
+	_open_time = seconds
+
+
 ## Ha llegado el momento de hundirse pero hay alguien encima: espera un poco.
 func hold() -> void:
 	_time_left = maxf(_time_left, 0.15)
@@ -176,7 +191,7 @@ func update(delta: float) -> Event:
 				_open()
 				return Event.OPENED
 		Phase.OPEN:
-			var k := clampf((OPEN_TIME - _time_left) / PIT_GROW_TIME, 0.0, 1.0)
+			var k := clampf((_open_time - _time_left) / PIT_GROW_TIME, 0.0, 1.0)
 			_pit.scale = Vector3.ONE * lerpf(0.4, 1.0, k)
 			if _time_left <= 0.0:
 				phase = Phase.CLOSING
@@ -192,7 +207,7 @@ func update(delta: float) -> Event:
 
 func _open() -> void:
 	phase = Phase.OPEN
-	_time_left = OPEN_TIME
+	_time_left = _open_time
 	_dust.emitting = false
 	_tile.visible = false
 	_pit.visible = true
