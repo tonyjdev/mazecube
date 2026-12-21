@@ -48,7 +48,8 @@ func setup(target_level: Level, target_boss: Boss, cells: Array) -> void:
 	_rest()
 	for cell: Vector2i in cells:
 		for dir in Enemy.DIRS:
-			if boss.in_territory(cell + dir):
+			# Solo hacia suelo: hacia un muro o el vacío no puede salir nadie.
+			if boss.in_territory(cell + dir) and level.is_terrain_walkable(cell + dir):
 				_fronts[cell] = cell + dir
 		if not _fronts.has(cell):
 			push_warning("Madriguera en %s sin casilla libre delante" % cell)

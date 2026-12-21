@@ -1,6 +1,6 @@
 class_name AirDecor
 extends MultiMeshInstance3D
-## Decorado sin función: nieve, hojas, arena al viento, motas, esporas, chispas,
+## Decorado sin función: nieve, lluvia, hojas, arena al viento, motas, esporas, chispas,
 ## ceniza, pájaros y nubes (campo "decor" del nivel, ver Levels.decor_for): una lista de
 ## { "kind", "count" (opcional), "wind" (opcional, Vector2 en unidades por segundo) }.
 ##
@@ -14,6 +14,12 @@ extends MultiMeshInstance3D
 const KINDS := {
 	"snow": {"count": 60, "box": Vector3(26, 7, 20), "y": 2.9, "fall": 0.9, "piece": Vector3.ONE * 0.065,
 		"sway": 0.35, "colors": [Color(0.97, 0.99, 1.0), Color(0.97, 0.99, 1.0)]},
+	# Lluvia: gotas largas y finas que caen deprisa; "rain_light", la de antes de la
+	# tormenta (nivel 124).
+	"rain": {"count": 240, "box": Vector3(26, 9, 20), "y": 3.6, "fall": 11.0, "wind": Vector2(0.9, 0.3),
+		"piece": Vector3(0.022, 0.55, 0.022), "sway": 0.0, "turn": 0.0,
+		"colors": [Color(0.72, 0.80, 0.90), Color(0.56, 0.64, 0.78)]},
+	"rain_light": {"like": "rain", "count": 90, "fall": 8.5},
 	"leaves": {"count": 20, "box": Vector3(32, 6, 22), "y": 2.4, "fall": 0.55, "wind": Vector2(0.7, 0.2),
 		"piece": Vector3(0.21, 0.03, 0.14), "sway": 0.6, "tumble": 1.0,
 		"colors": [Color(0.42, 0.68, 0.24), Color(0.90, 0.72, 0.28)]},
@@ -40,6 +46,7 @@ const KINDS := {
 		"piece": Vector3.ONE * 1.9, "sway": 0.0, "turn": 0.0, "colors": [Color(0.22, 0.19, 0.142), Color(0.26, 0.226, 0.172)]},
 	"snow_clouds": {"like": "clouds", "colors": [Color(0.25, 0.255, 0.275), Color(0.29, 0.295, 0.32)]},
 	"dark_clouds": {"like": "clouds", "colors": [Color(0.19, 0.14, 0.18), Color(0.215, 0.16, 0.21)]},
+	"storm_clouds": {"like": "clouds", "colors": [Color(0.20, 0.21, 0.25), Color(0.24, 0.25, 0.30)]},
 	"smoke": {"like": "clouds", "colors": [Color(0.215, 0.14, 0.105), Color(0.245, 0.155, 0.11)]},
 	# Bandadas: "y" es la altura a la que vuelan.
 	"birds": {"count": 4, "y": 3.0, "colors": [Color(0.95, 0.96, 0.98), Color(0.95, 0.96, 0.98)]},

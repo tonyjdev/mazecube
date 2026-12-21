@@ -391,6 +391,7 @@ const MESSAGES := {
 		"El Carcelero": "The Jailer",
 		"El Gusano de arena": "The Sandworm",
 		"El Devorador": "The Devourer",
+		"El Cóndor de tormenta": "The Storm Condor",
 		"La Hidra": "The Hydra",
 		"El Origen": "The Origin",
 		"El Primer Cubo": "The First Cube",

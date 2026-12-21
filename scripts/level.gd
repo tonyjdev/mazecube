@@ -749,7 +749,10 @@ func build() -> void:
 		gateway.position = Vector3(gate["cell"].x * CELL_SIZE, 0.0, gate["cell"].y * CELL_SIZE)
 		add_child(gateway)
 	for settings: Dictionary in decor_settings:
-		add_child(AirDecor.new(settings))
+		if settings["kind"] == "lightning":
+			add_child(StormFlashes.new())
+		else:
+			add_child(AirDecor.new(settings))
 	if not dark_settings.is_empty():
 		darkness = Darkness.new(self, dark_settings)
 		add_child(darkness)
@@ -2118,7 +2121,7 @@ func stomp(center: Vector2i, radius: int, wall_hits: int) -> void:
 		var offset := cell - center
 		if maxi(absi(offset.x), absi(offset.y)) <= radius:
 			flip_light_mirror(cell)
-	if boss is WormBoss or boss is DevourerBoss:
+	if boss is WormBoss or boss is DevourerBoss or boss is CondorBoss:
 		boss.stomped_near(center, radius)
 	var broke := false
 	var cracked := false
@@ -3321,6 +3324,10 @@ func _add_boss(cell: Vector2i) -> void:
 		var devourer := DevourerBoss.new()
 		devourer.trees = boss_settings.get("trees", [])
 		boss = devourer
+	elif type == "condor":
+		var condor := CondorBoss.new()
+		condor.perches = boss_settings.get("perches", [])
+		boss = condor
 	elif type == "jailer":
 		boss = JailerBoss.new()
 	elif type == "hydra":

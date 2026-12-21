@@ -11174,6 +11174,9 @@ const ORIGIN_INSIDE := {
 ## - VIII, «El núcleo enemigo» (176-200): la fortaleza de metal y obsidiana. El
 ##   200, de jefe, trae el suyo.
 const ICE_SWAP := {"granite": "ice_floor", "stone_bricks": "ice_floor", "stone": "snow"}
+## Niveles (índice) en los que llueve (ver AirDecor): el 124, una lluvia suave
+## que avisa de la tormenta de El Cóndor (125, que trae la suya).
+const RAINFALL := {123: {"kind": "rain_light"}}
 ## Niveles (índice) en los que nieva (ver AirDecor).
 const SNOWFALL := {125: {"count": 50, "wind": Vector2(0.15, 0.05)}, 127: {"count": 110, "wind": Vector2(1.3, 0.35)},
 	131: {"count": 60, "wind": Vector2(0.3, 0.1)}, 134: {"count": 40, "wind": Vector2(0.2, 0.05)},
@@ -11315,6 +11318,8 @@ static func decor_for(index: int) -> Array[Dictionary]:
 		if number % 3 != 1:
 			result.append({"kind": "birds_below" if islands else "birds", "phase": float(number * 13 % 37)})
 	elif number > 100 and number <= 150:
+		if RAINFALL.has(index):
+			result.append(RAINFALL[index])
 		if SNOWFALL.has(index):
 			result.append((SNOWFALL[index] as Dictionary).merged({"kind": "snow"}))
 		elif number % 2 == 1:
