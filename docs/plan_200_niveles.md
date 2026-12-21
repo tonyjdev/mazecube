@@ -39,7 +39,8 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos (26)**: 50 y 101-125. El 50 y el 125 son de jefe, por decidir.
+**Huecos**: 101-124 (zona V). El 50 (El Devorador) y el 125 (El Cóndor de tormenta, «La cima de la tormenta») ya están
+hechos.
 
 ## Niveles nuevos
 

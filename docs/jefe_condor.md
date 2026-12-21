@@ -84,6 +84,10 @@ en el cielo, sin parpadeos en el propio jefe.
 Hecho a mano, como el 50 y el 75: un tramo corto de islas con la tienda y el cofre, el cubito dorado y la casilla de inicio
 a la puerta de la sala.
 
+Hecho (2026-12-21): 37x16. Dos islas de entrada (salida, tienda en (4,1), cofre en (5,4), cubito dorado en (2,12)) y un
+puente a la sala, que es la arena de pruebas desplazada 12 columnas; casilla de inicio en (13,11). 4 giros, estrella en 120.
+Lluvia, nubes de tormenta y relámpagos; el 124 (cuando exista) trae `rain_light`.
+
 ## Orden de trabajo
 
 1. Acordar este diseño.

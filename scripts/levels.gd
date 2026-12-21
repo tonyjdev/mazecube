@@ -59,7 +59,8 @@ extends RefCounted
 ## YetiBoss y docs/jefe_yeti.md), nivel 75, «El mar de arena», con El Gusano
 ## de arena (ver WormBoss y docs/jefe_gusano.md), nivel 100, «La última
 ## celda», con El Carcelero (ver JailerBoss y docs/jefe_carcelero.md), y nivel
-## 175, «El umbral», con La Hidra (ver HydraBoss y docs/jefe_hidra.md). Están hechos a mano: un
+## 175, «El umbral», con La Hidra (ver HydraBoss y docs/jefe_hidra.md), y nivel 125, «La cima de la
+## tormenta», con El Cóndor de tormenta (ver CondorBoss y docs/jefe_condor.md). Están hechos a mano: un
 ## tramo de entrada con la tienda y la sala del combate, con su propia
 ## casilla de inicio. 'I' = columna (la rompe El Embestidor) y 'J' = su sitio. "boss"
 ## dice cuál es y cómo es su sala (ver Level.boss_settings). El resolvedor da por abiertos los barrotes
@@ -4933,7 +4934,42 @@ const LIST: Array[Dictionary] = [
 	{},  # 122
 	{},  # 123
 	{},  # 124
-	{},  # 125
+	{
+		"name": "La cima de la tormenta",
+		"turns": 4,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~######~~~~~~~#########~~#########~~~",
+			"~#A...#~~~~~~~#.......#~~#.......####",
+			"~#....#~~~~~~~#..................C.B#",
+			"~#....#~~~~~~~#...J...#~~#.......####",
+			"~##.###~~~~~~~#.......#~~#.......#~~~",
+			"~~~.~~~~~~~~~~####.####~~####.####~~~",
+			"~~~.~~~~~~~~~~~~~~.~~~~~~~~~~.~~~~~~~",
+			"~~~.~~~~~~~~~~~~~~.~~~~~~~~~~.~~~~~~~",
+			"~##.#####~~~~~####.####~~####.####~~~",
+			"~#......#~~~~##.......#~~#.......#~~~",
+			"~#....................#~~#.......#~~~",
+			"~#......#~~~~##..................#~~~",
+			"~########~~~~~#.......#~~#.......#~~~",
+			"~~~~~~~~~~~~~~#########~~#########~~~",
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+		],
+		"collectible": Vector2i(2, 12),
+		"star_turns": 120,
+		"shop": Vector2i(4, 1),
+		"shop_front": Vector2i(4, 2),
+		"chests": [Vector2i(5, 4)],
+		"checkpoints": [Vector2i(13, 11)],
+		"theme": {"floor": "stone", "wall": "granite"},
+		"boss": {"name": "El Cóndor de tormenta", "type": "condor", "area": Rect2i(14, 1, 20, 14), "opens": "c",
+			"perches": [Vector2i(16, 1), Vector2i(31, 1), Vector2i(20, 14), Vector2i(33, 12)],
+			"burrows": [Vector2i(14, 4), Vector2i(33, 5), Vector2i(25, 13), Vector2i(22, 10)],
+			"view": Rect2i(12, 0, 25, 16)},
+		"decor": [{"kind": "storm_clouds"}, {"kind": "rain"}, {"kind": "lightning"}],
+		"background": Color(0.13, 0.14, 0.18),
+	},
 	{
 		"name": "Primeras nieves",
 		"turns": 59,
