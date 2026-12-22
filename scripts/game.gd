@@ -152,6 +152,7 @@ const RESPAWN_CAMERA_WAIT := 3.0
 const BOMB_SHAKE_DISTANCE := 4.0
 ## Aviso de habilidad bloqueada: segundos que se ve entero y lo que tarda en irse.
 const LOCKED_TOAST_TIME := 1.6
+const CHEST_TOAST_TIME := 3.2
 const LOCKED_TOAST_FADE := 0.4
 ## Zumbido de la inmunidad: volumen (dB) y lo que tarda en apagarse al acabar.
 const IMMUNITY_HUM_DB := -9.0
@@ -206,6 +207,9 @@ var _run_coins := 0
 ## Tienda (ver Shop), en su propia capa, y aviso de habilidad bloqueada.
 var _shop: Shop
 var _locked_toast: Label
+## Flecha de ayuda (ver _check_restart_hint) y si está guiando a reiniciar.
+var _hint_arrow: HintArrow
+var _restart_hint := false
 var _toast_tween: Tween
 ## Pantalla de nivel completado: recompensa de la partida y lo ganado.
 var _reward_label: Label
@@ -263,6 +267,11 @@ func _ready() -> void:
 	_build_reward_labels()
 	_build_coins_badge()
 	_build_locked_toast()
+	var hint_layer := CanvasLayer.new()
+	hint_layer.layer = 20
+	add_child(hint_layer)
+	_hint_arrow = HintArrow.new()
+	hint_layer.add_child(_hint_arrow)
 
 	cube.reached_goal.connect(_on_reached_goal)
 	level.cube = cube
@@ -333,7 +342,10 @@ func _ready() -> void:
 	cube.teleport_arrived.connect(func(_cell: Vector2i) -> void: Sfx.play("teleport_in"))
 	cube.bounced.connect(func(_cell: Vector2i) -> void: Sfx.play("bounce", 0.1))
 	cube.landed.connect(func() -> void: Sfx.play("bounce", 0.1))
-	cube.key_picked.connect(func(_color: String) -> void: Sfx.play("key"))
+	cube.key_picked.connect(func(color: String) -> void:
+		Sfx.play("key")
+		_check_restart_hint(color))
+	cube.bounced.connect(_check_chest_hint)
 	cube.turn_applied.connect(func(_dir: Vector2i) -> void:
 		_run_turns += 1
 		_update_stats())
@@ -570,11 +582,16 @@ func _request_ability(id: String) -> void:
 func _show_locked_toast() -> void:
 	Sfx.play("reject")
 	GameState.vibrate(GameState.VIBRATION_TURN_REJECTED)
+	_show_toast("ABILITY_LOCKED", LOCKED_TOAST_TIME)
+
+
+func _show_toast(text: String, duration: float) -> void:
+	_locked_toast.text = text
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	_locked_toast.modulate.a = 1.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(LOCKED_TOAST_TIME)
+	_toast_tween.tween_interval(duration)
 	_toast_tween.tween_property(_locked_toast, "modulate:a", 0.0, LOCKED_TOAST_FADE)
 
 
@@ -590,10 +607,47 @@ func _build_locked_toast() -> void:
 	_locked_toast.anchor_right = 1.0
 	_locked_toast.anchor_top = 1.0
 	_locked_toast.anchor_bottom = 1.0
-	_locked_toast.offset_top = -150.0
+	_locked_toast.offset_top = -190.0
 	_locked_toast.offset_bottom = -110.0
+	_locked_toast.offset_left = 24.0
+	_locked_toast.offset_right = -24.0
+	_locked_toast.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_locked_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_locked_toast.modulate.a = 0.0
 	$UI.add_child(_locked_toast)
+
+
+## La primera vez que el cubo choca con un cofre cerrado (aún no puede
+## abrirlo), un letrero le dice que vuelva más tarde.
+func _check_chest_hint(cell: Vector2i) -> void:
+	if GameState.has_seen_tip("chest"):
+		return
+	# Ya ha rebotado: el cofre queda detrás.
+	if level.chest_closed(cell - cube.heading):
+		GameState.mark_tip_seen("chest")
+		_show_toast("CHEST_LATER", CHEST_TOAST_TIME)
+
+
+## Con "restart_hint" ({"key", "door"}) en el nivel: si se coge esa llave
+## mientras sigue cerrada la puerta de "door", ya no se puede ganar. Una flecha
+## señala el mapa (la pausa) y, dentro, el botón de reiniciar.
+func _check_restart_hint(color: String) -> void:
+	if _in_boss_arena or _inside:
+		return
+	var hint: Dictionary = Levels.get_level(current_level).get("restart_hint", {})
+	if hint.is_empty() or color != hint["key"] or not level.has_door(hint["door"]):
+		return
+	_restart_hint = true
+	_hint_arrow.point_at(pause_button, Vector2(1, -1))
+
+
+func _point_restart_hint() -> void:
+	if not _restart_hint:
+		return
+	if pause_menu.visible:
+		_hint_arrow.point_at(%RestartButton, Vector2.LEFT)
+	else:
+		_hint_arrow.point_at(pause_button, Vector2(1, -1))
 
 
 ## Textos de las monedas en la pantalla de nivel completado, bajo las estrellas.
@@ -764,6 +818,7 @@ func _set_paused(paused: bool) -> void:
 			return
 		_freeze_backdrop()
 		pause_menu.visible = true
+		_point_restart_hint()
 		_mark_seen()
 		_map.open(level, cube.cell)
 		_focus_first(pause_menu)
@@ -847,6 +902,7 @@ func _close_pause_menu() -> void:
 	if _encyclopedia.is_open():
 		_encyclopedia.close()
 	pause_menu.visible = false
+	_point_restart_hint()
 	_map.close()
 	_unfreeze_backdrop()
 	$UI.visible = true
@@ -884,6 +940,8 @@ func _start_board() -> void:
 	# Reconstruir el tablero devuelve a su sitio llaves, puertas y muros (los
 	# cofres ya abiertos no vuelven).
 	level.opened_chests = GameState.opened_chests(current_level)
+	_restart_hint = false
+	_hint_arrow.hide_arrow()
 	level.build()
 	# Con el mapa comprado (ver GameState.buy_map), el de la pausa se ve entero.
 	if GameState.has_map(current_level):

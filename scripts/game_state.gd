@@ -113,6 +113,7 @@ var _level_rewards := {}
 var _opened_chests := {}
 ## Hay cambios sin guardar (las monedas se guardan una vez por fotograma).
 var _save_queued := false
+var _tips_seen: Array[String] = []
 ## Habilidad -> nivel comprado (las que no están, nivel 0: bloqueadas).
 var _abilities := {}
 ## Índices de los niveles con el mapa desbloqueado (ver buy_map).
@@ -372,6 +373,8 @@ func _load_progress() -> void:
 	if cfg.load(PROGRESS_PATH) != OK:
 		return
 	_all_unlocked = cfg.get_value("progress", "all_unlocked", false)
+	for value: Variant in cfg.get_value("progress", "tips", []):
+		_tips_seen.append(str(value))
 	var saved_stars: Variant = cfg.get_value("progress", "stars", {})
 	if saved_stars is Dictionary:
 		for key: Variant in saved_stars:
@@ -463,6 +466,17 @@ func reset_progress() -> void:
 
 ## Guarda el progreso al final del fotograma (varias monedas seguidas, una
 ## sola escritura).
+## Avisos que solo salen una vez (p. ej. "chest", ver Game._check_chest_hint).
+func has_seen_tip(id: String) -> bool:
+	return _tips_seen.has(id)
+
+
+func mark_tip_seen(id: String) -> void:
+	if not _tips_seen.has(id):
+		_tips_seen.append(id)
+		_queue_save()
+
+
 func _queue_save() -> void:
 	if _save_queued:
 		return
@@ -485,6 +499,8 @@ func _save_progress() -> void:
 	cfg.set_value("coins", "chests", _opened_chests)
 	cfg.set_value("coins", "abilities", _abilities)
 	cfg.set_value("coins", "maps", _maps)
+	if not _tips_seen.is_empty():
+		cfg.set_value("progress", "tips", _tips_seen)
 	if _all_unlocked:
 		cfg.set_value("progress", "all_unlocked", true)
 	cfg.save(PROGRESS_PATH)

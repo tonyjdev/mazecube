@@ -20,7 +20,8 @@ const TIP_RADIUS := 0.075
 const BOTTOM_HEIGHT := 0.08
 const SPACING := 0.085
 const COLOR := Color(0.62, 0.64, 0.68)
-const MOVE_TIME := 0.3
+## Lenta, para que se vea bien qué barrotes cambian al pulsar un botón.
+const MOVE_TIME := 1.3
 ## Retraso entre una lanza y la siguiente al abrir o cerrar.
 const STAGGER := 0.035
 
@@ -59,8 +60,7 @@ func set_open(open: bool) -> void:
 		var spear := _spears[i]
 		spear.visible = true
 		var step := _tween.tween_property(spear, "position:x", _x_for(i, open), MOVE_TIME) \
-			.set_delay(STAGGER * i).set_trans(Tween.TRANS_QUAD) \
-			.set_ease(Tween.EASE_IN if open else Tween.EASE_OUT)
+			.set_delay(STAGGER * i).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		if open:
 			# Ya escondida en el muro, se oculta para que no asome.
 			step.finished.connect(spear.hide)

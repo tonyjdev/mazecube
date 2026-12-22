@@ -16,8 +16,8 @@ const GLASS := Color(0.36, 0.68, 0.9)
 const BODY_HEIGHT := 0.95
 ## Toldo: rayas, cuánto sale por delante y cuánto baja.
 const AWNING_STRIPES := 7
-const AWNING_OUT := 0.32
-const AWNING_DROP := 0.16
+const AWNING_OUT := 0.16
+const AWNING_DROP := 0.08
 
 static var _materials := {}
 

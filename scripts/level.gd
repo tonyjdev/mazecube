@@ -2611,6 +2611,14 @@ func _path_steps(origin: Vector2i) -> Dictionary:
 
 
 ## Color de la puerta cerrada de la casilla, o "" si no hay.
+## Si queda alguna puerta cerrada de ese color.
+func has_door(color: String) -> bool:
+	for cell: Vector2i in _doors:
+		if _doors[cell]["color"] == color:
+			return true
+	return false
+
+
 func door_color(cell: Vector2i) -> String:
 	return _doors[cell]["color"] if _doors.has(cell) else ""
 
@@ -3851,7 +3859,44 @@ func _add_door(cell: Vector2i, color: String) -> void:
 	var mat := _make_material(ITEM_COLORS[color])
 	mat.roughness = 0.5
 	var door := _add_box(cell, size, DOOR_HEIGHT * 0.5, mat)
+	_add_keyhole(door, across_x, ITEM_COLORS[color])
 	_doors[cell] = {"color": color, "node": door}
+
+
+## Cerradura en el centro de las dos caras de la puerta: una chapa algo más
+## oscura que la puerta y el agujero (círculo y ranura) casi negro. Las piezas
+## atraviesan la puerta, así que se ven por los dos lados.
+func _add_keyhole(door: MeshInstance3D, across_x: bool, color: Color) -> void:
+	var plate_mat := _make_material(color.darkened(0.35))
+	plate_mat.roughness = 0.5
+	var hole_mat := _make_material(Color(0.05, 0.04, 0.04))
+	var depth := DOOR_THICKNESS
+	var pieces := [
+		[Vector3(0.2, 0.3, depth + 0.02), Vector3(0, 0.0, 0), plate_mat],
+		[Vector3(0.06, 0.12, depth + 0.04), Vector3(0, -0.05, 0), hole_mat],
+	]
+	for piece: Array in pieces:
+		var mesh := BoxMesh.new()
+		mesh.size = piece[0]
+		mesh.material = piece[2]
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.position = piece[1]
+		door.add_child(part)
+		if not across_x:
+			part.rotation.y = PI * 0.5
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.05
+	ring.bottom_radius = 0.05
+	ring.height = depth + 0.04
+	ring.radial_segments = 12
+	ring.rings = 1
+	ring.material = hole_mat
+	var circle := MeshInstance3D.new()
+	circle.mesh = ring
+	circle.position = Vector3(0, 0.04, 0)
+	circle.rotation = Vector3(PI * 0.5, 0, 0) if across_x else Vector3(0, 0, PI * 0.5)
+	door.add_child(circle)
 
 
 func _is_wall(cell: Vector2i) -> bool:
