@@ -109,6 +109,27 @@ Dos tableros en una sola partida (`Levels.ORIGIN_OUTSIDE`, campo `"inside"`, y `
 - 350 giros para la estrella; el jugador automático gasta 236-312.
 - **Caída:** la cámara va a ver cómo El Origen tiembla y cae (3,4 s) y vuelve al cubo. Ya no hay enemigos.
 
+## Final del juego (`OriginFinale`)
+
+Al llegar a la meta de la huida del nivel 200 (`Game._on_reached_goal` desde dentro, sin nivel siguiente), `Game._play_finale` funde
+a negro y monta el exterior sin jefe, cofres ni casillas de inicio, con la entrada abierta y sin la animación de aparición. Encima va
+`OriginFinale`: El Origen caído con todas sus partes y la estructura acoplada, el cubo que sale rodando 4 casillas por la entrada y
+una cámara propia, amplia y al sur, sin la interfaz. Al acabar (o al tocar la pantalla, desde el primer segundo) sale el menú de juego
+completado.
+
+- 0-7,4 s: tiembla; las luces de la estructura (`OriginSpire.overheat`) y de El Origen van hacia el naranja y parpadean cada vez
+  más deprisa; explosiones pequeñas cada vez más seguidas. Desde los 3,2 s la estructura pasa a trozos sueltos
+  (`OriginSpire.break_into_chunks`: unos 25, por altura y lado, con el mismo aspecto) y los de arriba se sueltan y caen.
+- `BOOM_AT` (7,4 s): destello de pantalla, bola de fuego, onda por el suelo y todos los trozos despedidos hacia los lados y atrás
+  (no contra la cámara).
+- Hasta `END_AT` (12,5 s): humo y el fondo pasa a un violeta más claro (`DAWN`).
+
+Explosiones: esferas de 10×5 caras sin iluminar (fuego sumando color, humo transparente); escombros con `CPUParticles3D`; sin luces.
+Sonidos `finale_crack`, `finale_blast` y `finale_boom` (`make_sfx.py final`), graves.
+
+Pruebas: arena «final» (`boss_arena.txt`) y modo «ending» del banco (`medir.sh ending`), que mide la escena por tramos. En el móvil,
+el 2026-12-22: 59,3-60 fps en todos los tramos, 17 000 triángulos como mucho y un tirón de 52 ms al principio, tapado por el fundido.
+
 ## Sonidos
 
 Veinte propios, también para El Primer Cubo (`tools/make_sfx.py`, lista en `scripts/sfx.gd`): graves y metálicos, con armónicos
