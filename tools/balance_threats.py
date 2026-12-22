@@ -57,10 +57,10 @@ from level_solver import (BUTTON_CHARS, DIRS, LEVELS_GD, MORTAR_RANGE, PATROL_CH
 DEBUG = False
 # Los que ya están hechos y aprobados (el reparto depende del número de nivel y
 # saldría otro): solo se reparte en los nuevos que se quiten de aquí.
-FIXED = set(range(1, 101)) | set(range(126, 150)) | set(range(150, 201))
+FIXED = set(range(1, 101)) | {125} | set(range(126, 150)) | set(range(150, 201))
 TYPES = ["x", "z", "pat", "T", "P", "^", "L", "M"]
 NAMES = {"x": "perseguidores", "z": "obstáculos", "pat": "patrulleros", "T": "torretas",
-         "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas"}
+         "P": "plantadores", "^": "pinchos", "L": "láseres", "M": "bombas", "!": "desprendimientos"}
 # Nivel (1 = el primero) en el que se presenta cada amenaza.
 INTRO = {"pat": 14, "x": 15, "z": 16, "^": 19, "T": 22, "L": 26, "P": 29, "M": 38}
 INTRO_BOOST = 3
@@ -90,6 +90,11 @@ MORTAR_GAP = 7
 MORTAR_START_AWAY = 7.0
 MORTAR_MIN_CELLS = 18
 PATROL_LENGTHS = (3, 4, 5, 6)
+# Desprendimientos ('!', zona V): se ponen aparte, después del reparto y con su
+# propio azar (así no cambia lo demás), del ROCKFALL_FROM en adelante (el
+# primero, con más grupos) hasta el ROCKFALL_TO.
+ROCKFALL_FROM, ROCKFALL_TO = 105, 124
+ROCKFALL_GAP = 5
 NOT_FLOOR = "#~LM" + BUTTON_CHARS
 LASER_STOP = "#LMz" + BUTTON_CHARS + "12345" + "YORUG" + "CDEFH"
 
@@ -127,7 +132,7 @@ class Context:
             self.reserved |= set(level["shop"])
         for z, row in enumerate(self.grid):
             for x, c in enumerate(row):
-                if c in "xTPV^" + PATROL_CHARS:
+                if c in "xTPV^!" + PATROL_CHARS:
                     row[x] = "."
                 elif c in "LM":
                     row[x] = "#"
@@ -636,7 +641,58 @@ def balance(number, level, history):
     if reference is not None and solved(ctx) != reference:
         raise SystemExit(f"nivel {number}: los obstáculos han cambiado los giros")
     featured = [t for t in chosen if placed.get(t, 0) > 0]
-    return ctx, placed, featured or chosen, total
+    if ROCKFALL_FROM <= number <= ROCKFALL_TO:
+        groups = 5 if number == ROCKFALL_FROM else 2 + (number - ROCKFALL_FROM) // 7
+        placed["!"] = place_rockfalls(ctx, random.Random(number * 7919 + 3), groups)
+        if not placed["!"]:
+            raise SystemExit(f"nivel {number}: no caben desprendimientos")
+        featured_out = featured + ["!"]
+    else:
+        featured_out = featured
+    return ctx, placed, featured_out or chosen, total
+
+
+def place_rockfalls(ctx, rng, groups):
+    """Desprendimientos: grupos de 1-3 casillas seguidas del camino, mejor en
+    pasillos y puentes (sin sitio a los lados para esquivarlos), lejos de la
+    salida, la meta, las casillas de inicio, los enemigos y los géiseres."""
+    def ok(c):
+        if ctx.at(c) != "." or c in ctx.reserved or c in ctx.routes:
+            return False
+        if ctx.from_start.get(c, 0) < START_AWAY or c in ctx.near_goal or c in ctx.near_cp:
+            return False
+        if ctx.near_special(c) or any(manhattan(c, e) <= 2 for e in ctx.enemies):
+            return False
+        if any(manhattan(c, s) <= 1 for s in ctx.spikes):
+            return False
+        return not any(ctx.at(add(c, d)) in "&%" for d in DIRS)
+
+    def narrow(c, step):
+        side = (step[1], step[0])
+        return not ctx.any_floor(add(c, side)) and not ctx.any_floor((c[0] - side[0], c[1] - side[1]))
+
+    options = []
+    for i in range(len(ctx.path) - 1):
+        a, b = ctx.path[i], ctx.path[i + 1]
+        step = (b[0] - a[0], b[1] - a[1])
+        if manhattan(a, b) != 1:
+            continue
+        length = rng.choice((1, 2, 2, 3, 3))
+        cells = [ctx.path[j] for j in range(i, min(i + length, len(ctx.path)))]
+        if any(manhattan(p, q) != 1 for p, q in zip(cells, cells[1:])):
+            continue
+        if all(ok(p) for p in cells):
+            options.append((-sum(narrow(p, step) for p in cells) // len(cells), rng.random(), cells))
+    options.sort()
+    placed = []
+    for _, _, cells in options:
+        if len(placed) >= groups:
+            break
+        if all(manhattan(p, q) > ROCKFALL_GAP for g in placed for p in cells for q in g) and all(ok(p) for p in cells):
+            for p in cells:
+                ctx.put(p, "!")
+            placed.append(cells)
+    return sum(len(g) for g in placed)
 
 
 # --- Escritura ----------------------------------------------------------------
@@ -663,11 +719,58 @@ def rewrite_block(block, ctx):
     return block.rstrip() + extra
 
 
+def add_rockfalls_only():
+    """Pone los desprendimientos en los niveles ROCKFALL_FROM-ROCKFALL_TO sobre
+    lo que ya tienen (enemigos, pinchos, cañones), sin volver a repartir."""
+    levels = read_levels()
+    source = LEVELS_GD.read_text(encoding="utf-8")
+    starts = [m.start() for m in re.finditer(r'^\t\{\n\t\t"name":', source, re.M)]
+    if len(starts) != len(levels):
+        raise SystemExit("no se han encontrado todos los bloques de nivel")
+    out, last = [], 0
+    for i, level in enumerate(levels):
+        number = level["number"]
+        if not ROCKFALL_FROM <= number <= ROCKFALL_TO or "!" in "".join(level["layout"]):
+            continue
+        ctx = Context(level)
+        ctx.grid = [list(r) for r in level["layout"]]
+        for z, row in enumerate(ctx.grid):
+            for x, c in enumerate(row):
+                if c in "xzTPV" + PATROL_CHARS:
+                    ctx.enemies.append((x, z))
+                elif c == "^":
+                    ctx.spikes.append((x, z))
+        for sym, route in level.get("patrols", {}).items():
+            ctx.routes |= set(route_cells(ctx.find(sym), route))
+        groups = 5 if number == ROCKFALL_FROM else 2 + (number - ROCKFALL_FROM) // 7
+        got = place_rockfalls(ctx, random.Random(number * 7919 + 3), groups)
+        if not got:
+            raise SystemExit(f"nivel {number}: no caben desprendimientos")
+        print(f"{number:3} {level['name']:<24} desprendimientos {got}", flush=True)
+        end = source.index("\n\t},", starts[i])
+        out.append(source[last:starts[i]])
+        out.append(rewrite_layout(source[starts[i]:end], ctx.rows()))
+        last = end
+    out.append(source[last:])
+    LEVELS_GD.write_text("".join(out), encoding="utf-8")
+    return 0
+
+
+def rewrite_layout(block, rows):
+    body = "\n".join(f'\t\t\t"{r}",' for r in rows)
+    return re.sub(r'("layout":\s*\[\n)(.*?)(\n\t\t\],)', lambda m: m.group(1) + body + m.group(3), block,
+                  count=1, flags=re.S)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="solo muestra el reparto")
     parser.add_argument("--only", type=int, nargs="*", help="solo estos niveles (implica --dry-run)")
+    parser.add_argument("--rockfalls", action="store_true",
+                        help="solo añade los desprendimientos, sin tocar lo demás (volver a repartir no da lo mismo)")
     args = parser.parse_args()
+    if args.rockfalls:
+        return add_rockfalls_only()
     global DEBUG
     DEBUG = bool(args.only)
     levels = read_levels()
@@ -691,7 +794,7 @@ def main():
         if args.only and number > max(args.only):
             break
         ctx, placed, featured, total = balance(number, level, history)
-        history.append(featured)
+        history.append([t for t in featured if t != "!"])
         summary = "  ".join(f"{NAMES[t]} {placed[t]}" for t in featured if placed.get(t))
         print(f"{number:3} {level['name']:<24} {ctx.walk:5} cas.  peligro {total:5.1f}  {summary}", flush=True)
         out.append(source[last:starts[i]])

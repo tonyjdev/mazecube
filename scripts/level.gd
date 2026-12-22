@@ -197,6 +197,11 @@ const GEYSER_REACH := 3
 const CRUMBLE_CHAR := "%"
 const CRUMBLE_DELAY := 0.3
 const CRUMBLE_OPEN := 3.5
+## Desprendimiento (zona V): de vez en cuando cae una roca de lo alto (ver
+## RockFall); las casillas seguidas forman un grupo que cae casi a la vez
+## (ROCKFALL_STAGGER s entre una y la siguiente).
+const ROCKFALL_CHAR := "!"
+const ROCKFALL_STAGGER := 0.12
 ## Distancia (en casillas, en x y en z) entre el centro del cubo y el de una
 ## casilla con los pinchos fuera a partir de la cual el cubo muere (las
 ## lanzas están a SpikeTrap.SPEAR_OFFSET del centro).
@@ -468,6 +473,8 @@ var _spikes := {}
 ## Corrientes de aire y rocas que se desmoronan: casilla -> nodo.
 var _geysers := {}
 var _crumbles := {}
+## Desprendimientos: casilla -> RockFall.
+var _rockfalls := {}
 ## casilla -> { "node": LaserCannon, "facing": Vector2i }
 var _cannons := {}
 ## Láseres en vuelo.
@@ -602,6 +609,7 @@ func build() -> void:
 	_spikes.clear()
 	_geysers.clear()
 	_crumbles.clear()
+	_rockfalls.clear()
 	_cannons.clear()
 	_lasers.clear()
 	_mortars.clear()
@@ -623,6 +631,7 @@ func build() -> void:
 	var mortar_cells: Array[Vector2i] = []
 	## símbolo -> casillas de teletransporte
 	var teleport_cells := {}
+	var rockfall_cells: Array[Vector2i] = []
 	var bridge_cells := {}
 
 	_terrain_builder = TerrainBuilder.new()
@@ -731,6 +740,9 @@ func build() -> void:
 				_add_geyser(cell)
 			elif symbol == CRUMBLE_CHAR:
 				_add_crumble(cell)
+			elif symbol == ROCKFALL_CHAR:
+				rockfall_cells.append(cell)
+	_add_rockfalls(rockfall_cells)
 	# Los cañones láser no tapan: su muro está recortado y deja ver el lado
 	# del muro de al lado.
 	for cell in wall_cells:
@@ -931,6 +943,7 @@ func _process(delta: float) -> void:
 		_update_torches(delta)
 	_check_enemy_hits()
 	_check_spike_hits()
+	_check_rockfall_hits()
 	for item in _keys.values():
 		item["node"].rotate_y(KEY_SPIN_SPEED * delta)
 	for item in _torch_items.values():
@@ -1134,7 +1147,7 @@ func has_floor(cell: Vector2i) -> bool:
 func enemy_can_pass(cell: Vector2i) -> bool:
 	return is_terrain_walkable(cell) and cell != start_cell and cell != goal_cell \
 		and not is_bridge(cell) and not _teleports.has(cell) and not _spikes.has(cell) \
-		and not _geysers.has(cell) and not _crumbles.has(cell) \
+		and not _geysers.has(cell) and not _crumbles.has(cell) and not _rockfalls.has(cell) \
 		and not _checkpoints.has(cell) and not _protected.has(cell)
 
 
@@ -1529,6 +1542,73 @@ func _crumble(cell: Vector2i) -> void:
 	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
 	if not is_nan(volume):
 		Sfx.play("rock_crumble", 0.1, volume - 2.0)
+
+
+func is_rockfall(cell: Vector2i) -> bool:
+	return _rockfalls.has(cell)
+
+
+## Desprendimientos en grupos de casillas seguidas (también en diagonal): cada
+## grupo empieza el ciclo en un punto distinto y sus rocas caen una tras otra.
+func _add_rockfalls(cells: Array[Vector2i]) -> void:
+	var left := {}
+	for cell in cells:
+		left[cell] = true
+	while not left.is_empty():
+		var first: Vector2i = left.keys()[0]
+		var group: Array[Vector2i] = []
+		var queue: Array[Vector2i] = [first]
+		left.erase(first)
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_front()
+			group.append(c)
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var n := c + Vector2i(dx, dz)
+					if left.has(n):
+						left.erase(n)
+						queue.append(n)
+		group.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y < b.x + b.y)
+		var offset := float(_cell_hash(group[0]) % 997) * 0.53
+		for i in group.size():
+			var cell := group[i]
+			var fall := RockFall.create(offset - i * ROCKFALL_STAGGER, _cell_hash(cell))
+			fall.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
+			add_child(fall)
+			fall.phase_changed.connect(_on_rockfall_phase.bind(cell, i == 0))
+			_rockfalls[cell] = fall
+
+
+## Sonidos del desprendimiento (solo el de la primera roca de cada grupo para
+## el aviso), más bajos cuanto más lejos del cubo.
+func _on_rockfall_phase(phase: int, cell: Vector2i, leader: bool) -> void:
+	var sound := ""
+	if phase == RockFall.Phase.WARN and leader:
+		sound = "rockfall_warn"
+	elif phase == RockFall.Phase.SETTLE:
+		sound = "rockfall_hit"
+	if sound.is_empty():
+		return
+	var volume := sound_volume(cell, SPIKE_SOUND_RADIUS, SPIKE_SOUND_FALLOFF)
+	if not is_nan(volume):
+		Sfx.play(sound, 0.1, volume - (3.0 if leader else 5.0))
+
+
+## Si cae una roca en la casilla del cubo (o en la que entra o deja, lo bastante
+## cerca), el cubo muere.
+func _check_rockfall_hits() -> void:
+	if _rockfalls.is_empty() or cube == null or not cube.is_vulnerable():
+		return
+	var anchor := to_local(cube.get_trail_anchor())
+	var cube_pos := Vector2(anchor.x, anchor.z) / CELL_SIZE
+	for c: Vector2i in [cube.cell, cube.roll_target()]:
+		var fall: RockFall = _rockfalls.get(c)
+		if fall == null or not fall.is_dangerous():
+			continue
+		var d := (cube_pos - Vector2(c)).abs()
+		if maxf(d.x, d.y) < SPIKE_HIT_DISTANCE:
+			cube.die()
+			return
 
 
 func is_spikes(cell: Vector2i) -> bool:
@@ -2880,6 +2960,9 @@ func map_snapshot() -> Dictionary:
 		"buttons": buttons,
 		"teleports": teleports,
 		"spikes": _spikes.keys().filter(is_seen),
+		"geysers": _geysers.keys().filter(is_seen),
+		"crumbles": _crumbles.keys().filter(is_seen),
+		"rockfalls": _rockfalls.keys().filter(is_seen),
 		"lasers": lasers,
 		"mortars": mortars,
 		"torches": _torch_items.keys().filter(is_seen),

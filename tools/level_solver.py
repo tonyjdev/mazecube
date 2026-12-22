@@ -139,6 +139,9 @@ SPIKE_CHAR = "^"
 GEYSER_CHAR = "&"
 GEYSER_REACH = 3
 CRUMBLE_CHAR = "%"
+# Desprendimiento: cae una roca de vez en cuando (en tiempo real); para el
+# recorrido es suelo, como los pinchos.
+ROCKFALL_CHAR = "!"
 LASER_CHAR = "L"
 MORTAR_CHAR = "M"
 # Sala de El Embestidor: columna (cuenta como muro) y sitio del jefe (suelo).
@@ -164,7 +167,7 @@ PATROL_MIN_EXITS = 3
 LEVEL_CHARS = ("#.AB" + KEY_CHARS + DOOR_CHARS + POWERUP_CHARS + BREAKABLE_CHARS
                + BAR_CHARS + BAR_CHARS.upper() + BUTTON_CHARS + ENEMY_CHARS + VOID_CHAR + BRIDGE_CHAR
                + TELEPORT_CHARS + SPIKE_CHAR + LASER_CHAR + MORTAR_CHAR + COLUMN_CHAR + CHARGER_CHAR
-               + TORCH_CHAR + UNLIT_CHAR + LIT_CHAR + GEYSER_CHAR + CRUMBLE_CHAR)
+               + TORCH_CHAR + UNLIT_CHAR + LIT_CHAR + GEYSER_CHAR + CRUMBLE_CHAR + ROCKFALL_CHAR)
 
 
 def turn_left(h):

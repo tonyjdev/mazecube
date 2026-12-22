@@ -39,8 +39,8 @@ Los números ya son los definitivos: un nivel nuevo ocupa su hueco y no mueve a 
 | 48-52 | 51-55 | | 115 (El Origen) | 200 |
 | 53-59 | 126-132 | | mazmorras de muestra y El Carcelero | 76-80 y 100 |
 
-**Huecos**: 101-124 (zona V). El 50 (El Devorador) y el 125 (El Cóndor de tormenta, «La cima de la tormenta») ya están
-hechos.
+**Sin huecos**: la zona V (101-124) ya está generada (ver `docs/zona_cumbres.md`). El 50 (El Devorador) y el 125
+(El Cóndor de tormenta, «La cima de la tormenta») también están hechos.
 
 ## Niveles nuevos
 

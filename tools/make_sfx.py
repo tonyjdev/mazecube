@@ -320,6 +320,19 @@ def make_peaks():
                                 noise(0.05, decay=0.015, lowpass=0.35, volume=0.5)), 0.12 + k * 0.07 + (k % 2) * 0.02))
     rocks.append(offset(noise(0.6, decay=0.25, lowpass=0.08, volume=1.0), 0.15))
     save_soft("rock_crumble", mix(*rocks), peak=0.65)
+    # Desprendimiento: piedrecitas que ruedan y retumbo lejano de aviso; golpe sordo y pesado al caer.
+    trickle = [noise(1.1, decay=0.7, lowpass=0.04, attack=0.15, volume=1.1),
+               tone(48, 1.1, "triangle", attack=0.2, decay=0.6, volume=0.5)]
+    for k in range(7):
+        trickle.append(offset(mix(tone(130 - (k * 17) % 40, 0.06, "triangle", decay=0.015, sweep_to=85, volume=0.45),
+                                  noise(0.04, decay=0.01, lowpass=0.3, volume=0.4)), 0.1 + k * 0.13 + (k % 3) * 0.03))
+    save_soft("rockfall_warn", mix(*trickle), peak=0.5, fade=0.3)
+    thud = [tone(65, 0.55, "triangle", decay=0.18, sweep_to=38, volume=1.2),
+            noise(0.4, decay=0.12, lowpass=0.12, volume=1.2),
+            noise(0.08, decay=0.02, lowpass=0.4, volume=0.6)]
+    for k in range(4):
+        thud.append(offset(noise(0.06, decay=0.015, lowpass=0.3, volume=0.45 - k * 0.08), 0.12 + k * 0.08))
+    save_soft("rockfall_hit", mix(*thud), peak=0.7)
 
 
 def main():

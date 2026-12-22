@@ -140,6 +140,18 @@ const MESSAGES := {
 		"ENC_SPIKES_DESC": "Una placa de metal con cuatro agujeros. Cada pocos segundos salen de golpe cuatro lanzas, se quedan fuera un segundo y vuelven a esconderse. Solo son peligrosas mientras están fuera.",
 		"ENC_SPIKES_FACTS": "Salen cada 3 a 8 segundos, al azar.\nJusto antes de salir, la placa tiembla: es el momento de girar o dar media vuelta.\nLos enemigos nunca pisan los pinchos.",
 
+		"ENC_GEYSER_NAME": "Géiser",
+		"ENC_GEYSER_DESC": "Un corro de piedras alrededor de un agujero que echa vapor. Cada pocos segundos borbotea y después lanza un chorro alto de agua. Si el cubo entra mientras sopla, sale volando y cae tres casillas más allá, por encima de lo que haya.",
+		"ENC_GEYSER_FACTS": "Sopla cada 6 segundos más o menos: tranquilo 3 segundos, borbotea casi 1 y sopla casi 2.\nEn calma es suelo normal.\nSi delante hay vacío, el salto puede salvarte o tirarte: mira dónde cae antes de entrar.\nSi choca contra un muro, vuelves al géiser dando media vuelta.\nMientras vuelas eres invulnerable.",
+
+		"ENC_CRUMBLE_NAME": "Roca que se desmorona",
+		"ENC_CRUMBLE_DESC": "Una losa de roca suelta, más clara y agrietada. Aguanta al cubo, pero en cuanto sale de ella tiembla y se hunde en el vacío. A los pocos segundos vuelve a su sitio.",
+		"ENC_CRUMBLE_FACTS": "Se hunde un tercio de segundo después de que el cubo salga de ella.\nTarda 3,5 segundos en volver.\nCuidado con los callejones sin salida: al rebotar, el cubo vuelve por donde ha venido y la roca ya no está.\nLos enemigos no la pisan.",
+
+		"ENC_ROCKFALL_NAME": "Desprendimiento",
+		"ENC_ROCKFALL_DESC": "Casillas con piedras sueltas en el suelo: de lo alto caen rocas cada pocos segundos. Antes de cada caída crece una sombra oscura y caen piedrecitas. Si la roca te pilla debajo, el cubo explota.",
+		"ENC_ROCKFALL_FACTS": "Caen cada 7 segundos más o menos, siempre al mismo ritmo.\nLa sombra avisa algo más de un segundo antes.\nLas casillas seguidas caen casi a la vez, una detrás de otra.\nLa roca se rompe en pedazos enseguida y ya no hace daño.\nLos enemigos no las pisan.",
+
 		"ENC_LASER_NAME": "Cañón láser",
 		"ENC_LASER_DESC": "Un cañón incrustado en un muro, con un aro de luces rojas. Cada pocos segundos dispara un láser que avanza en línea recta hasta chocar con algo. Si te alcanza, el cubo explota.",
 		"ENC_LASER_FACTS": "Antes de disparar, sus luces parpadean y pitan cuatro veces.\nEl láser va el doble de rápido que el cubo.\nLo paran los muros, las puertas, los barrotes cerrados y los enemigos (a ellos no les hace daño).\nPasa por encima del vacío.",
@@ -284,6 +296,18 @@ const MESSAGES := {
 		"ENC_SPIKES_NAME": "Spikes",
 		"ENC_SPIKES_DESC": "A metal plate with four holes. Every few seconds four spears shoot out, stay up for a second and hide again. They're only dangerous while they're out.",
 		"ENC_SPIKES_FACTS": "They come out every 3 to 8 seconds, at random.\nJust before they do, the plate trembles: that's your cue to turn or turn around.\nEnemies never step on spikes.",
+
+		"ENC_GEYSER_NAME": "Geyser",
+		"ENC_GEYSER_DESC": "A ring of stones around a steaming hole. Every few seconds it bubbles and then shoots a tall jet of water. If the cube rolls in while it's blowing, it flies up and lands three tiles further on, over whatever is in between.",
+		"ENC_GEYSER_FACTS": "It blows about every 6 seconds: calm for 3, bubbling for almost 1 and blowing for almost 2.\nWhen calm, it's just floor.\nIf there's void ahead, the jump can save you or drop you: check where you'll land before rolling in.\nIf you hit a wall, you fall back onto the geyser facing the other way.\nYou're invulnerable while flying.",
+
+		"ENC_CRUMBLE_NAME": "Crumbling rock",
+		"ENC_CRUMBLE_DESC": "A loose slab of rock, lighter and cracked. It holds the cube, but as soon as the cube rolls off it shakes and sinks into the void. A few seconds later it comes back.",
+		"ENC_CRUMBLE_FACTS": "It sinks a third of a second after the cube leaves it.\nIt takes 3.5 seconds to come back.\nWatch out for dead ends: when the cube bounces, it rolls back the way it came and the rock is gone.\nEnemies don't step on it.",
+
+		"ENC_ROCKFALL_NAME": "Rockfall",
+		"ENC_ROCKFALL_DESC": "Tiles with loose stones on the floor: every few seconds a rock falls from above. Before each fall a dark shadow grows and pebbles drop. If the rock catches you underneath, the cube explodes.",
+		"ENC_ROCKFALL_FACTS": "They fall about every 7 seconds, always at the same pace.\nThe shadow warns you a little over a second before.\nTiles next to each other fall almost together, one after another.\nThe rock breaks into pieces right away and does no more harm.\nEnemies don't step on them.",
 
 		"ENC_LASER_NAME": "Laser cannon",
 		"ENC_LASER_DESC": "A cannon built into a wall, with a ring of red lights. Every few seconds it fires a laser that travels in a straight line until it hits something. If it hits you, the cube explodes.",

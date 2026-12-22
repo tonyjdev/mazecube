@@ -137,6 +137,29 @@ const ARENAS := {
 		"decor": [{"kind": "clouds"}],
 		"whole_board": true,
 	},
+	# Desprendimientos: un pasillo con un grupo de tres, una sala con dos sueltos
+	# y un puente con un grupo de dos.
+	"desprendimientos": {
+		"star_turns": 100,
+		"start_heading": Vector2i(1, 0),
+		"layout": [
+			"~~~~~~~~~~~~~~~~~~~~~~~~~~",
+			"~#######~~~~~~~~~~~~~~~~~~",
+			"~#A....###########~~~~~~~~",
+			"~#.......!!!.....#~~~~~~~~",
+			"~#.....###########~~~~~~~~",
+			"~#.....#~~~~~~~~~~~~~~~~~~",
+			"~###.###~~~~~~~~~~~~~~###~",
+			"~~~#.#~~~~#########~~~#B#~",
+			"~~~#.######.....!.#~~~#.#~",
+			"~~~#..........!...#~~~#.#~",
+			"~~~#######........!!....#~",
+			"~~~~~~~~~~#########~~~###~",
+		],
+		"theme": {"floor": "stone", "wall": "granite"},
+		"decor": [{"kind": "clouds"}],
+		"whole_board": true,
+	},
 	"condor": {
 		"star_turns": 100,
 		"start_heading": Vector2i(1, 0),

@@ -46,6 +46,8 @@ GLYPHS = {
     "+": [[(0.5, 0.3), (0.5, 0.95)], [(0.15, 0.62), (0.85, 0.62)]],
     "1": [[(0.25, 0.2), (0.55, 0.0), (0.55, 1.0)]],
     "2": [[(0.12, 0.25), (0.3, 0.04), (0.7, 0.04), (0.86, 0.25), (0.8, 0.45), (0.12, 1.0), (0.9, 1.0)]],
+    "3": [[(0.15, 0.1), (0.4, 0.0), (0.75, 0.05), (0.8, 0.3), (0.45, 0.48), (0.85, 0.65), (0.8, 0.92),
+           (0.45, 1.0), (0.12, 0.9)]],
     "4": [[(0.65, 1.0), (0.65, 0.0), (0.1, 0.7), (0.9, 0.7)]],
     "5": [[(0.85, 0.02), (0.2, 0.02), (0.15, 0.45), (0.6, 0.4), (0.85, 0.6), (0.8, 0.88),
            (0.5, 1.0), (0.15, 0.9)]],
@@ -1647,6 +1649,102 @@ def draw_spikes(b):
     b.line([(370, y), (370, y - 50), (440, y - 50), (440, y), (600, y)], "red", 4)
 
 
+def draw_geyser(b):
+    iso = Iso(b, 70, 170, 58)
+    iso.tiles([(x, 0) for x in range(0, 3)] + [(x, 0) for x in range(5, 7)], "grey", 2.4, alpha=0.5)
+    # Borde de las dos islas, con el vacío en medio.
+    for x0, x1 in ((0, 3), (5, 7)):
+        b.line([iso.p(x0, 1), iso.p(x1, 1), iso.p(x1, 1, -0.6)], "brown", 3.2)
+        b.line([iso.p(x0, 1), iso.p(x0, 1, -0.6)], "brown", 3.2)
+    # El cubo llega al géiser.
+    cube_front(b, iso.p(0.5, 0.5, 0.0), 48)
+    b.arrow([iso.p(1.0, 0.5, 0.4), iso.p(1.8, 0.5, 0.4)], "white", 3.5)
+    # Corro de piedras y chorro.
+    g = iso.p(2.5, 0.5)
+    for i in range(9):
+        t = math.radians(i * 40)
+        b.circle((g[0] + math.cos(t) * 26, g[1] + math.sin(t) * 13), 7, 5, "grey", 3)
+    b.smear(b.circle_mask(g, 15, 8), "grey", 0.6, 1)
+    jet = [(g[0] - 12, g[1]), (g[0] - 30, g[1] - 170), (g[0] + 30, g[1] - 170), (g[0] + 12, g[1])]
+    b.hatch(b.poly_mask(jet), "cyan", 9, 80, 2.2, 0.55)
+    for side in (-1, 1):
+        b.line(b.curve((g[0] + side * 12, g[1]), (g[0] + side * 20, g[1] - 85), (g[0] + side * 30, g[1] - 170)),
+               "cyan", 3.5)
+    b.cloud((g[0], g[1] - 186), 30, "white", 3)
+    # Sale volando por encima del vacío y cae 3 casillas más allá.
+    land = iso.p(5.5, 0.5)
+    b.dashed(b.curve((g[0] + 24, g[1] - 110), (g[0] + 150, g[1] - 210), (land[0], land[1] - 50)), "white",
+             3.5, 14, 10, arrow=True)
+    cube_front(b, (land[0] + 4, land[1] - 6), 48, color="grey")
+    b.text("+3", 560, 60, 60, "yellow", 5)
+    # Ritmo: calma, aviso, chorro.
+    y = 530
+    b.line([(110, y), (330, y)], "grey", 3)
+    b.line([(330, y), (400, y)], "yellow", 4)
+    b.line([(400, y), (400, y - 50), (540, y - 50), (540, y), (620, y)], "cyan", 4)
+
+
+def draw_crumble(b):
+    iso = Iso(b, 150, 230, 80)
+    cells = [(x, 0) for x in range(0, 6)]
+    iso.tiles([c for c in cells if c[0] not in (3, 4)], "grey", 2.4, alpha=0.5)
+    # Roca suelta que ya se ha hundido (hueco) y la que tiembla.
+    hole = [iso.p(3.08, 0.08), iso.p(3.92, 0.08), iso.p(3.92, 0.92), iso.p(3.08, 0.92)]
+    b.smear(b.poly_mask(hole), "grey", 0.12, 2)
+    b.poly(hole, "brown", 3)
+    b.dashed([iso.p(3.5, 0.5, -0.1), iso.p(3.5, 0.5, -1.6)], "brown", 3, 10, 8, arrow=True)
+    slab = [iso.p(4.06, 0.06, 0.08), iso.p(4.94, 0.06, 0.08), iso.p(4.94, 0.94, 0.08), iso.p(4.06, 0.94, 0.08)]
+    b.hatch(b.poly_mask(slab), "brown", 10, 30, 2.2, 0.5)
+    b.poly(slab, "brown", 4)
+    c = iso.p(4.5, 0.5, 0.08)
+    b.line([(c[0] - 30, c[1] - 6), (c[0] - 4, c[1] + 4), (c[0] + 12, c[1] - 8), (c[0] + 34, c[1] + 2)], "white", 2.5)
+    for side in (-1, 1):
+        x = c[0] + side * 62
+        b.line(b.curve((x, c[1] - 26), (x + side * 8, c[1] - 6), (x, c[1] + 14)), "yellow", 3, alpha=0.8)
+    # El cubo ya ha pasado; si vuelve por ahí, cae.
+    cube_front(b, iso.p(5.5, 0.5, 0.0), 58)
+    b.arrow(b.curve(iso.p(5.2, 0.5, 1.6), iso.p(4.4, 0.4, 2.3), iso.p(3.7, 0.5, 1.4)), "red", 4)
+    b.text("!", 600, 70, 80, "yellow", 6)
+    # Ritmo: pasa, tiembla, hueco y vuelve.
+    y = 520
+    b.line([(110, y), (200, y)], "grey", 3)
+    b.line([(200, y), (260, y)], "yellow", 4)
+    b.line([(260, y), (260, y + 40), (520, y + 40), (520, y), (620, y)], "brown", 4)
+
+
+def draw_rockfall(b):
+    iso = Iso(b, 170, 300, 78)
+    cells = [(x, 0) for x in range(0, 5)]
+    iso.tiles(cells, "grey", 2.4, alpha=0.5)
+    # Piedras sueltas que marcan la casilla y sombra que crece.
+    s = iso.p(2.5, 0.5)
+    b.smear(b.circle_mask(s, 52, 26), "grey", 0.35, 4)
+    b.circle(s, 52, 26, "grey", 3, alpha=0.7)
+    for dx, dy in ((-50, -8), (40, -14), (-26, 18), (46, 12)):
+        b.circle((s[0] + dx, s[1] + dy), 6, 4, "grey", 2.5)
+    # La roca cae de lo alto.
+    r = (s[0] + 6, s[1] - 240)
+    rock = [(r[0] - 50, r[1] + 10), (r[0] - 30, r[1] - 34), (r[0] + 20, r[1] - 42), (r[0] + 54, r[1] - 6),
+            (r[0] + 40, r[1] + 34), (r[0] - 20, r[1] + 40)]
+    b.hatch(b.poly_mask(rock), "brown", 9, 40, 2.4, 0.6)
+    b.poly(rock, "white", 4.5)
+    b.line([(r[0] - 30, r[1] - 34), (r[0] - 4, r[1] - 4), (r[0] + 40, r[1] + 34)], "white", 3)
+    b.line([(r[0] - 4, r[1] - 4), (r[0] + 54, r[1] - 6)], "white", 3)
+    for dx in (-36, 0, 36):
+        b.dashed([(r[0] + dx, r[1] + 56), (r[0] + dx, s[1] - 60)], "white", 3, 12, 10)
+    for dx, dy in ((-80, -120), (70, -160), (-60, -40)):
+        b.circle((s[0] + dx, s[1] + dy), 5, 5, "grey", 2.5)
+    # El cubo tiene que pasar antes o después.
+    cube_front(b, iso.p(0.5, 0.5, 0.0), 58)
+    b.arrow([iso.p(1.0, 0.5, 0.5), iso.p(1.8, 0.5, 0.5)], "white", 4)
+    b.text("!", 600, 70, 80, "red", 6)
+    # Ritmo: calma, aviso (sombra), caída.
+    y = 520
+    b.line([(110, y), (330, y)], "grey", 3)
+    b.line([(330, y), (440, y)], "yellow", 4)
+    b.line([(440, y), (440, y - 50), (480, y - 50), (480, y), (620, y)], "red", 4)
+
+
 def draw_laser(b):
     iso = Iso(b, 330, 200, 96)
     iso.box(-1, 0, 0, 1, 1, 1, "grey", 4, shade=True)
@@ -1840,6 +1938,7 @@ DRAWINGS = {
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,
     "breakable": draw_breakable, "door": draw_door, "bars": draw_bars, "void": draw_void,
     "bridge": draw_bridge, "teleport": draw_teleport, "spikes": draw_spikes, "laser": draw_laser,
+    "geyser": draw_geyser, "crumble": draw_crumble, "rockfall": draw_rockfall,
     "mortar": draw_mortar, "torch": draw_torch, "wall_torch": draw_wall_torch, "jailer": draw_jailer,
 }
 

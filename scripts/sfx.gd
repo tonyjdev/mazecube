@@ -37,7 +37,8 @@ extends RefCounted
 ## picar, pica, se va al ver al cubo o pierde una pluma), thunder (cae un rayo)
 ## y thunder_far (trueno lejano de los relámpagos),
 ## geyser_warn, geyser_burst y geyser_launch (un géiser borbotea, sopla o
-## lanza al cubo) y rock_crumble (se desmorona una roca de la zona V),
+## lanza al cubo), rock_crumble (se desmorona una roca de la zona V),
+## rockfall_warn y rockfall_hit (aviso y golpe de un desprendimiento),
 ## birds (pajaritos sobre un jefe golpeado),
 ## origin_wake, origin_warn, origin_beam, origin_spawn, origin_fall,
 ## origin_crash, origin_rumble, origin_lock y origin_door (El Origen despierta,

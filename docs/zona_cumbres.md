@@ -36,6 +36,34 @@ solo el caso inmediato: volver a ella al rebotar en la casilla siguiente es caer
 otro que rebota contra un muro si se entra hacia la izquierda, un pasillo de roca sin salida y un puente de roca hasta la
 meta. Sonidos: `geyser_warn`, `geyser_burst`, `geyser_launch` y `rock_crumble` (`python3 tools/make_sfx.py cumbres`).
 
-## Pendiente
+## Niveles
 
-Probar la sala en el móvil; después, `tools/build_zones.py` con las dos mecánicas y los 24 niveles.
+`tools/build_zones.py` (`_Z5_NEW`, claves 1101-1124, porque 101-115 son los números antiguos de la zona VIII):
+islas de 7×4 riscos, con laberintos en el 103, 106, 113 y 119, y cuevas en el 109, 116 y 122. Giros de 51 a 60.
+
+- `add_geysers`: algunos géiseres sustituyen las dos primeras casillas de un puente de tierra (mejor uno de paso
+  obligado; cada uno se comprueba con el resolvedor) y otros quedan sueltos en el camino, con salto a un atajo o al
+  vacío. Ninguno a menos de 6 pasos de la salida.
+- `add_crumbles` (desde el 112): puentes de tierra enteros de 2-5 casillas, el pasillo que lleva a un fondo de saco y
+  tramos rectos de pasillo de 3 casillas.
+
+Después se pasan `place_collectibles.py 101 124`, `place_extras.py 101 124` (tiendas en el 110 y el 120) y
+`balance_threats.py`. Aspecto (`Levels.THEMES`): granito (101-108), piedra musgosa con hierba seca (109-116),
+granito (117-120) y muros nevados con nevada suave (121-124).
+
+## Desprendimientos ('!', desde el 105)
+
+Tercera mecánica (`RockFall`, `Level.ROCKFALL_CHAR`). En la casilla hay siempre unas piedras oscuras sueltas. El ciclo
+dura unos 7 s: calma 3,6 s; aviso 1,2 s (crece una sombra, caen piedrecitas y suena `rockfall_warn`); caída 0,45 s;
+golpe 0,35 s (`rockfall_hit`; mata al cubo desde que la roca está a su altura hasta el final del golpe); rotura 0,6 s
+(pedazos y polvo, ya no hace daño). Las casillas seguidas (también en diagonal) forman un grupo con el mismo ritmo y
+caen una detrás de otra (`ROCKFALL_STAGGER` 0,12 s). Los enemigos no las pisan y el resolvedor las trata como suelo.
+
+En los niveles los pone `python3 tools/balance_threats.py --rockfalls` (solo añade desprendimientos sobre lo que ya
+hay; volver a repartir todo movería otras amenazas): grupos de 1-3 casillas del camino, mejor en pasillos y puentes,
+lejos de la salida, la meta, las casillas de inicio, los enemigos, los pinchos y los géiseres. 12 casillas en el 105
+y de 2 a 10 en los demás. Sala de pruebas: `boss_arena.txt` = `desprendimientos`. En el móvil: sala, 105 y 124 a
+60 fps.
+
+Las tres mecánicas tienen su página en la enciclopedia (`geyser`, `crumble`, `rockfall`) y su icono en el mapa de
+la pausa.

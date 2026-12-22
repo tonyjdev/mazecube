@@ -30,6 +30,9 @@ const BRIDGE_COLOR := Color(0.64, 0.46, 0.28)
 const SPIKE_COLOR := Color(0.95, 0.35, 0.3)
 const LASER_COLOR := Color(1.0, 0.22, 0.18)
 const MORTAR_COLOR := Color(1.0, 0.58, 0.16)
+const GEYSER_COLOR := Color(0.55, 0.85, 1.0)
+const CRUMBLE_COLOR := Color(0.62, 0.52, 0.42)
+const ROCKFALL_COLOR := Color(0.95, 0.62, 0.3)
 const GOLD_COLOR := Color(1.0, 0.8, 0.2)
 const POWER_UP_COLOR := Color(0.4, 0.9, 1.0)
 const CUBE_COLOR := Color(1.0, 1.0, 1.0)
@@ -401,6 +404,9 @@ func _legend_entries() -> Array:
 		entries.append(["teleport", "ENC_TELEPORT_NAME", {"symbol": teleports.values()[0]}])
 	if not _data["spikes"].is_empty():
 		entries.append(["spikes", "ENC_SPIKES_NAME", {}])
+	for kind: String in ["geyser", "crumble", "rockfall"]:
+		if not _data.get(kind + "s", []).is_empty():
+			entries.append([kind, "ENC_%s_NAME" % kind.to_upper(), {}])
 	if not _data["lasers"].is_empty():
 		entries.append(["laser", "ENC_LASER_NAME", {"dir": Vector2i.DOWN}])
 	if not _data["mortars"].is_empty():
@@ -532,6 +538,22 @@ static func draw_item(ci: CanvasItem, kind: String, o: Vector2, info: Dictionary
 					var base := o + Vector2(0.12 + i * 0.4, 0.14 + j * 0.4)
 					ci.draw_colored_polygon(PackedVector2Array([base + Vector2(0.18, 0.0),
 						base + Vector2(0.36, 0.32), base + Vector2(0.0, 0.32)]), SPIKE_COLOR)
+		"geyser":
+			# Corro de piedras con el agua en medio.
+			for i in 8:
+				var a := TAU * i / 8.0
+				ci.draw_circle(c + Vector2(cos(a), sin(a)) * 0.3, 0.08, CRUMBLE_COLOR)
+			ci.draw_circle(c, 0.17, GEYSER_COLOR)
+		"crumble":
+			# Losa con una grieta.
+			ci.draw_rect(Rect2(o + Vector2(0.12, 0.12), Vector2(0.76, 0.76)), CRUMBLE_COLOR)
+			ci.draw_polyline(PackedVector2Array([o + Vector2(0.2, 0.35), o + Vector2(0.45, 0.5),
+				o + Vector2(0.55, 0.38), o + Vector2(0.8, 0.62)]), OUTLINE_COLOR, 0.07)
+		"rockfall":
+			# Roca (rombo) sobre su sombra.
+			ci.draw_circle(c + Vector2(0.0, 0.14), 0.3, Color(OUTLINE_COLOR, 0.6))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -0.36), c + Vector2(0.3, -0.06),
+				c + Vector2(0.0, 0.22), c + Vector2(-0.3, -0.06)]), ROCKFALL_COLOR)
 		"laser":
 			# Boca del cañón hacia la casilla libre a la que dispara.
 			var aim := Vector2(info.get("dir", Vector2i.DOWN))
@@ -623,6 +645,9 @@ void fragment() {
 			PauseMap.draw_item(self, "goal", Vector2(data["goal"]), {})
 		for cell: Vector2i in data["spikes"]:
 			PauseMap.draw_item(self, "spikes", Vector2(cell), {})
+		for kind: String in ["geyser", "crumble", "rockfall"]:
+			for cell: Vector2i in data.get(kind + "s", []):
+				PauseMap.draw_item(self, kind, Vector2(cell), {})
 		var teleports: Dictionary = data["teleports"]
 		for cell: Vector2i in teleports:
 			PauseMap.draw_item(self, "teleport", Vector2(cell), {"symbol": teleports[cell]})

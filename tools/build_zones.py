@@ -300,6 +300,70 @@ def _zone8_spec(k, number, name, kind, turns):
 for _k, (_n, _name, _kind, _turns) in enumerate(_Z8):
     SPECS[_n] = _zone8_spec(_k, _n, _name, _kind, _turns)
 
+# Zona V, «Las cumbres del cielo» (niveles 101-124; aquí con la clave 1000 + número, porque
+# 101-115 son los números antiguos de la zona VIII): riscos de alta montaña (islas de roca,
+# algún laberinto y alguna cueva) con géiseres desde el 101 y roca que se desmorona desde el
+# 112 (ver docs/zona_cumbres.md). Giros de 51 a 58, entre las mazmorras (99: 50) y el hielo
+# (126: 59).
+ZONE5_OFFSET = 1000
+_Z5_NEW = [
+    (101, "La salida al cielo", "islands", 51),
+    (102, "Peñascos", "islands", 51),
+    (103, "El paso del viento", "maze", 52),
+    (104, "Fumarolas", "islands", 52),
+    (105, "La cornisa", "islands", 52),
+    (106, "El desfiladero", "maze", 53),
+    (107, "Aguas termales", "islands", 53),
+    (108, "Los picos gemelos", "islands", 54),
+    (109, "La garganta", "rooms", 54),
+    (110, "El mirador", "islands", 54),
+    (111, "Vapor", "islands", 55),
+    (112, "Roca suelta", "islands", 55),
+    (113, "El sendero quebrado", "maze", 55),
+    (114, "Desprendimientos", "islands", 56),
+    (115, "La grieta", "islands", 56),
+    (116, "El nido de águilas", "rooms", 56),
+    (117, "Los géiseres", "islands", 57),
+    (118, "El filo", "islands", 57),
+    (119, "La cumbre", "maze", 57),
+    (120, "Entre las nubes", "islands", 58),
+    (121, "Escarcha en la roca", "islands", 58),
+    (122, "El último refugio", "rooms", 58),
+    (123, "El paso alto", "islands", 58),
+    (124, "Antes de la tormenta", "islands", 57),
+]
+
+
+def _zone5_new_spec(k, number, name, kind, turns):
+    t = k / (len(_Z5_NEW) - 1)
+    ruin = ("granite", "mossy_stone", "stone_bricks")[k % 3]
+    items = _ITEMS[min(len(_ITEMS) - 1, 2 + int(t * 4))]
+    common = dict(name=name, kind=kind, items=items, patrols=1 + int(t * 1.5), chasers=1 + int(t > 0.5),
+                  blockers=1, speed=1 + int(t > 0.5), turns=turns,
+                  spikes=4 + int(t * 5), lasers=2 + int(t * 3), mortars=1 + int(t * 3),
+                  short=int(k % 4 == 2), split=0,
+                  # Géiseres: los que sustituyen un tramo de puente (islas) y los sueltos.
+                  geyser_gaps=1 + int(t > 0.4) if kind == "islands" else 0, geysers=2 + int(t * 3),
+                  # Casillas de roca que se desmorona (desde el 112).
+                  crumbles=0 if number < 112 else 5 + int((number - 112) * 0.8))
+    if kind == "islands":
+        common.update(grid=(7, 4), slot=(9, 7) if k % 2 else (8, 8), gap=3,
+                      kinds=W_HARD, extra=3, hanging=1 + int(t * 1.5), holes=2 + int(t * 1.5),
+                      path="stone", ruin=ruin, tries=900, valid=30)
+    elif kind == "maze":
+        w = 39 + 2 * int(t * 3)
+        common.update(size=(w, w - 12), braid=0.07)
+    else:
+        common.update(rooms=(6, 4), slot=(7, 6), gap=4, extra=3)
+    return common
+
+
+for _k, (_n, _name, _kind, _turns) in enumerate(_Z5_NEW):
+    SPECS[ZONE5_OFFSET + _n] = _zone5_new_spec(_k, _n, _name, _kind, _turns)
+# Los que salían lejos del objetivo de giros: más intentos.
+for _n in (112, 114):
+    SPECS[ZONE5_OFFSET + _n].update(tries=2000, valid=60)
+
 # Ajustes de tamaño de los niveles que salían con muchos menos giros de los
 # previstos (los portales acortan el camino más o menos según dónde caen).
 SIZE_FIXES = {
@@ -719,6 +783,147 @@ def add_mortars(rng, level, count):
         level["mortars"][c] = f
 
 
+def _is_bridge(grid, free, c):
+    """Casilla de puente de tierra: libre, con vacío a los dos lados de un eje."""
+    if c not in free or at(grid, c) != ".":
+        return False
+    return any(at(grid, (c[0] + s[0], c[1] + s[1])) == "~" and at(grid, (c[0] - s[0], c[1] - s[1])) == "~"
+               for s in ((1, 0), (0, 1)))
+
+
+def add_geysers(rng, level, gaps, count):
+    """Géiseres (ver docs/zona_cumbres.md): `gaps` al principio de un puente de
+    tierra al que se le quitan las dos primeras casillas (soplando, el cubo
+    salta el hueco; mejor si el puente era de paso obligado) y `count` sueltos
+    en casillas del camino o junto a él, desde las que el salto lleva a otro
+    suelo (atajo) o al vacío (trampa). Ninguno cerca de la salida."""
+    grid = level["grid"]
+    start, goal = find(grid, "A"), find(grid, "B")
+    taken = patrol_cells(level) | level["taken"]
+    placed = []
+
+    def far_enough(c):
+        return all(abs(c[0] - o[0]) + abs(c[1] - o[1]) > 3 for o in placed)
+
+    for _ in range(gaps):
+        free = free_of(grid)
+        near = bl.distances(free, start)
+        options = []
+        for g in free:
+            if at(grid, g) != "." or g in taken or near.get(g, 0) < 6 or _is_bridge(grid, free, g) \
+                    or not far_enough(g):
+                continue
+            for d in DIRS:
+                b1, b2 = (g[0] + d[0], g[1] + d[1]), (g[0] + 2 * d[0], g[1] + 2 * d[1])
+                land = (g[0] + 3 * d[0], g[1] + 3 * d[1])
+                back = (g[0] - d[0], g[1] - d[1])
+                if not (_is_bridge(grid, free, b1) and _is_bridge(grid, free, b2)) or land not in free \
+                        or at(grid, land) not in "." or back not in free:
+                    continue
+                if b1 in taken or b2 in taken:
+                    continue
+                needed = goal not in tp_reach(free, tp_pairs(grid), start, {b1, b2})
+                options.append((not needed, rng.random(), g, b1, b2))
+        options.sort()
+        for _, _, g, b1, b2 in options[:12]:
+            saved = [grid[c[1]][c[0]] for c in (g, b1, b2)]
+            grid[g[1]][g[0]], grid[b1[1]][b1[0]], grid[b2[1]][b2[0]] = "&", "~", "~"
+            if ls.solve(["".join(r) for r in grid], level["heading"], buttons=level["buttons"]) is not None:
+                level["taken"].add(g)
+                placed.append(g)
+                break
+            for c, ch in zip((g, b1, b2), saved):
+                grid[c[1]][c[0]] = ch
+        else:
+            raise Fail("géiser: sin puente")
+    free = free_of(grid)
+    near = bl.distances(free, start)
+    path = set(tp_path(free, tp_pairs(grid), start, goal))
+    options = []
+    for g in free:
+        if at(grid, g) != "." or g in taken or near.get(g, 0) < 6 or g == goal:
+            continue
+        if any(at(grid, (g[0] + d[0], g[1] + d[1])) in PAD_SYMBOLS + "=&" for d in DIRS):
+            continue
+        useful = 0
+        for d in DIRS:
+            back, land = (g[0] - d[0], g[1] - d[1]), (g[0] + 3 * d[0], g[1] + 3 * d[1])
+            if back not in free or (g[0] + d[0], g[1] + d[1]) not in free and at(grid, (g[0] + d[0], g[1] + d[1])) != "#":
+                continue
+            if at(grid, land) == "~" or (land in free and land not in path and near.get(land, 0) > near.get(g, 0) + 4):
+                useful += 1
+        if useful:
+            options.append((-(g in path), -useful, rng.random(), g))
+    options.sort()
+    for *_, g in options:
+        if len(placed) >= gaps + count:
+            break
+        if far_enough(g):
+            grid[g[1]][g[0]] = "&"
+            level["taken"].add(g)
+            placed.append(g)
+    if len(placed) < gaps + count:
+        raise Fail("pocos sitios para géiseres")
+
+
+def add_crumbles(rng, level, count):
+    """Roca que se desmorona (ver docs/zona_cumbres.md), unas `count` casillas:
+    puentes de tierra enteros y el pasillo de entrada a algún fondo de saco
+    (al rebotar en él, el cubo vuelve por la roca hundida: hay que girar
+    antes). Nada junto a la salida ni la meta ni en casillas ocupadas."""
+    if count <= 0:
+        return
+    grid = level["grid"]
+    free = free_of(grid)
+    start, goal = find(grid, "A"), find(grid, "B")
+    near = bl.distances(free, start)
+    taken = patrol_cells(level) | level["taken"]
+
+    def ok(c):
+        return at(grid, c) == "." and c not in taken and near.get(c, 0) >= 6 \
+            and abs(c[0] - goal[0]) + abs(c[1] - goal[1]) > 2 \
+            and not any(at(grid, (c[0] + d[0], c[1] + d[1])) in PAD_SYMBOLS + "&" for d in DIRS)
+
+    groups = []
+    seen = set()
+    for c in free:
+        if c in seen or not _is_bridge(grid, free, c):
+            continue
+        run = _bridge_run(grid, free, c)
+        if run and 2 <= len(run) <= 5 and all(ok(r) for r in run):
+            seen.update(run)
+            groups.append(run)
+    for end, d in dead_ends(grid, free).items():
+        if end in taken:
+            continue
+        run, p = [], (end[0] + d[0], end[1] + d[1])
+        while len(run) < 3 and ok(p) and bl.straight(free, p):
+            run.append(p)
+            p = (p[0] + d[0], p[1] + d[1])
+        if len(run) >= 2:
+            groups.append(run)
+    # Tramos rectos de pasillo (las cuevas y los laberintos casi no tienen puentes).
+    for c in free:
+        for d in ((1, 0), (0, 1)):
+            run = [(c[0] + d[0] * i, c[1] + d[1] * i) for i in range(3)]
+            if all(r in free and ok(r) and bl.straight(free, r) for r in run) \
+                    and (c[0] - d[0], c[1] - d[1]) in free and (run[-1][0] + d[0], run[-1][1] + d[1]) in free:
+                groups.append(run)
+    rng.shuffle(groups)
+    used = 0
+    for run in groups:
+        if used >= count:
+            break
+        if any(grid[c[1]][c[0]] != "." for c in run):
+            continue
+        for c in run:
+            grid[c[1]][c[0]] = "%"
+            level["taken"].add(c)
+        used += len(run)
+    if used < count * 0.6:
+        raise Fail("pocos sitios para la roca")
+
+
 # --- Nivel --------------------------------------------------------------------
 
 def build(spec, seed):
@@ -769,6 +974,12 @@ def build(spec, seed):
             break
     if result is None:
         raise Fail("sin solución con portales")
+    if spec.get("geysers") or spec.get("crumbles"):
+        add_geysers(rng, level, spec.get("geyser_gaps", 0), spec.get("geysers", 0))
+        add_crumbles(rng, level, spec.get("crumbles", 0))
+        result = ls.solve(["".join(r) for r in level["grid"]], level["heading"], buttons=level["buttons"])
+        if result is None:
+            raise Fail("sin solución con géiseres")
     add_spikes(rng, level, spec["spikes"])
     add_lasers(rng, level, spec["lasers"])
     add_mortars(rng, level, spec["mortars"])
