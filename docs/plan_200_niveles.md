@@ -18,7 +18,8 @@ Los 115 actuales conservan recorrido y dificultad; cambian de número y, en la z
 85 por hacer, contando los cinco de muestra de las mazmorras.
 
 - **Entrada a las mazmorras**: estructura de piedra alrededor de la meta del nivel 75 y de la salida del 76. Hecha (`scripts/gateway.gd`).
-- **Salida al exterior**: arco y escalinata alrededor de la meta del 100 (hecha) y de la salida del 101 (cuando exista el nivel).
+- **Salida al exterior**: arco y escalinata alrededor de la meta del 100 y boca de piedra con la escalera junto a la
+  salida del 101 (`Gateway`, "up" y "emerge"). Hechas.
 - **Desierto y cristales**: los 61-75 actuales van en la zona III, como un valle árido al pie de las montañas, con las
   cuevas de cristal como paso hacia las mazmorras.
 - **Partidas guardadas**: se convierten solas la primera vez (`GameState._renumber_progress`, tabla en
