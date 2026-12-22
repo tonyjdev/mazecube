@@ -335,6 +335,28 @@ def make_peaks():
     save_soft("rockfall_hit", mix(*thud), peak=0.7)
 
 
+def make_finale():
+    """Final del juego: la estructura de El Origen se rompe y explota. Graves.
+    (python3 tools/make_sfx.py final)."""
+    rng.seed(2000)
+    # Chasquido de rotura: crujido metálico grave y un trozo que se suelta.
+    save_soft("finale_crack", mix(noise(0.25, decay=0.08, lowpass=0.25, volume=1.0),
+                                  iron(70, 0.7, 0.25, volume=0.8),
+                                  offset(noise(0.5, decay=0.25, lowpass=0.06, volume=0.9), 0.08)), peak=0.7, fade=0.3)
+    # Explosión pequeña: golpe sordo con algo de fuego.
+    save_soft("finale_blast", mix(noise(0.7, decay=0.22, lowpass=0.12, attack=0.003, volume=1.3),
+                                  tone(60, 0.6, "triangle", decay=0.2, sweep_to=35, volume=0.9),
+                                  noise(0.12, decay=0.03, lowpass=0.35, volume=0.5)), peak=0.75, fade=0.3)
+    # Gran explosión: estallido, bola de fuego que ruge y retumbo largo que se apaga.
+    boom = [noise(4.5, decay=1.6, lowpass=0.08, attack=0.004, volume=1.6),
+            noise(1.2, decay=0.35, lowpass=0.2, volume=1.0),
+            tone(48, 3.5, "triangle", attack=0.01, decay=1.4, sweep_to=26, volume=1.3),
+            tone(72, 1.5, "triangle", decay=0.5, sweep_to=40, volume=0.6)]
+    for k in range(8):
+        boom.append(offset(noise(0.3, decay=0.1, lowpass=0.15, volume=0.5 - k * 0.04), 0.3 + k * 0.33 + (k % 3) * 0.07))
+    save_soft("finale_boom", mix(*boom), peak=0.9, fade=1.2)
+
+
 def main():
     # Vuelco del cubo: golpe sordo y corto sobre el suelo.
     save("roll", mix(tone(95, 0.12, decay=0.03, sweep_to=70), noise(0.06, decay=0.012, lowpass=0.25, volume=0.5)),
@@ -846,6 +868,8 @@ if __name__ == "__main__":
         make_devourer()
     elif sys.argv[1:] == ["condor"]:
         make_condor()
+    elif sys.argv[1:] == ["final"]:
+        make_finale()
     elif sys.argv[1:] == ["cumbres"]:
         make_peaks()
     else:

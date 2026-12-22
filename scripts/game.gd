@@ -947,6 +947,11 @@ func _appear_after_camera() -> void:
 ## Arena de pruebas de un jefe (ver BossArena.ARENAS). current_level no cambia:
 ## es el nivel al que se vuelve.
 func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
+	if arena == "final":
+		# Solo el final del juego, para probarlo.
+		_in_boss_arena = true
+		await _play_finale()
+		return
 	_in_boss_arena = true
 	_inside = false
 	_boss_arena = BossArena.ARENAS[arena]
@@ -1111,9 +1116,43 @@ func _on_reached_goal() -> void:
 		gained = GameState.record_reward(current_level, reward["total"])
 	_update_coins(gained > 0)
 	pause_button.visible = false
+	if _inside and Levels.next_index(current_level) < 0:
+		await _play_finale()
+		_show_complete_menu(stars, record, reward, gained)
+		return
 	await get_tree().create_timer(COMPLETE_MENU_DELAY).timeout
 	if cube.is_finished:
 		_show_complete_menu(stars, record, reward, gained)
+
+
+## Final del juego (ver OriginFinale): tras la huida, fuera, la estructura
+## acoplada a El Origen se rompe y explota. Vuelve al acabar o al saltarlo.
+func _play_finale() -> void:
+	var data := Levels.get_level(Levels.count() - 1)
+	var outer: Dictionary = data.duplicate(true)
+	for key in ["boss", "inside", "chests", "collectible", "checkpoints"]:
+		outer.erase(key)
+	# La entrada, abierta; la meta queda bajo El Origen.
+	var rows: Array = []
+	for row: String in outer["layout"]:
+		rows.append(row.replace("C", ".").replace("B", "."))
+	outer["layout"] = rows
+	get_tree().paused = true
+	await GameState.fade_to_black()
+	get_tree().paused = false
+	level.configure(outer)
+	_set_background(outer)
+	level.build()
+	level._finish_reveal()
+	cube.visible = false
+	$UI.visible = false
+	_on_lights_changed(1.0)
+	var finale := OriginFinale.new()
+	level.add_child(finale)
+	finale.setup(level, data["boss"]["home"], cube._body, $WorldEnvironment.environment)
+	Music.set_muffled(true)
+	GameState.fade_from_black()
+	await finale.finished
 
 
 ## Pantalla de nivel completado: las estrellas aparecen una a una (con su

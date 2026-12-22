@@ -20,9 +20,12 @@ const COLORS: Array[Color] = [Color(1.0, 0.16, 0.80), Color(0.62, 0.25, 1.0), Co
 	Color(0.15, 0.80, 1.0), Color(1.0, 0.16, 0.80), Color(1.0, 0.45, 0.12)]
 
 var _dark: StandardMaterial3D
+var _whole: MeshInstance3D
 var _lights: Array[StandardMaterial3D] = []
 ## Por cada luz: brillo, brillo al que va, velocidad y espera.
 var _glow: Array[Vector4] = []
+var _heat := 0.0
+var _heat_color := Color.WHITE
 
 
 func _init() -> void:
@@ -32,10 +35,52 @@ func _init() -> void:
 	for i in LIGHTS:
 		_lights.append(HydraHead._glow(COLORS[i]))
 		_glow.append(Vector4(0.1, 0.1, 1.0, randf_range(0.0, HOLD_TIME.y)))
-	var part := MeshInstance3D.new()
-	part.mesh = BlockMesh.merge(_parts(), [_dark] + _lights)
-	part.scale = Vector3.ONE * SCALE
-	add_child(part)
+	_whole = MeshInstance3D.new()
+	_whole.mesh = BlockMesh.merge(_parts(), [_dark] + _lights)
+	_whole.scale = Vector3.ONE * SCALE
+	add_child(_whole)
+
+
+## Para el final (ver OriginFinale): cambia la malla entera por trozos sueltos,
+## agrupando sus partes por altura y por lado, y los devuelve (cada uno con su
+## centro como origen, ya colocado). Mismo aspecto, más dibujos.
+func break_into_chunks() -> Array[MeshInstance3D]:
+	var groups := {}
+	for part: Array in _parts():
+		var at: Vector3 = part[2]
+		var flat := Vector2(at.x, at.z)
+		var band := clampi(int(floor((at.y + 1.0) / 2.2)), 0, 4)
+		var side := -1 if flat.length() < 0.9 else int(fposmod(atan2(flat.y, flat.x) + PI * 0.25, TAU) / (PI * 0.5))
+		var key := "%d|%d" % [band, side]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(part)
+	var chunks: Array[MeshInstance3D] = []
+	for key: String in groups:
+		var parts: Array = groups[key]
+		var center := Vector3.ZERO
+		for part: Array in parts:
+			center += part[2]
+		center /= parts.size()
+		var moved := []
+		for part: Array in parts:
+			var copy := part.duplicate()
+			copy[2] = part[2] - center
+			moved.append(copy)
+		var chunk := MeshInstance3D.new()
+		chunk.mesh = BlockMesh.merge(moved, [_dark] + _lights)
+		chunk.scale = Vector3.ONE * SCALE
+		chunk.position = center * SCALE
+		add_child(chunk)
+		chunks.append(chunk)
+	_whole.queue_free()
+	return chunks
+
+
+## Para el final: las luces parpadean más deprisa y van hacia `color` (0-1).
+func overheat(amount: float, color: Color) -> void:
+	_heat = amount
+	_heat_color = color
 
 
 func _parts() -> Array:
@@ -103,9 +148,11 @@ func _process(delta: float) -> void:
 				g.y = randf_range(0.05, 0.3) if g.x > 0.5 else randf_range(0.7, 1.0)
 				g.z = absf(g.y - g.x) / randf_range(FADE_TIME.x, FADE_TIME.y)
 				g.w = randf_range(HOLD_TIME.x, HOLD_TIME.y)
-		g.x = move_toward(g.x, g.y, g.z * delta)
+		g.x = move_toward(g.x, g.y, g.z * delta * (1.0 + _heat * 6.0))
+		if _heat > 0.0:
+			g.w -= delta * _heat * 4.0
 		_glow[i] = g
-		var color := COLORS[i] * g.x
+		var color := COLORS[i].lerp(_heat_color, _heat) * maxf(g.x, _heat * 0.8)
 		color.a = _lights[i].albedo_color.a
 		_lights[i].albedo_color = color
 		_lights[i].emission = color

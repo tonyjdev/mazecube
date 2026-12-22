@@ -139,6 +139,8 @@ const ARENAS := {
 	},
 	# Desprendimientos: un pasillo con un grupo de tres, una sala con dos sueltos
 	# y un puente con un grupo de dos.
+	# El final del juego (ver OriginFinale): lo lanza Game sin tablero propio.
+	"final": {},
 	"desprendimientos": {
 		"star_turns": 100,
 		"start_heading": Vector2i(1, 0),
