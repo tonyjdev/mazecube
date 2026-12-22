@@ -9,6 +9,8 @@ extends Node3D
 ##   arriba (salida del 76).
 ## - "up": escalera que sube hacia el sur hasta un arco, con hierba y la luz del día al
 ##   otro lado (meta del 100).
+## - "emerge": boca de piedra al oeste, en la roca del risco, de la que sale la
+##   escalera que sube de las mazmorras (salida del 101).
 ##
 ## La cámara mira siempre desde el sur: lo alto va al sur de la casilla para no taparla.
 
@@ -28,12 +30,14 @@ const FLAT := Vector3.ZERO
 const CELLS := {
 	"down": [Vector2i(0, 1), Vector2i(0, 2)],
 	"arrival": [Vector2i(-1, 0)],
+	"emerge": [Vector2i(-1, 0)],
 	"up": [Vector2i(0, 1), Vector2i(0, 2), Vector2i(-1, 3), Vector2i(0, 3), Vector2i(1, 3), Vector2i(-1, 4), Vector2i(0, 4),
 		Vector2i(1, 4)],
 }
 ## Tipo -> luz del día (0-1) de las casillas, en los niveles a oscuras (ver Darkness).
 const DAYLIGHT := {
 	"down": {},
+	"emerge": {},
 	"arrival": {Vector2i(-1, 0): 0.7, Vector2i(-2, 0): 1.0, Vector2i(-2, -1): 0.5, Vector2i(-2, 1): 0.5},
 	# También detrás del arco: lo alto cae, en pantalla, sobre la casilla del norte.
 	"up": {Vector2i(0, 1): 0.45, Vector2i(-1, 2): 0.7, Vector2i(0, 2): 0.9, Vector2i(1, 2): 0.7, Vector2i(2, 2): 0.6,
@@ -65,7 +69,8 @@ static func daylight_of(gates: Array) -> Dictionary:
 
 func _init(kind: String) -> void:
 	if not _meshes.has(kind):
-		var parts: Array = _down() if kind == "down" else _arrival() if kind == "arrival" else _up()
+		var parts: Array = _down() if kind == "down" else _arrival() if kind == "arrival" \
+			else _emerge() if kind == "emerge" else _up()
 		_meshes[kind] = WallScenery._bake(parts)
 	var body := MeshInstance3D.new()
 	body.mesh = _meshes[kind]
@@ -146,6 +151,35 @@ static func _arrival() -> Array:
 		parts.append(_block(-1.66, 1.40, side * 0.68, Vector3(0.50, 0.12, 0.46), STONE[0]))
 	parts.append(_block(-1.66, 1.52, 0, Vector3(0.40, 0.20, 1.80), STONE[2]))
 	parts.append(_block(-1.66, 1.72, 0, Vector3(0.30, 0.12, 0.46), STONE[1]))
+	return parts
+
+
+static func _emerge() -> Array:
+	var parts := []
+	# Peldaños que bajan hacia el oeste, cada vez más oscuros, hasta perderse en la roca.
+	for k in 6:
+		var top := -RISE * (k + 1)
+		parts.append(_block(-0.5 - (k + 0.5) * 0.2, -1.2, 0, Vector3(0.2, 1.2 + top, 0.9),
+			STONE[1 + k % 2].darkened(0.12 + 0.12 * k)))
+	parts.append(_block(-1.95, -1.2, 0, Vector3(0.5, 0.2, 0.9), Color(0.05, 0.05, 0.06)))
+	# Paredes de la bajada.
+	for side: float in [-1.0, 1.0]:
+		parts.append(_block(-1.1, -1.2, side * 0.5, Vector3(1.2, 1.7, 0.12), STONE[0].darkened(0.3)))
+	# Roca del risco en la que se mete la escalera.
+	parts.append(_block(-2.35, -1.2, 0, Vector3(0.9, 2.6, 2.4), STONE[0]))
+	parts.append(_block(-2.2, 1.4, -0.2, Vector3(0.7, 0.45, 1.6), STONE[1]))
+	parts.append(_block(-1.7, 0.5, -0.95, Vector3(0.6, 0.55, 0.5), STONE[1]))
+	parts.append(_block(-1.75, 0.5, 0.95, Vector3(0.5, 0.35, 0.45), STONE[0]))
+	# Marco de la boca: dos jambas y un dintel, con musgo.
+	for side: float in [-1.0, 1.0]:
+		parts.append(_block(-1.55, 0.0, side * 0.62, Vector3(0.36, 1.3, 0.30), STONE[2]))
+		parts.append(_block(-1.55, 0.0, side * 0.62, Vector3(0.44, 0.14, 0.38), STONE[1]))
+	parts.append(_block(-1.55, 1.3, 0, Vector3(0.44, 0.24, 1.6), STONE[2]))
+	parts.append(_block(-1.55, 1.54, 0, Vector3(0.30, 0.12, 0.5), STONE[1]))
+	# Oscuridad del túnel, detrás del marco.
+	parts.append(_block(-1.8, -0.3, 0, Vector3(0.06, 1.6, 0.94), Color(0.04, 0.04, 0.05)))
+	parts.append(_block(-1.36, 0.9, 0.76, Vector3(0.03, 0.40, 0.14), MOSS))
+	parts.append(_block(-1.36, 1.3, -0.3, Vector3(0.03, 0.12, 0.5), MOSS))
 	return parts
 
 
