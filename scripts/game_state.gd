@@ -459,6 +459,9 @@ func reset_progress() -> void:
 	_level_rewards.clear()
 	_opened_chests.clear()
 	_abilities.clear()
+	# Al volver a conseguirlas, se vuelve a enseñar su gesto.
+	for id in Abilities.ids():
+		_tips_seen.erase(Abilities.tip(id))
 	_maps.clear()
 	current_level = 0
 	_save_progress()

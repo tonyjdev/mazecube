@@ -106,6 +106,11 @@ func start_level(data: Dictionary) -> void:
 	_arrow_only = data.get("guide", "") == "arrow"
 
 
+## El nivel enseña a girar.
+func has_turns() -> bool:
+	return not _turns.is_empty()
+
+
 ## Solo valen los giros que pide la guía, y en su momento.
 func locks_input() -> bool:
 	return not _turns.is_empty() and not _arrow_only

@@ -76,6 +76,16 @@ const CHEST_COINS_MIN := 4
 const CHEST_COINS_MAX := 7
 
 
+## Habilidades que se hacen con un gesto, en el orden en que se enseñan (ver
+## AbilityTutorial).
+const GESTURES: Array[String] = [REVERSE, DASH, STOMP, IMMUNITY]
+
+
+## Aviso con que se apunta que ya se conoce su gesto (ver GameState.has_seen_tip).
+static func tip(id: String) -> String:
+	return "ability_" + id
+
+
 static func ids() -> Array[String]:
 	var list: Array[String] = []
 	for entry in CATALOG:

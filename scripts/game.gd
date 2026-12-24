@@ -74,6 +74,12 @@ extends Node3D
 ## momento; lo demás se descarta, también las habilidades. Con "guide": "arrow"
 ## solo sale la flecha del cubo, sin cámara lenta y con los controles libres.
 ##
+## Tutorial de las habilidades (ver AbilityTutorial): la primera vez que se tiene
+## la media vuelta, el dash, el pisotón o la inmunidad, en cuanto se puede usar
+## sin peligro la partida se detiene y una mano enseña su gesto hasta que el
+## jugador lo hace; entonces sigue y el cubo lo hace. Si lo usa antes por su
+## cuenta, ya no sale. Con la pausa se esconde y vuelve a salir al reanudar.
+##
 ## Controles:
 ##   Media vuelta: pulsar izquierda y derecha a la vez (con el otro lado aún
 ##   pulsado, o con menos de SIMULTANEOUS_WINDOW segundos de diferencia). La
@@ -155,6 +161,12 @@ const RESUME_RAMP_TIME := 1.0
 ## entrar y salir.
 const GUIDE_SPEED := 0.12
 const GUIDE_RAMP_TIME := 0.15
+## Tutorial de las habilidades: segundos de juego antes del primero y entre uno y
+## otro, y casillas del cubo a un puente colgante a partir de las cuales enseña el
+## pisotón (lo tiraría).
+const TUTORIAL_START_WAIT := 0.8
+const TUTORIAL_INTERVAL := 2.5
+const TUTORIAL_BRIDGE_DISTANCE := 4
 ## Tiempo máximo que el cubo espera a la cámara para reaparecer tras morir.
 const RESPAWN_CAMERA_WAIT := 3.0
 ## Distancia (en casillas) del cubo a una bomba que explota a partir de la cual
@@ -221,6 +233,9 @@ var _locked_toast: Label
 var _hint_arrow: HintArrow
 var _restart_hint := false
 var _guide: TurnGuide
+## Gesto de una habilidad nueva y lo que falta (segundos) para poder enseñar otro.
+var _tutorial: AbilityTutorial
+var _tutorial_wait := 0.0
 var _toast_tween: Tween
 ## Pantalla de nivel completado: recompensa de la partida y lo ganado.
 var _reward_label: Label
@@ -283,6 +298,11 @@ func _ready() -> void:
 	add_child(hint_layer)
 	_hint_arrow = HintArrow.new()
 	hint_layer.add_child(_hint_arrow)
+	var tutorial_layer := CanvasLayer.new()
+	tutorial_layer.layer = 8
+	add_child(tutorial_layer)
+	_tutorial = AbilityTutorial.new()
+	tutorial_layer.add_child(_tutorial)
 	_guide = TurnGuide.new()
 	add_child(_guide)
 	_guide.setup(cube, $UI)
@@ -464,7 +484,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
-	if get_tree().paused:
+	if get_tree().paused and not _tutorial.is_open():
 		return
 
 	if event is InputEventScreenTouch:
@@ -479,8 +499,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not info["committed"] and not info["done"] and not _is_swipe_attempt(info):
 					_press_side(info["side"])
 				_gestures.erase(touch.index)
-		elif _is_near_pause_button(touch.position):
-			# Margen alrededor del botón del mapa: abre la pausa como el botón.
+		elif _is_near_pause_button(touch.position) \
+				or (_tutorial.is_open() and _is_over_buttons(touch.position)):
+			# Margen alrededor del botón del mapa: abre la pausa como el botón (que
+			# con el tutorial está detenido).
 			pause_button.pressed.emit()
 			get_viewport().set_input_as_handled()
 		elif not _is_over_buttons(touch.position):
@@ -548,10 +570,20 @@ func _press_side(side: int) -> void:
 	var simultaneous: bool = _is_side_held(other) \
 		or now - int(_side_pressed_at[other]) <= int(SIMULTANEOUS_WINDOW * 1000.0)
 	_side_pressed_at[side] = now
+	if _tutorial.is_open():
+		if simultaneous and _tutorial.ability == Abilities.REVERSE:
+			_side_pressed_at[other] = -100000
+			_finish_tutorial()
+			_guide.cancel_queued()
+			cube.request_reverse()
+			_flash_hint(left_hint)
+			_flash_hint(right_hint)
+		return
 	# Sin la media vuelta comprada, son dos giros normales.
 	if simultaneous and GameState.has_ability(Abilities.REVERSE):
 		# Evita que una tercera pulsación cuente otra vez con la misma.
 		_side_pressed_at[other] = -100000
+		GameState.mark_tip_seen(Abilities.tip(Abilities.REVERSE))
 		_guide.cancel_queued()
 		cube.request_reverse()
 		_flash_hint(left_hint)
@@ -604,6 +636,12 @@ func _request_ability(id: String) -> void:
 	if not GameState.has_ability(id):
 		_show_locked_toast()
 		return
+	if _tutorial.is_open():
+		if _tutorial.ability != id:
+			_reject_input()
+			return
+		_finish_tutorial()
+	GameState.mark_tip_seen(Abilities.tip(id))
 	match id:
 		Abilities.DASH:
 			cube.request_dash()
@@ -611,6 +649,60 @@ func _request_ability(id: String) -> void:
 			cube.request_stomp()
 		Abilities.IMMUNITY:
 			cube.request_immunity()
+
+
+## Enseña el gesto de una habilidad que se tiene y aún no se ha usado, si ahora se
+## puede hacer sin peligro.
+func _update_tutorial(delta: float) -> void:
+	if cube.is_appearing() or cube.is_finished or cube.is_teleporting() or cube._dead or cube._flying \
+			or cube._dashing or cube._stomping:
+		return
+	_tutorial_wait = maxf(_tutorial_wait - delta, 0.0)
+	if _tutorial_wait > 0.0 or _in_boss_arena or _inside or _restarting or _pausing \
+			or GameState.is_loading or _guide.has_turns() or (level.boss and level.boss.is_shown()):
+		return
+	for id in Abilities.GESTURES:
+		if GameState.has_ability(id) and not GameState.has_seen_tip(Abilities.tip(id)) \
+				and _is_good_to_try(id):
+			_stop_speed_ramp()
+			get_tree().paused = true
+			_clear_held_sides()
+			_tutorial.open(id)
+			return
+
+
+## La habilidad se hará al llegar a la casilla siguiente (la inmunidad, al
+## momento): no tiene que matar al cubo, perderse ni estropearle el nivel.
+func _is_good_to_try(id: String) -> bool:
+	if id != Abilities.REVERSE and (cube.strength() < 1.0 or cube.is_immune()):
+		return false
+	var at := cube.roll_target()
+	if at == level.goal_cell or level.teleport_partner(at) != Level.NO_CELL or level.geyser_reach(at) > 0:
+		return false
+	match id:
+		Abilities.DASH:
+			return level.is_walkable(at + cube.heading)
+		Abilities.STOMP:
+			for x in range(-TUTORIAL_BRIDGE_DISTANCE, TUTORIAL_BRIDGE_DISTANCE + 1):
+				for y in range(-TUTORIAL_BRIDGE_DISTANCE, TUTORIAL_BRIDGE_DISTANCE + 1):
+					if level.is_bridge(at + Vector2i(x, y)):
+						return false
+		Abilities.REVERSE:
+			# Hacia atrás no puede haber vacío ni la tienda (se volvería a abrir).
+			var behind := at - cube.heading
+			while level.is_walkable(behind):
+				behind -= cube.heading
+			return not level.is_void(behind) and not level.is_shop(behind)
+	return true
+
+
+## Ha hecho el gesto: no se vuelve a enseñar y la partida sigue.
+func _finish_tutorial() -> void:
+	GameState.mark_tip_seen(Abilities.tip(_tutorial.ability))
+	_tutorial.close()
+	_tutorial_wait = TUTORIAL_INTERVAL
+	get_tree().paused = false
+	_start_speed_ramp()
 
 
 func _hint_of(side: int) -> Label:
@@ -827,15 +919,16 @@ func _update_gestures() -> void:
 			_press_side(info["side"])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not get_tree().paused:
 		_mark_seen()
 	strength_bar.value = cube.strength()
 	strength_bar.immunity = cube.immunity_left() / maxf(cube.immunity_time, 0.001)
-	if not _gestures.is_empty() and not get_tree().paused:
+	if not _gestures.is_empty() and (_tutorial.is_open() or not get_tree().paused):
 		_update_gestures()
 	if not get_tree().paused:
 		_guide.update()
+		_update_tutorial(delta)
 
 
 func _clear_held_sides() -> void:
@@ -863,6 +956,7 @@ func _set_paused(paused: bool) -> void:
 		if complete_menu.visible or pause_menu.visible or _restarting or _pausing \
 				or _shop.is_open():
 			return
+		_tutorial.close()
 		_stop_speed_ramp()
 		get_tree().paused = true
 		Music.set_muffled(true)
@@ -982,6 +1076,7 @@ func _restart_with_fade() -> void:
 	if _restarting or GameState.is_loading:
 		return
 	_restarting = true
+	_tutorial.close()
 	_stop_speed_ramp()
 	get_tree().paused = true
 	await GameState.fade_to_black()
@@ -1009,6 +1104,10 @@ func _start_board() -> void:
 	level.opened_chests = GameState.opened_chests(current_level)
 	_restart_hint = false
 	_hint_arrow.hide_arrow()
+	if _tutorial.is_open():
+		_tutorial.close()
+		get_tree().paused = false
+	_tutorial_wait = TUTORIAL_START_WAIT
 	var guided := not _in_boss_arena and not _inside
 	_guide.start_level(Levels.get_level(current_level) if guided else {})
 	level.build()
