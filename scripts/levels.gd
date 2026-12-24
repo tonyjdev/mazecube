@@ -10,7 +10,7 @@ extends RefCounted
 ## (1 en los niveles 3-5, 2 en los 6-8 y 3 en los 9-10).
 ## Power ups (ver PowerUpCatalog): s = velocidad (en los niveles 4, 7 y 9).
 ## Muros destructibles: '1'..'5' = golpes que aguantan (5 pocas grietas, 1
-## muchas). En los niveles 2, 5, 7 y 10 hay que romperlos para pasar; en el 8
+## muchas). En los niveles 5, 7 y 10 hay que romperlos para pasar; en el 8
 ## es un atajo (sin romperlo harían falta 26 giros en vez de 14).
 ## Botones y barrotes (niveles 11-13): barrotes 'c' 'd' 'e' 'f' 'h' (grupo;
 ## minúscula = empiezan abiertos, mayúscula = cerrados) y botones 'p' 'q' 't'
@@ -111,6 +111,12 @@ extends RefCounted
 ## start_heading es el rumbo inicial en casillas (x, z): (1, 0) derecha,
 ## (-1, 0) izquierda, (0, 1) abajo, (0, -1) arriba.
 ##
+## "guided_turns" (opcional): giros de los niveles para aprender. Al llegar el
+## cubo a "cell" con ese "heading", cámara lenta y flechas que enseñan a girar
+## hacia "turn" (-1 izquierda, 1 derecha); en todo el nivel solo se pueden pedir
+## esos giros. Con "guide": "arrow", solo la flecha del cubo, sin cámara lenta y
+## con los controles libres (ver TurnGuide).
+##
 ## "gates" (opcional): escalinatas de entrada y salida de las mazmorras junto a
 ## la salida o la meta; solo se ven (ver Gateway).
 ##
@@ -141,35 +147,53 @@ const SHOP_EVERY := 10
 const LIST: Array[Dictionary] = [
 	{
 		"name": "Primer giro",
-		"turns": 1,
+		"turns": 3,
 		"start_heading": Vector2i(1, 0),
 		"layout": [
-			"#########",
-			"#A......#",
-			"#######.#",
-			"#######B#",
-			"#########",
+			"###########",
+			"#########B#",
+			"#########.#",
+			"#########.#",
+			"#####.....#",
+			"#####.#####",
+			"#####.#####",
+			"#A....#####",
+			"###########",
 		],
-		"collectible": Vector2i(6, 1),
-		"star_turns": 4,
+		"collectible": Vector2i(7, 4),
+		"star_turns": 6,
+		"guided_turns": [
+			{"cell": Vector2i(5, 7), "heading": Vector2i(1, 0), "turn": -1},
+			{"cell": Vector2i(5, 4), "heading": Vector2i(0, -1), "turn": 1},
+			{"cell": Vector2i(9, 4), "heading": Vector2i(1, 0), "turn": -1},
+		],
 	},
 	{
-		"name": "El muro",
-		"turns": 3,
-		"start_heading": Vector2i(0, -1),
+		"name": "Vueltas y vueltas",
+		"turns": 7,
+		"start_heading": Vector2i(0, 1),
 		"layout": [
-			"#######",
-			"#.....#",
-			"#A###.#",
-			"#.#...#",
-			"#.###.#",
-			"#...#3#",
-			"#####.#",
-			"#...B.#",
-			"#######",
+			"###########",
+			"#A##......#",
+			"#.##.####.#",
+			"#.##.####.#",
+			"#.##.#....#",
+			"#.##.#.####",
+			"#.##.#.####",
+			"#....#...B#",
+			"###########",
 		],
-		"collectible": Vector2i(3, 5),
-		"star_turns": 8,
+		"collectible": Vector2i(7, 4),
+		"star_turns": 10,
+		"guided_turns": [
+			{"cell": Vector2i(1, 7), "heading": Vector2i(0, 1), "turn": -1},
+			{"cell": Vector2i(4, 7), "heading": Vector2i(1, 0), "turn": -1},
+			{"cell": Vector2i(4, 1), "heading": Vector2i(0, -1), "turn": 1},
+			{"cell": Vector2i(9, 1), "heading": Vector2i(1, 0), "turn": 1},
+			{"cell": Vector2i(9, 4), "heading": Vector2i(0, 1), "turn": 1},
+			{"cell": Vector2i(6, 4), "heading": Vector2i(-1, 0), "turn": -1},
+			{"cell": Vector2i(6, 7), "heading": Vector2i(0, 1), "turn": -1},
+		],
 	},
 	{
 		"name": "La llave",
@@ -186,6 +210,15 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(9, 2),
 		"star_turns": 8,
+		"guide": "arrow",
+		"guided_turns": [
+			{"cell": Vector2i(5, 3), "heading": Vector2i(1, 0), "turn": -1},
+			{"cell": Vector2i(5, 1), "heading": Vector2i(0, -1), "turn": 1},
+			{"cell": Vector2i(7, 1), "heading": Vector2i(1, 0), "turn": 1},
+			{"cell": Vector2i(7, 3), "heading": Vector2i(0, 1), "turn": -1},
+			{"cell": Vector2i(9, 3), "heading": Vector2i(1, 0), "turn": -1, "before_key": "y"},
+			{"cell": Vector2i(9, 3), "heading": Vector2i(1, 0), "turn": 1, "after_key": "y"},
+		],
 	},
 	{
 		"name": "A toda prisa",

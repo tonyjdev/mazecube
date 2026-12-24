@@ -62,6 +62,11 @@ El diseño busca combinar **lógica y planificación** con **controles y reglas 
 - **No hay flecha de rumbo** sobre el cubo (se quitó, también su opción). Las indicaciones de giro de la pantalla se resaltan al pulsar.
 - Si el giro no se puede realizar (apartado 2.5), suena un aviso y el móvil **vibra muy levemente** (si la vibración está activada).
 
+- **Giros guiados — Implementada en el prototipo:** en los niveles 1 (izquierda → derecha → izquierda) y 2 (2 a la izquierda, 3 a la derecha y 2 a la izquierda, para ver los giros con el cubo en otros rumbos), para aprender a girar, al llegar a cada esquina el juego se pone en **cámara lenta** y salen dos **flechas rojas**: una sobre el cubo, que recorre una y otra vez el camino que hay que seguir, doblándose en forma de L (primero la punta y luego la cola), y otra abajo que señala el lado que hay que pulsar.
+  - Solo se puede pedir **ese giro y en ese momento**; cualquier otra pulsación o deslizamiento se descarta con el aviso de siempre.
+  - Si no se hace, el cubo rebota y, al volver a la esquina, las flechas salen otra vez.
+  - En el **nivel 3** solo sale la **flecha del cubo**, una casilla antes de la esquina, **sin cámara lenta** y con todos los controles libres. Si se pulsa ya el lado que señala, el giro se hace al llegar a la esquina.
+
 ### 2.7. Momento en que se aplica un giro — Implementada en el prototipo
 
 - La pulsación se detecta en cualquier momento, pero el giro se aplica en el **siguiente límite entre casillas**, cuando el cubo termina el vuelco en curso y antes de empezar el siguiente.
@@ -465,8 +470,8 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 - El resolvedor sí simula el **desgaste de los puentes colgantes** (las salidas que le quedan a cada casilla forman parte del estado): nunca usa un puente más veces de las que aguanta. También comprueba su forma (recta, con vacío a los lados y suelo en los extremos).
 - Ese mínimo se calcula con un **resolvedor automático** que también comprueba que todos los niveles tienen solución.
 - **Los niveles actuales son de prueba de mecánicas**; los niveles definitivos los proporcionará el diseñador.
-- Los niveles de prueba van de **1 a 27 giros** y crecen de forma progresiva, de **9×5 a 23×17 casillas** (en torno a un 15-20% más de casillas cada uno), alternando mapas apaisados y verticales. Los niveles pequeños caben enteros en pantalla; en los grandes la cámara sigue al cubo.
-- Desde el nivel 3 incluyen parejas llave/puerta, y cada puerta es imprescindible (convertida en muro, el nivel no tendría solución). Los niveles 4 y 7 tienen un power up de velocidad y el 9 tres seguidos, para probar la acumulación. Hay muros destructibles en los niveles 2, 5, 7 y 10 (hay que romperlos para pasar) y en el 8 (un atajo: sin romperlo harían falta 26 giros en vez de 14). Los niveles 11 a 13 introducen los botones y barrotes; cada botón es imprescindible (sin él, el nivel no tendría solución). Los niveles 14 a 16 presentan los enemigos, uno por nivel, en laberintos con bucles para poder esquivarlos; por eso sus giros mínimos no siguen la progresión.
+- Los niveles de prueba van de **1 a 27 giros** y crecen de forma progresiva, de **11×7 a 23×17 casillas** (en torno a un 15-20% más de casillas cada uno), alternando mapas apaisados y verticales. Los niveles pequeños caben enteros en pantalla; en los grandes la cámara sigue al cubo.
+- Desde el nivel 3 incluyen parejas llave/puerta, y cada puerta es imprescindible (convertida en muro, el nivel no tendría solución). Los niveles 4 y 7 tienen un power up de velocidad y el 9 tres seguidos, para probar la acumulación. Hay muros destructibles en los niveles 5, 7 y 10 (hay que romperlos para pasar) y en el 8 (un atajo: sin romperlo harían falta 26 giros en vez de 14). Los niveles 11 a 13 introducen los botones y barrotes; cada botón es imprescindible (sin él, el nivel no tendría solución). Los niveles 14 a 16 presentan los enemigos, uno por nivel, en laberintos con bucles para poder esquivarlos; por eso sus giros mínimos no siguen la progresión.
 - Los niveles **17 a 31** (menos el 25) son **mapas grandes** (de 27×19 a 64×34 casillas) que combinan todos los mecanismos y enemigos, con dificultad creciente de **27 a 64 giros**. Se alternan dos tipos de mapa: **salas y pasillos** (salas rectangulares, algunas con pilares, unidas por pasillos de una casilla, rectos o en zigzag) y **laberintos** con pocos bucles. Las puertas, los barrotes cerrados y los muros destructibles están siempre en pasillos de paso obligado (son imprescindibles), cada llave está entre su puerta y la anterior (a ser posible en un rincón apartado) y cada **botón está a 6 casillas o menos de sus barrotes**, para que se vean juntos. Los patrulleros rodean salas o recorren pasillos rectos con salida lateral, lejos de la salida y los perseguidores empiezan a 12 casillas o más de ella.
 - Los niveles **32** («Al borde», 33×26, 23 giros) y **33** («El abismo», 39×27, 33 giros) presentan el **vacío**: islas y mesetas unidas por puentes, con puentes sin salida como trampa. El 32 tiene dos parejas llave/puerta y un power up de velocidad en un puente; el 33 añade un patrullero que rodea una meseta, un perseguidor en otra, un botón con barrotes que guardan una llave y un muro destructible, todos imprescindibles.
 - Los niveles **34** («El puente colgante», 22×9, 8 giros), **35** («Tablones gastados», 27×9, 13 giros) y **36** («Tres puentes», 31×23, 23 giros) presentan los **puentes colgantes**. En el 34 se cruza el puente dos veces (ida a por la llave y vuelta) y queda al 50 %. En el 35 hay que cruzarlo exactamente las 3 veces que aguanta (queda al 25 %), y si el cubo no gira nada más llegar a la isla de la derecha rebota y gasta una travesía. En el 36 hay tres islas y tres puentes: la ruta corta exigiría cruzar 4 veces el puente principal, así que hay que dar al menos una vez la vuelta por la isla del sur, donde ronda un perseguidor que no puede seguir al cubo a los puentes.
@@ -489,8 +494,8 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 
 | Nivel | Nombre | Tamaño | Forma | Parejas llave/puerta | Muros destructibles | Power ups | Botones y barrotes | Giros mínimos |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Primer giro | 9×5 | apaisado | — | — | — | — | 1 |
-| 2 | El muro | 7×9 | vertical | — | 1 (3 golpes) | — | — | 3 |
+| 1 | Primer giro | 11×9 | apaisado | — | — | — | — | 3 |
+| 2 | Vueltas y vueltas | 11×9 | apaisado | — | — | — | — | 7 |
 | 3 | La llave | 11×7 | apaisado | amarilla | — | — | — | 5 |
 | 4 | A toda prisa | 7×13 | vertical | naranja | — | 1 velocidad | — | 7 |
 | 5 | Escombros | 13×9 | apaisado | roja | 1 (4 golpes) | — | — | 9 |

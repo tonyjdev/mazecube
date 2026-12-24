@@ -306,7 +306,7 @@ const MESSAGES := {
 		"TIP_BOMBS": "Cannons on top of walls lob bombs at you when you're in range. They land in your path and go off a few seconds later: get off the red tiles before they blow.",
 		"TIP_IMMUNITY": "Swipe sideways and the cube will be immune for 3 seconds: enemies, spikes, lasers and bombs can't hurt it. It uses up all your strength and won't save you from falling into the void.",
 		"Primer giro": "First Turn",
-		"El muro": "The Wall",
+		"Vueltas y vueltas": "Round and Round",
 		"La llave": "The Key",
 		"A toda prisa": "In a Hurry",
 		"Escombros": "Rubble",

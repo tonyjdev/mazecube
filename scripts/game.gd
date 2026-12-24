@@ -68,6 +68,12 @@ extends Node3D
 ## inmunidad, recarga de la fuerza, alcance del imán) al empezar el nivel y
 ## al salir de la tienda.
 ##
+## Niveles guiados (campo "guided_turns", ver TurnGuide): antes de cada giro el
+## juego se pone en cámara lenta (GUIDE_SPEED) y unas flechas rojas enseñan
+## hacia dónde girar y qué lado pulsar. Solo se puede pedir ese giro y en ese
+## momento; lo demás se descarta, también las habilidades. Con "guide": "arrow"
+## solo sale la flecha del cubo, sin cámara lenta y con los controles libres.
+##
 ## Controles:
 ##   Media vuelta: pulsar izquierda y derecha a la vez (con el otro lado aún
 ##   pulsado, o con menos de SIMULTANEOUS_WINDOW segundos de diferencia). La
@@ -145,6 +151,10 @@ const SWIPE_DIRECTION_RATIO := 1.5
 const PAUSE_HIT_MARGIN := 36.0
 ## Tiempo que tarda el juego en recuperar su velocidad al salir de la pausa.
 const RESUME_RAMP_TIME := 1.0
+## Cámara lenta de los giros guiados y lo que tarda (en segundos reales) en
+## entrar y salir.
+const GUIDE_SPEED := 0.12
+const GUIDE_RAMP_TIME := 0.15
 ## Tiempo máximo que el cubo espera a la cámara para reaparecer tras morir.
 const RESPAWN_CAMERA_WAIT := 3.0
 ## Distancia (en casillas) del cubo a una bomba que explota a partir de la cual
@@ -210,6 +220,7 @@ var _locked_toast: Label
 ## Flecha de ayuda (ver _check_restart_hint) y si está guiando a reiniciar.
 var _hint_arrow: HintArrow
 var _restart_hint := false
+var _guide: TurnGuide
 var _toast_tween: Tween
 ## Pantalla de nivel completado: recompensa de la partida y lo ganado.
 var _reward_label: Label
@@ -272,6 +283,11 @@ func _ready() -> void:
 	add_child(hint_layer)
 	_hint_arrow = HintArrow.new()
 	hint_layer.add_child(_hint_arrow)
+	_guide = TurnGuide.new()
+	add_child(_guide)
+	_guide.setup(cube, $UI)
+	_guide.started.connect(_on_guide_started)
+	_guide.ended.connect(_on_guide_ended)
 
 	cube.reached_goal.connect(_on_reached_goal)
 	level.cube = cube
@@ -520,6 +536,13 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Pulsación de un lado: giro hacia ese lado o, si el otro lado sigue pulsado
 ## o se acaba de pulsar, media vuelta.
 func _press_side(side: int) -> void:
+	if _guide.locks_input():
+		if _guide.accept(side):
+			cube.request_turn(side)
+			_flash_hint(_hint_of(side))
+		else:
+			_reject_input()
+		return
 	var other := -side
 	var now := Time.get_ticks_msec()
 	var simultaneous: bool = _is_side_held(other) \
@@ -529,12 +552,14 @@ func _press_side(side: int) -> void:
 	if simultaneous and GameState.has_ability(Abilities.REVERSE):
 		# Evita que una tercera pulsación cuente otra vez con la misma.
 		_side_pressed_at[other] = -100000
+		_guide.cancel_queued()
 		cube.request_reverse()
 		_flash_hint(left_hint)
 		_flash_hint(right_hint)
 	else:
-		cube.request_turn(side)
-		_flash_hint(left_hint if side == RollingCube.TURN_LEFT else right_hint)
+		if not _guide.queue(side):
+			cube.request_turn(side)
+		_flash_hint(_hint_of(side))
 
 
 ## Deslizamiento del dedo `index`: si en SWIPE_MAX_TIME o menos ha recorrido
@@ -553,7 +578,13 @@ func _try_swipe(index: int) -> bool:
 	if not vertical and not sideways:
 		return false
 	info["done"] = true
+	if _guide.locks_input():
+		# El giro guiado ya pedido no se anula.
+		_touches.erase(index)
+		_reject_input()
+		return true
 	if info["committed"]:
+		_guide.cancel_queued()
 		cube.cancel_turn()
 		_touches.erase(index)
 	if sideways:
@@ -567,6 +598,9 @@ func _try_swipe(index: int) -> bool:
 
 ## Pide el dash, el pisotón o la inmunidad, si se tiene; si no, avisa.
 func _request_ability(id: String) -> void:
+	if _guide.locks_input():
+		_reject_input()
+		return
 	if not GameState.has_ability(id):
 		_show_locked_toast()
 		return
@@ -579,9 +613,32 @@ func _request_ability(id: String) -> void:
 			cube.request_immunity()
 
 
-func _show_locked_toast() -> void:
+func _hint_of(side: int) -> Label:
+	return left_hint if side == RollingCube.TURN_LEFT else right_hint
+
+
+func _reject_input() -> void:
 	Sfx.play("reject")
 	GameState.vibrate(GameState.VIBRATION_TURN_REJECTED)
+
+
+## Giro guiado: cámara lenta y la indicación de su lado, encendida.
+func _on_guide_started(side: int) -> void:
+	var hint := _hint_of(side)
+	if _hint_tweens.has(hint) and _hint_tweens[hint].is_valid():
+		_hint_tweens[hint].kill()
+	hint.modulate.a = 1.0
+	_ramp_speed(GUIDE_SPEED, GUIDE_RAMP_TIME)
+
+
+func _on_guide_ended() -> void:
+	left_hint.modulate.a = HINT_IDLE_ALPHA
+	right_hint.modulate.a = HINT_IDLE_ALPHA
+	_ramp_speed(1.0, GUIDE_RAMP_TIME)
+
+
+func _show_locked_toast() -> void:
+	_reject_input()
 	_show_toast("ABILITY_LOCKED", LOCKED_TOAST_TIME)
 
 
@@ -777,6 +834,8 @@ func _process(_delta: float) -> void:
 	strength_bar.immunity = cube.immunity_left() / maxf(cube.immunity_time, 0.001)
 	if not _gestures.is_empty() and not get_tree().paused:
 		_update_gestures()
+	if not get_tree().paused:
+		_guide.update()
 
 
 func _clear_held_sides() -> void:
@@ -857,13 +916,21 @@ func _unfreeze_backdrop() -> void:
 	_snapshot.texture = null
 
 
-## La velocidad del juego sube de 0 a la normal (ease-in cúbica).
+## La velocidad del juego sube de 0 a la normal, o a la de la cámara lenta si
+## hay un giro guiado (ease-in cúbica).
 func _start_speed_ramp() -> void:
 	_stop_speed_ramp()
 	Engine.time_scale = 0.0
-	_speed_tween = create_tween().set_ignore_time_scale(true)
-	_speed_tween.tween_property(Engine, "time_scale", 1.0, RESUME_RAMP_TIME) \
+	_ramp_speed(GUIDE_SPEED if _guide.locks_input() and _guide.is_active() else 1.0, RESUME_RAMP_TIME) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+
+
+## Lleva la velocidad del juego de la actual a `speed` en `time` segundos reales.
+func _ramp_speed(speed: float, time: float) -> PropertyTweener:
+	if _speed_tween and _speed_tween.is_valid():
+		_speed_tween.kill()
+	_speed_tween = create_tween().set_ignore_time_scale(true)
+	return _speed_tween.tween_property(Engine, "time_scale", speed, time)
 
 
 func _stop_speed_ramp() -> void:
@@ -942,6 +1009,8 @@ func _start_board() -> void:
 	level.opened_chests = GameState.opened_chests(current_level)
 	_restart_hint = false
 	_hint_arrow.hide_arrow()
+	var guided := not _in_boss_arena and not _inside
+	_guide.start_level(Levels.get_level(current_level) if guided else {})
 	level.build()
 	# Con el mapa comprado (ver GameState.buy_map), el de la pausa se ve entero.
 	if GameState.has_map(current_level):

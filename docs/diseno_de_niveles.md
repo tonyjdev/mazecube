@@ -104,7 +104,7 @@ de destruirlo.
 ### Recomendaciones (no las obliga el validador)
 
 - **Tamaño y dificultad progresivos**: los niveles actuales crecen un 15-20 % de casillas cada uno
-  y alternan forma **apaisada** y **vertical**. Referencias actuales: nivel 1 = 9×5 y 1 giro;
+  y alternan forma **apaisada** y **vertical**. Referencias actuales: nivel 1 = 11×9 y 3 giros;
   nivel 11 ≈ 21 giros; nivel 41 ≈ 34; nivel 186 ≈ 94; el mayor mide 108×58.
 - Los mapas pequeños caben enteros en pantalla; en los grandes la cámara sigue al cubo.
 - Bordea el mapa con `#` (o `~` si es un nivel de islas flotantes).
