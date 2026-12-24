@@ -16,7 +16,9 @@ extends Node3D
 ## si se pulsa ya el lado que señala, el giro se guarda hasta llegar a la esquina
 ## (pedido antes, se descartaría contra el muro).
 ##
-## "guide_alpha" (de 0 a 1) hace transparente la flecha del cubo.
+## "guide_alpha" (de 0 a 1) hace transparente la flecha del cubo. Con "guide_fade",
+## cada giro guiado que se hace bien la aclara un poco más, y tras ese número de
+## giros ya no sale (al reiniciar el nivel, vuelve a empezar).
 ##
 ## Un giro con "before_key" o "after_key" (color de una llave) solo se enseña antes
 ## o después de haberla cogido.
@@ -56,6 +58,11 @@ var _turns: Array = []
 ## Solo la flecha del cubo (ver la descripción de la clase).
 var _arrow_only := false
 var _materials: Array[StandardMaterial3D] = []
+## Opacidad inicial de la flecha, giros en que desaparece (0 = nunca) y giros
+## guiados que ya se han hecho.
+var _alpha := 1.0
+var _fade_turns := 0
+var _done_turns := 0
 ## Giro guiado en curso y el que ya se ha pedido ({} si no hay): este no vuelve a
 ## salir hasta que el cubo pase la esquina.
 var _current := {}
@@ -75,6 +82,7 @@ var _spots := {}
 ## en la pausa.
 func setup(cube: RollingCube, ui: CanvasLayer) -> void:
 	_cube = cube
+	cube.turn_applied.connect(_on_turn_applied)
 	visible = false
 	_border = _add_shape(OUTLINE, 100)
 	_fill = _add_shape(COLOR, 101)
@@ -107,8 +115,30 @@ func start_level(data: Dictionary) -> void:
 	_queued = false
 	_turns = data.get("guided_turns", [])
 	_arrow_only = data.get("guide", "") == "arrow"
+	_alpha = data.get("guide_alpha", 1.0)
+	_fade_turns = data.get("guide_fade", 0)
+	_done_turns = 0
+	_apply_alpha()
+
+
+func _has_faded() -> bool:
+	return _fade_turns > 0 and _done_turns >= _fade_turns
+
+
+func _apply_alpha() -> void:
+	var left := 1.0 - float(_done_turns) / _fade_turns if _fade_turns > 0 else 1.0
 	for material in _materials:
-		material.albedo_color.a = data.get("guide_alpha", 1.0)
+		material.albedo_color.a = _alpha * maxf(left, 0.0)
+
+
+## Cuenta el giro si es el que enseña la guía en esa casilla.
+func _on_turn_applied(direction: Vector2i) -> void:
+	for turn: Dictionary in _turns:
+		if turn["cell"] == _cube.cell and RollingCube.turned(turn["heading"], turn["turn"]) == direction \
+				and _key_matches(turn):
+			_done_turns += 1
+			_apply_alpha()
+			return
 
 
 ## El nivel enseña a girar.
@@ -180,7 +210,7 @@ func update() -> void:
 ## Giro guiado de la casilla a la que está llegando el cubo (con solo la flecha,
 ## también desde una antes), si va con su rumbo.
 func _turn_ahead() -> Dictionary:
-	if _cube.is_finished or _cube.is_appearing():
+	if _cube.is_finished or _cube.is_appearing() or _has_faded():
 		return {}
 	for turn: Dictionary in _turns:
 		if turn["heading"] != _cube.heading or not _key_matches(turn):
