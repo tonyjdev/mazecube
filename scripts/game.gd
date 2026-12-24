@@ -80,6 +80,11 @@ extends Node3D
 ## jugador lo hace; entonces sigue y el cubo lo hace. Si lo usa antes por su
 ## cuenta, ya no sale. Con la pausa se esconde y vuelve a salir al reanudar.
 ##
+## Fichas de las mecánicas (ver TipCard): la primera vez que el cubo se acerca a
+## una llave o puerta, un muro agrietado, un cofre, un botón o sus barrotes, un
+## puente colgante, una antorcha o (con dash o pisotón) un enemigo, la partida se
+## detiene y unos dibujos explican qué se puede hacer. Se quitan con un toque.
+##
 ## Controles:
 ##   Media vuelta: pulsar izquierda y derecha a la vez (con el otro lado aún
 ##   pulsado, o con menos de SIMULTANEOUS_WINDOW segundos de diferencia). La
@@ -167,6 +172,11 @@ const GUIDE_RAMP_TIME := 0.15
 const TUTORIAL_START_WAIT := 0.8
 const TUTORIAL_INTERVAL := 2.5
 const TUTORIAL_BRIDGE_DISTANCE := 4
+## Fichas de las mecánicas: casillas por delante a las que salen, casillas a la
+## redonda para los enemigos y segundos de juego entre una y otra.
+const TIP_DISTANCE := 3
+const TIP_ENEMY_DISTANCE := 5
+const TIP_INTERVAL := 1.5
 ## Tiempo máximo que el cubo espera a la cámara para reaparecer tras morir.
 const RESPAWN_CAMERA_WAIT := 3.0
 ## Distancia (en casillas) del cubo a una bomba que explota a partir de la cual
@@ -174,7 +184,6 @@ const RESPAWN_CAMERA_WAIT := 3.0
 const BOMB_SHAKE_DISTANCE := 4.0
 ## Aviso de habilidad bloqueada: segundos que se ve entero y lo que tarda en irse.
 const LOCKED_TOAST_TIME := 1.6
-const CHEST_TOAST_TIME := 3.2
 const LOCKED_TOAST_FADE := 0.4
 ## Zumbido de la inmunidad: volumen (dB) y lo que tarda en apagarse al acabar.
 const IMMUNITY_HUM_DB := -9.0
@@ -236,6 +245,9 @@ var _guide: TurnGuide
 ## Gesto de una habilidad nueva y lo que falta (segundos) para poder enseñar otro.
 var _tutorial: AbilityTutorial
 var _tutorial_wait := 0.0
+## Ficha de una mecánica y lo que falta para poder enseñar otra.
+var _tip: TipCard
+var _tip_wait := 0.0
 var _toast_tween: Tween
 ## Pantalla de nivel completado: recompensa de la partida y lo ganado.
 var _reward_label: Label
@@ -303,6 +315,8 @@ func _ready() -> void:
 	add_child(tutorial_layer)
 	_tutorial = AbilityTutorial.new()
 	tutorial_layer.add_child(_tutorial)
+	_tip = TipCard.new()
+	tutorial_layer.add_child(_tip)
 	_guide = TurnGuide.new()
 	add_child(_guide)
 	_guide.setup(cube, $UI)
@@ -381,7 +395,6 @@ func _ready() -> void:
 	cube.key_picked.connect(func(color: String) -> void:
 		Sfx.play("key")
 		_check_restart_hint(color))
-	cube.bounced.connect(_check_chest_hint)
 	cube.turn_applied.connect(func(_dir: Vector2i) -> void:
 		_run_turns += 1
 		_update_stats())
@@ -483,6 +496,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
+		return
+	if _tip.is_open():
+		var tapped: bool = event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed
+		var typed: bool = event is InputEventKey and event.pressed and not event.is_echo()
+		if (tapped or typed) and _tip.can_close():
+			_close_tip()
+			get_viewport().set_input_as_handled()
 		return
 	if get_tree().paused and not _tutorial.is_open():
 		return
@@ -766,15 +786,75 @@ func _build_locked_toast() -> void:
 	$UI.add_child(_locked_toast)
 
 
-## La primera vez que el cubo choca con un cofre cerrado (aún no puede
-## abrirlo), un letrero le dice que vuelva más tarde.
-func _check_chest_hint(cell: Vector2i) -> void:
-	if GameState.has_seen_tip("chest"):
+## Ficha de una mecánica nueva (ver TipCard) si el cubo la tiene cerca.
+func _update_tip() -> void:
+	if get_tree().paused or cube.is_appearing() or cube.is_finished or cube.is_teleporting() or cube._dead \
+			or cube._flying or _in_boss_arena or _inside or _restarting or _pausing or GameState.is_loading \
+			or _guide.locks_input() or (level.boss and level.boss.is_shown()):
 		return
-	# Ya ha rebotado: el cofre queda detrás.
-	if level.chest_closed(cell - cube.heading):
-		GameState.mark_tip_seen("chest")
-		_show_toast("CHEST_LATER", CHEST_TOAST_TIME)
+	_tip_wait = maxf(_tip_wait - get_process_delta_time(), 0.0)
+	if _tip_wait > 0.0:
+		return
+	var id := _mechanic_nearby()
+	if id == "":
+		return
+	GameState.mark_tip_seen(_tip_key(id))
+	# Con las habilidades ya conseguidas, la de antes de tenerlas sobra.
+	GameState.mark_tip_seen("mechanic_" + id)
+	_stop_speed_ramp()
+	get_tree().paused = true
+	_clear_held_sides()
+	_tip.open(id)
+
+
+## Aviso de la ficha: las que hablan de habilidades salen otra vez al tener alguna.
+func _tip_key(id: String) -> String:
+	if TipCard.has_abilities(id) \
+			and (GameState.has_ability(Abilities.DASH) or GameState.has_ability(Abilities.STOMP)):
+		return "mechanic_%s_ability" % id
+	return "mechanic_" + id
+
+
+## Mecánica sin explicar que el cubo tiene delante, a TIP_DISTANCE casillas o
+## menos (los enemigos, en cualquier dirección), o "" si no hay.
+func _mechanic_nearby() -> String:
+	var at := cube.roll_target()
+	for i in range(1, TIP_DISTANCE + 1):
+		var cell := at + cube.heading * i
+		var id := _mechanic_at(cell)
+		if id != "" and not GameState.has_seen_tip(_tip_key(id)):
+			return id
+		if not level.is_walkable(cell):
+			break
+	# Sin dash ni pisotón no se puede hacer nada contra ellos: no se explica.
+	var key := _tip_key("enemy")
+	if key != "mechanic_enemy" and not GameState.has_seen_tip(key) \
+			and level.enemy_within(at, TIP_ENEMY_DISTANCE):
+		return "enemy"
+	return ""
+
+
+func _mechanic_at(cell: Vector2i) -> String:
+	if level.breakable_hits(cell) > 0:
+		return "breakable"
+	if level.chest_closed(cell):
+		return "chest"
+	if level.is_button(cell) or level.bars_closed(cell):
+		return "bars"
+	if level.key_color(cell) != "" or level.door_color(cell) != "":
+		return "key"
+	if level.is_bridge(cell):
+		return "bridge"
+	if level.has_torch(cell):
+		return "torch"
+	return ""
+
+
+func _close_tip() -> void:
+	_tip.close()
+	_tip_wait = TIP_INTERVAL
+	get_tree().paused = false
+	_start_speed_ramp()
 
 
 ## Con "restart_hint" ({"key", "door"}) en el nivel: si se coge esa llave
@@ -929,6 +1009,7 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		_guide.update()
 		_update_tutorial(delta)
+		_update_tip()
 
 
 func _clear_held_sides() -> void:
@@ -957,6 +1038,7 @@ func _set_paused(paused: bool) -> void:
 				or _shop.is_open():
 			return
 		_tutorial.close()
+		_tip.close()
 		_stop_speed_ramp()
 		get_tree().paused = true
 		Music.set_muffled(true)
@@ -1077,6 +1159,7 @@ func _restart_with_fade() -> void:
 		return
 	_restarting = true
 	_tutorial.close()
+	_tip.close()
 	_stop_speed_ramp()
 	get_tree().paused = true
 	await GameState.fade_to_black()
@@ -1104,9 +1187,11 @@ func _start_board() -> void:
 	level.opened_chests = GameState.opened_chests(current_level)
 	_restart_hint = false
 	_hint_arrow.hide_arrow()
-	if _tutorial.is_open():
+	if _tutorial.is_open() or _tip.is_open():
 		_tutorial.close()
+		_tip.close()
 		get_tree().paused = false
+	_tip_wait = 0.0
 	_tutorial_wait = TUTORIAL_START_WAIT
 	var guided := not _in_boss_arena and not _inside
 	_guide.start_level(Levels.get_level(current_level) if guided else {})

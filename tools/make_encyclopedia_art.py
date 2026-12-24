@@ -1465,6 +1465,29 @@ def draw_breakable(b):
     b.line([(105, 510), (275, 478)], "yellow", 4)
 
 
+def draw_chest(b):
+    """Cofre abierto del que saltan monedas (solo para las fichas, ver TipCard)."""
+    iso = Iso(b, 350, 330, 190)
+    b.smear(iso.mask(0, 0, 0, 1, 0.75, 0.5), "brown", 0.35, 3)
+    iso.box(0, 0, 0, 1, 0.75, 0.5, "brown", 5)
+    # Herrajes y cierre.
+    for t in (0.18, 0.82):
+        b.line([iso.p(t, 0.75, 0), iso.p(t, 0.75, 0.5)], "yellow", 5)
+    lock = iso.p(0.5, 0.75, 0.38)
+    b.circle(lock, 13, 15, "yellow", 5)
+    b.line([lock, (lock[0], lock[1] + 12)], "yellow", 4)
+    # Tapa levantada, por la arista de atrás.
+    lid = [iso.p(0, 0, 0.5), iso.p(1, 0, 0.5), iso.p(1, -0.25, 1.1), iso.p(0, -0.25, 1.1)]
+    b.smear(b.poly_mask(lid), "brown", 0.35, 3)
+    b.poly(lid, "brown", 5)
+    # Monedas que saltan.
+    for x, y, r in ((300, 205, 20), (372, 150, 24), (440, 215, 20), (250, 120, 17), (490, 120, 18), (380, 262, 17)):
+        b.circle((x, y), r, color="yellow", width=4.5)
+        b.line([(x, y - r * 0.45), (x, y + r * 0.45)], "yellow", 3.5)
+    for x, y, r in ((190, 190, 16), (560, 200, 16), (330, 70, 14)):
+        b.sparkle((x, y), r)
+
+
 def draw_door(b):
     iso = Iso(b, 290, 280, 170)
     b.smear(iso.mask(0, 0, 0, 1, 1, 1), "orange", 0.3, 3)
@@ -1936,7 +1959,7 @@ DRAWINGS = {
     "turn": draw_turn, "reverse": draw_reverse, "dash": draw_dash, "stomp": draw_stomp,
     "immunity": draw_immunity,
     "speed": draw_speed, "key": draw_key, "golden_cube": draw_golden,
-    "breakable": draw_breakable, "door": draw_door, "bars": draw_bars, "void": draw_void,
+    "breakable": draw_breakable, "chest": draw_chest, "door": draw_door, "bars": draw_bars, "void": draw_void,
     "bridge": draw_bridge, "teleport": draw_teleport, "spikes": draw_spikes, "laser": draw_laser,
     "geyser": draw_geyser, "crumble": draw_crumble, "rockfall": draw_rockfall,
     "mortar": draw_mortar, "torch": draw_torch, "wall_torch": draw_wall_torch, "jailer": draw_jailer,

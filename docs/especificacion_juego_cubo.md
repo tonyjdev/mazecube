@@ -66,6 +66,10 @@ El diseño busca combinar **lógica y planificación** con **controles y reglas 
   - Solo se puede pedir **ese giro y en ese momento**; cualquier otra pulsación o deslizamiento se descarta con el aviso de siempre.
   - Si no se hace, el cubo rebota y, al volver a la esquina, las flechas salen otra vez.
   - En el **nivel 3** solo sale la **flecha del cubo**, una casilla antes de la esquina, **sin cámara lenta** y con todos los controles libres. Si se pulsa ya el lado que señala, el giro se hace al llegar a la esquina.
+  - En el **nivel 4**, igual que en el 3, pero con la flecha **casi transparente** (un 75 %).
+- **Fichas de las mecánicas — Implementada en el prototipo:** la primera vez que el cubo se acerca (a 3 casillas o menos, de frente) a una de estas mecánicas, la partida se detiene y unas **pizarras con dibujos** explican qué se puede hacer. Se quitan tocando la pantalla.
+  - **Llaves y puertas**, **muros agrietados** (choque, dash y pisotón), **cofres** (dash y pisotón), **botones y barrotes**, **puentes colgantes**, **antorchas y hacheros**, y **enemigos** (a 5 casillas o menos y solo si se tiene el dash o el pisotón).
+  - Si aún no se tiene el dash o el pisotón, su pizarra sale apagada con el aviso **«En la tienda»**; la ficha vuelve a salir una vez más cuando ya se tiene alguno.
 
 ### 2.7. Momento en que se aplica un giro — Implementada en el prototipo
 
@@ -355,7 +359,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 - **Tutorial del gesto — Implementada en el prototipo:** la primera vez que se tiene la **media vuelta**, el **dash**, el **pisotón** o la **inmunidad** (al salir de la tienda o, si ya se tenía, al empezar un nivel), la partida **se detiene** y se oscurece, y una **mano** repite el gesto hasta que el jugador lo hace; entonces la partida sigue y el cubo lo ejecuta.
   - En los deslizamientos, un **círculo** marca dónde se apoya el dedo y una **flecha roja**, el camino. En la media vuelta son **dos círculos** y dos manos que pulsan a la vez, sin flecha.
   - Otros gestos no hacen nada. La pausa lo esconde y, al reanudar, vuelve a salir.
-  - Sale **una sola vez** por habilidad, y no sale si el jugador ya la ha usado por su cuenta. Espera a un momento seguro: el dash, con la casilla de delante libre; el pisotón, lejos de los puentes colgantes; la media vuelta, sin la tienda ni el vacío detrás. No sale en los niveles 1 a 3 ni en los combates de los jefes.
+  - Sale **una sola vez** por habilidad, y no sale si el jugador ya la ha usado por su cuenta. Espera a un momento seguro: el dash, con la casilla de delante libre; el pisotón, lejos de los puentes colgantes; la media vuelta, sin la tienda ni el vacío detrás. No sale en los niveles 1 a 4 ni en los combates de los jefes.
 - **Tiendas en el mapa:** hay una en los niveles **10, 20, 30…** (uno de cada 10; `Levels.SHOP_EVERY`). Es una **casita blanca** con **toldo de rayas rojas y blancas**, escaparate y puerta, que ocupa una casilla de **muro** (sin letrero encima).
   - La coloca `tools/place_extras.py` (campos `"shop"` y `"shop_front"` del nivel) con las **reglas reales del cubo** (los estados alcanzables del resolvedor desde la salida, sin pasar por la meta): en un muro contra el que el cubo **puede chocar de frente**, llegando a la casilla de delante con ese rumbo (antes se elegía sola en el juego mirando solo el suelo y en algunos niveles quedaba donde no se podía llegar). Mejor al **fondo de un callejón** y a 6 pasos o más de la salida. La casilla de delante es de suelo normal, sin nada. Si un nivel no trae la tienda, el juego la elige solo como antes.
   - **Zona protegida:** la casilla de delante y las que están a **2 pasos o menos** de ella: los **enemigos no la pisan** (ni aparecen en ella). La herramienta solo la pone donde esa zona no toca rutas de patrulla, puntos de origen de enemigos, teletransportes, la salida ni la meta.

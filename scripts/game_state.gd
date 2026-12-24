@@ -462,6 +462,9 @@ func reset_progress() -> void:
 	# Al volver a conseguirlas, se vuelve a enseñar su gesto.
 	for id in Abilities.ids():
 		_tips_seen.erase(Abilities.tip(id))
+	for id: String in TipCard.TIPS:
+		_tips_seen.erase("mechanic_" + id)
+		_tips_seen.erase("mechanic_%s_ability" % id)
 	_maps.clear()
 	current_level = 0
 	_save_progress()
@@ -469,7 +472,7 @@ func reset_progress() -> void:
 
 ## Guarda el progreso al final del fotograma (varias monedas seguidas, una
 ## sola escritura).
-## Avisos que solo salen una vez (p. ej. "chest", ver Game._check_chest_hint).
+## Avisos que solo salen una vez (ver Abilities.tip y Game._tip_key).
 func has_seen_tip(id: String) -> bool:
 	return _tips_seen.has(id)
 

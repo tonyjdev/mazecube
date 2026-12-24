@@ -16,6 +16,8 @@ extends Node3D
 ## si se pulsa ya el lado que señala, el giro se guarda hasta llegar a la esquina
 ## (pedido antes, se descartaría contra el muro).
 ##
+## "guide_alpha" (de 0 a 1) hace transparente la flecha del cubo.
+##
 ## Un giro con "before_key" o "after_key" (color de una llave) solo se enseña antes
 ## o después de haberla cogido.
 
@@ -53,6 +55,7 @@ var _cube: RollingCube
 var _turns: Array = []
 ## Solo la flecha del cubo (ver la descripción de la clase).
 var _arrow_only := false
+var _materials: Array[StandardMaterial3D] = []
 ## Giro guiado en curso y el que ya se ha pedido ({} si no hay): este no vuelve a
 ## salir hasta que el cubo pase la esquina.
 var _current := {}
@@ -104,6 +107,8 @@ func start_level(data: Dictionary) -> void:
 	_queued = false
 	_turns = data.get("guided_turns", [])
 	_arrow_only = data.get("guide", "") == "arrow"
+	for material in _materials:
+		material.albedo_color.a = data.get("guide_alpha", 1.0)
 
 
 ## El nivel enseña a girar.
@@ -215,8 +220,11 @@ func _animate() -> void:
 	var t := smoothstep(0.0, 1.0, clampf((time - HOLD_TIME) / TURN_TIME, 0.0, 1.0))
 	rotation = Vector3(0.0, -Vector2(_current["heading"]).angle(), 0.0)
 	var points := _arrow_points(t, int(_current["turn"]))
-	_set_shape(_fill, points)
-	_set_shape(_border, Geometry2D.offset_polygon(points, OUTLINE_WIDTH, Geometry2D.JOIN_ROUND)[0])
+	var vertices := PackedVector2Array()
+	for index in Geometry2D.triangulate_polygon(points):
+		vertices.append(points[index])
+	_set_shape(_fill, vertices)
+	_set_shape(_border, _outline_of(points))
 
 
 ## Contorno de la flecha en el momento `t` (de 0 a 1) de su recorrido, en el plano
@@ -263,10 +271,27 @@ func _path_direction(at: float, side: int) -> Vector2:
 	return Vector2.from_angle(side * clampf((at + half_curve) / CURVE_RADIUS, 0.0, PI * 0.5))
 
 
-func _set_shape(mesh: ArrayMesh, points: PackedVector2Array) -> void:
+## Franja alrededor del contorno, en triángulos. No pasa por debajo del relleno: con
+## la flecha transparente, lo aclararía.
+func _outline_of(points: PackedVector2Array) -> PackedVector2Array:
+	var outward := -1.0 if Geometry2D.is_polygon_clockwise(points) else 1.0
+	var outer := PackedVector2Array()
+	for i in points.size():
+		var before := (points[i] - points[i - 1]).normalized().orthogonal() * outward
+		var after := (points[(i + 1) % points.size()] - points[i]).normalized().orthogonal() * outward
+		outer.append(points[i] + (before + after) / maxf(1.0 + before.dot(after), 0.4) * OUTLINE_WIDTH)
+	var triangles := PackedVector2Array()
+	for i in points.size():
+		var next := (i + 1) % points.size()
+		triangles.append_array([points[i], outer[i], outer[next], points[i], outer[next], points[next]])
+	return triangles
+
+
+## Pone en la malla esos triángulos, tumbados.
+func _set_shape(mesh: ArrayMesh, triangles: PackedVector2Array) -> void:
 	var vertices := PackedVector3Array()
-	for index in Geometry2D.triangulate_polygon(points):
-		vertices.append(Vector3(points[index].x, 0.0, points[index].y))
+	for point in triangles:
+		vertices.append(Vector3(point.x, 0.0, point.y))
 	mesh.clear_surfaces()
 	if vertices.is_empty():
 		return
@@ -286,6 +311,7 @@ func _add_shape(color: Color, priority: int) -> ArrayMesh:
 	material.no_depth_test = true
 	material.render_priority = priority
 	material.albedo_color = color
+	_materials.append(material)
 	var shape := MeshInstance3D.new()
 	shape.mesh = mesh
 	shape.material_override = material

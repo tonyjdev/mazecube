@@ -2251,6 +2251,15 @@ func destroy_enemies_at(cell: Vector2i) -> int:
 	return destroyed
 
 
+## Hay algún enemigo a `distance` casillas o menos, en cuadrado.
+func enemy_within(cell: Vector2i, distance: int) -> bool:
+	for enemy in _enemies:
+		var away := (enemy.cell - cell).abs()
+		if maxi(away.x, away.y) <= distance:
+			return true
+	return false
+
+
 ## Hay un enemigo contra el que rebota un dash (ver Enemy.repels_dash).
 func repels_dash(cell: Vector2i) -> bool:
 	for enemy in _enemies:

@@ -241,6 +241,17 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(5, 9),
 		"star_turns": 12,
+		"guide": "arrow",
+		"guide_alpha": 0.25,
+		"guided_turns": [
+			{"cell": Vector2i(3, 3), "heading": Vector2i(0, 1), "turn": 1},
+			{"cell": Vector2i(1, 3), "heading": Vector2i(-1, 0), "turn": -1},
+			{"cell": Vector2i(1, 5), "heading": Vector2i(0, 1), "turn": -1, "before_key": "o"},
+			{"cell": Vector2i(3, 5), "heading": Vector2i(1, 0), "turn": 1, "before_key": "o"},
+			{"cell": Vector2i(3, 5), "heading": Vector2i(0, -1), "turn": -1, "after_key": "o"},
+			{"cell": Vector2i(1, 5), "heading": Vector2i(-1, 0), "turn": -1, "after_key": "o"},
+			{"cell": Vector2i(1, 11), "heading": Vector2i(0, 1), "turn": -1},
+		],
 	},
 	{
 		"name": "Escombros",
