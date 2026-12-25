@@ -1,6 +1,6 @@
 # Juego de puzles del cubo — Especificación inicial
 
-> Documento de referencia con las características acordadas hasta el 7 de noviembre de 2026. Nombre del juego pendiente de definir (nombre provisional del proyecto: *Maze Cube*).
+> Documento de referencia con las características acordadas hasta el 7 de noviembre de 2026. Nombre del juego: **Roll to the End of the World** (decidido el 25 de diciembre de 2026; nombre provisional anterior: *Maze Cube*).
 >
 > Estados usados en este documento:
 > - **Confirmada / Decidido:** acordado explícitamente.
