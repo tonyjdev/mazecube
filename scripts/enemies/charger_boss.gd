@@ -41,7 +41,9 @@ extends Boss
 ##   corta el aviso (se queda mareado), también el de la cornada, pero no la
 ##   embestida.
 ## - Por cada golpe lleva una tirita en la cabeza.
-## - Si queda una columna en pie o ninguna, a los REGROW_TIME segundos vuelven
+## - Las columnas pegadas a las paredes (Level.is_fixed_column) lo aturden
+##   igual, pero no se rompen.
+## - Si de las otras queda una en pie o ninguna, a los REGROW_TIME segundos vuelven
 ##   a salir todas: siempre se le puede ganar.
 ## - Nunca pisa las casillas a EXIT_STEPS pasos o menos de una entrada de su
 ##   zona: el cubo no puede pararse, así que lo mataría al salir del pasillo.

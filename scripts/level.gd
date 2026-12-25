@@ -174,11 +174,20 @@ const LIT_CHAR := "Q"
 const TORCH_WALLS := UNLIT_CHAR + LIT_CHAR
 const TORCH_RESPAWN := 5.0
 const TORCH_FLOAT_HEIGHT := 0.55
-const COLUMN_RADIUS := 0.4
+const COLUMN_RADIUS := 0.35
 const COLUMN_HEIGHT := 0.9
 const COLUMN_COLOR := Color(0.80, 0.77, 0.70)
+const FIXED_COLUMN_COLOR := Color(0.40, 0.39, 0.45)
+## Pinchos de las columnas: anillos, cuántos en cada uno y medidas. No se salen
+## de la casilla.
+const COLUMN_SPIKE_RINGS := 3
+const COLUMN_SPIKES := 10
+const COLUMN_SPIKE_LENGTH := 0.15
+const COLUMN_SPIKE_RADIUS := 0.055
+const COLUMN_SPIKE_COLOR := Color(0.80, 0.82, 0.87)
 ## Al romperse: pedazos. Al volver a salir del suelo: lo que tarda en subir.
 const COLUMN_PIECES := 18
+const FIXED_COLUMN_PIECES := 5
 const COLUMN_RISE_TIME := 0.4
 ## Bloques de hielo quietos a la vez (ver IceBlock) y pedazos de una bola de nieve.
 const MAX_ICE_BLOCKS := 4
@@ -342,7 +351,8 @@ const REVEAL_FADE_TIME := 0.45
 @export var block_regions: Array = []
 ## Ajustes del jefe (campo "boss"): "type", cuál es ("charger", por defecto,
 ## "yeti", "guardian", "worm", "jailer"...); "area", la zona de la que no sale; "opens", los grupos de barrotes
-## que se abren al derrotarlo, y "burrows", las casillas de muro de las que
+## que se abren al derrotarlo, "fixed_columns", las columnas que no se rompen,
+## y "burrows", las casillas de muro de las que
 ## salen perseguidores (ver BossWaves). El Yeti no va en el mapa con 'J', sino
 ## en "home", una casilla de muro, y en "ledges" lleva sus repisas (ver YetiBoss).
 ## "name" es su nombre en el marcador y "view", la zona que la cámara enseña
@@ -386,6 +396,8 @@ var darkness: Darkness
 ## Columnas en pie (casilla -> MeshInstance3D) y casillas de las rotas.
 var _columns := {}
 var _broken_columns: Array[Vector2i] = []
+## Mallas de las columnas: fija o no -> ArrayMesh.
+var _column_meshes := {}
 ## Hacia dónde mira y alcance de los cañones de bombas (campo "mortars"). Ver
 ## la leyenda del principio.
 @export var mortar_settings := {}
@@ -3567,49 +3579,102 @@ func destroy_minion(minion: BossMinion) -> void:
 
 
 func _add_column(cell: Vector2i) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = COLUMN_RADIUS
-	mesh.bottom_radius = COLUMN_RADIUS * 1.1
-	mesh.height = COLUMN_HEIGHT
-	mesh.radial_segments = 16
-	mesh.rings = 1
-	mesh.material = _make_material(COLUMN_COLOR)
 	var column := MeshInstance3D.new()
-	column.mesh = mesh
-	column.position = Vector3(cell.x * CELL_SIZE, COLUMN_HEIGHT * 0.5, cell.y * CELL_SIZE)
+	column.mesh = _column_mesh(is_fixed_column(cell))
+	column.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
 	add_child(column)
 	_columns[cell] = column
+
+
+## Columna con anillos de pinchos cortos: dicen que chocar contra ella duele. Las
+## fijas son de piedra oscura, con zunchos de hierro. Superficies: piedra y metal.
+func _column_mesh(fixed: bool) -> ArrayMesh:
+	if _column_meshes.has(fixed):
+		return _column_meshes[fixed]
+	var stone := SurfaceTool.new()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stone.append_from(_column_cylinder(COLUMN_RADIUS, COLUMN_RADIUS * 1.1, COLUMN_HEIGHT, 16), 0,
+		Transform3D(Basis.IDENTITY, Vector3.UP * COLUMN_HEIGHT * 0.5))
+	var metal := SurfaceTool.new()
+	metal.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if fixed:
+		var band := _column_cylinder(COLUMN_RADIUS * 1.12, COLUMN_RADIUS * 1.12, 0.09, 16)
+		for y: float in [0.045, COLUMN_HEIGHT - 0.06]:
+			metal.append_from(band, 0, Transform3D(Basis.IDENTITY, Vector3.UP * y))
+	var spike := _column_cylinder(0.0, COLUMN_SPIKE_RADIUS, COLUMN_SPIKE_LENGTH, 6)
+	for ring in COLUMN_SPIKE_RINGS:
+		var y := COLUMN_HEIGHT * (ring + 0.75) / (COLUMN_SPIKE_RINGS + 0.5)
+		for i in COLUMN_SPIKES:
+			# Al tresbolillo de un anillo a otro.
+			var angle := TAU * (i + 0.5 * (ring % 2)) / COLUMN_SPIKES
+			var out := Vector3(cos(angle), 0.0, sin(angle))
+			metal.append_from(spike, 0, Transform3D(Basis(Quaternion(Vector3.UP, out)),
+				out * (COLUMN_RADIUS + COLUMN_SPIKE_LENGTH * 0.42) + Vector3.UP * y))
+	var mesh := stone.commit()
+	metal.commit(mesh)
+	mesh.surface_set_material(0, _make_material(FIXED_COLUMN_COLOR if fixed else COLUMN_COLOR))
+	var steel := _make_material(COLUMN_SPIKE_COLOR)
+	steel.metallic = 0.4
+	steel.roughness = 0.35
+	mesh.surface_set_material(1, steel)
+	_column_meshes[fixed] = mesh
+	return mesh
+
+
+static func _column_cylinder(top: float, bottom: float, height: float, sides: int) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	return mesh
 
 
 func has_column(cell: Vector2i) -> bool:
 	return _columns.has(cell)
 
 
+## Columnas de las que se rompen que siguen en pie.
 func columns_standing() -> int:
-	return _columns.size()
+	return _columns.size() - boss_settings.get("fixed_columns", []).size()
+
+
+## Encajada en la pared: aturde al jefe igual, pero no se rompe.
+func is_fixed_column(cell: Vector2i) -> bool:
+	return boss_settings.get("fixed_columns", []).has(cell)
 
 
 ## El jefe se estrella contra la columna hacia `dir`: se hace pedazos y deja
-## la casilla libre.
+## la casilla libre. Las fijas solo tiemblan y sueltan unas esquirlas.
 func break_column(cell: Vector2i, dir: Vector2i) -> void:
 	if not _columns.has(cell):
 		return
 	var column: MeshInstance3D = _columns[cell]
-	_columns.erase(cell)
-	_broken_columns.append(cell)
-	_walkable[cell] = true
-	_topology_version += 1
+	var fixed := is_fixed_column(cell)
+	if not fixed:
+		_columns.erase(cell)
+		_broken_columns.append(cell)
+		_walkable[cell] = true
+		_topology_version += 1
 	var chunk := BoxMesh.new()
 	chunk.size = Vector3.ONE
 	var debris := EnemyDebris.new()
 	debris.position = Vector3(cell.x * CELL_SIZE, 0.0, cell.y * CELL_SIZE)
 	add_child(debris)
-	for i in COLUMN_PIECES:
+	for i in (FIXED_COLUMN_PIECES if fixed else COLUMN_PIECES):
 		var out := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
 		debris.add_piece(chunk, column.mesh.surface_get_material(0),
 			out * COLUMN_RADIUS * 0.7 + Vector3.UP * randf_range(0.1, COLUMN_HEIGHT),
 			out * 1.6 + Vector3(dir.x, 0, dir.y) * randf_range(0.5, 2.5) + Vector3.UP * randf_range(0.8, 2.6),
-			randf_range(0.12, 0.26), 0.5, false)
+			randf_range(0.12, 0.26) * (0.5 if fixed else 1.0), 0.5, false)
+	if fixed:
+		var rest := column.position
+		var shake := column.create_tween()
+		for k in 4:
+			shake.tween_property(column, "position", rest + Vector3(dir.x, 0, dir.y) * [0.07, -0.04, 0.02, 0.0][k], 0.05)
+		Sfx.play("break", 0.05, -4.0, 0.75)
+		return
 	column.queue_free()
 	Sfx.play("break", 0.05)
 

@@ -10,6 +10,9 @@ extends Control
 ## confirmación de borrar el progreso si están abiertas; si no, vuelve a la
 ## pantalla principal y, desde ella, cierra el juego.
 ##
+## La primera vez que se pulsa Jugar sale la introducción (ver Intro) antes del
+## mapa de niveles; se puede volver a ver desde Opciones > Otros.
+##
 ## Las opciones van en pestañas (Audio, Gráficos, Otros); en Otros está el
 ## botón de borrar el progreso, que pide confirmación (ver
 ## GameState.reset_progress).
@@ -21,6 +24,8 @@ const LANGUAGE_NAMES := {"es": "Español", "en": "English"}
 ## Truco de desbloqueo: toques necesarios y tiempo máximo entre dos toques.
 const UNLOCK_TAPS := 5
 const UNLOCK_TAP_WINDOW := 0.6
+## Marca de que ya se ha visto la introducción (GameState.has_seen_tip).
+const INTRO_TIP := "intro"
 ## Segundos que el botón de borrar el progreso dice «Progreso borrado».
 const RESET_DONE_TIME := 2.0
 
@@ -50,6 +55,9 @@ var _current := "main"
 var _unlock_taps := 0
 var _last_unlock_tap := 0.0
 var _encyclopedia: Encyclopedia
+## La introducción mientras se ve, y si está en marcha (fundidos incluidos).
+var _intro: Intro
+var _intro_running := false
 ## Pestañas de las opciones: botón -> página.
 var _option_tabs: Dictionary
 
@@ -61,7 +69,7 @@ func _ready() -> void:
 		"options": %OptionsScreen,
 		"credits": %CreditsScreen,
 	}
-	%PlayButton.pressed.connect(_show.bind("levels"))
+	%PlayButton.pressed.connect(_on_play_pressed)
 	%OptionsButton.pressed.connect(_show.bind("options"))
 	%CreditsButton.pressed.connect(_show.bind("credits"))
 	%QuitButton.pressed.connect(get_tree().quit)
@@ -107,7 +115,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _go_back() -> void:
-	if %ResetConfirm.visible:
+	if _intro_running:
+		if _intro:
+			_intro.skip()
+	elif %ResetConfirm.visible:
 		_close_reset_confirm()
 	elif _encyclopedia.is_open():
 		_encyclopedia.close()
@@ -151,6 +162,41 @@ func _focus_first(root: Node) -> void:
 		if button.visible and not button.disabled:
 			button.grab_focus.call_deferred()
 			return
+
+
+# --- Introducción -----------------------------------------------------------
+
+func _on_play_pressed() -> void:
+	if GameState.has_seen_tip(INTRO_TIP):
+		_show("levels")
+	else:
+		_play_intro("levels")
+
+
+## Funde a negro, enseña la introducción sin el menú y vuelve a la pantalla
+## `next`. Se da por vista también si se salta.
+func _play_intro(next: String) -> void:
+	if _intro_running:
+		return
+	_intro_running = true
+	await GameState.fade_to_black()
+	for screen: Control in _screens.values():
+		screen.hide()
+	$Background.hide()
+	_intro = Intro.new()
+	add_child(_intro)
+	GameState.fade_from_black()
+	await _intro.finished
+	GameState.mark_tip_seen(INTRO_TIP)
+	await GameState.fade_to_black(Intro.END_FADE if _intro.is_complete() else GameState.FADE_OUT_TIME)
+	_intro.queue_free()
+	_intro = null
+	Music.set_muffled(false)
+	_show(next)
+	if next == "options":
+		_show_option_tab(%OtherTab)
+	_intro_running = false
+	GameState.fade_from_black()
 
 
 # --- Selector de niveles ----------------------------------------------------
@@ -208,6 +254,7 @@ func _setup_options() -> void:
 		tab.pressed.connect(_show_option_tab.bind(tab))
 	_show_option_tab(%AudioTab)
 
+	%IntroButton.pressed.connect(_play_intro.bind("options"))
 	%ResetButton.pressed.connect(_open_reset_confirm)
 	%ResetCancel.pressed.connect(_close_reset_confirm)
 	%ResetAccept.pressed.connect(_on_reset_accepted)

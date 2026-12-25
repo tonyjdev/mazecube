@@ -54,6 +54,8 @@ var _leak_mode := false
 var _final_mode := false
 ## Con «ending», la escena final del juego (OriginFinale), entera, por tramos.
 var _ending := false
+## Modo «intro»: la introducción (Intro) desde el menú, por tramos.
+var _intro_mode := false
 var _full_scale := false
 ## Con «diag», solo el combate de El Origen, quitando cosas de una en una.
 var _diag := false
@@ -102,6 +104,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._shop_mode = true
 		elif word.strip_edges() == "final":
 			bench._final_mode = true
+		elif word.strip_edges() == "intro":
+			bench._intro_mode = true
 		elif word.strip_edges() == "ending":
 			bench._ending = true
 		elif word.strip_edges() == "bombs":
@@ -143,6 +147,8 @@ func _ready() -> void:
 	GameState.read_only = true
 	if _final_mode:
 		await _bench_final()
+	if _intro_mode:
+		await _bench_intro()
 	if _ending:
 		await _bench_ending()
 	for level in _levels:
@@ -332,6 +338,51 @@ func _bench_level(number: int) -> void:
 
 # --- Nivel final ---------------------------------------------------------------
 
+## La introducción, tres veces: calma y sombra, rayo y corrupción, acercamiento
+## y superficie.
+func _bench_intro() -> void:
+	await _wait(2.0)
+	var menu := get_tree().current_scene
+	for run in 3:
+		menu._play_intro("main")
+		while menu._intro == null:
+			await get_tree().process_frame
+		var edges := [0.0, 0.5, Intro.HIT_AT, Intro.ZOOM_AT, Intro.LAND_AT + 0.5, Intro.END_AT]
+		await _bench_parts("introducción, vuelta %d" % (run + 1), menu._intro, edges)
+		await _wait(2.0)
+
+
+## Mide una escena con `_time` y `_done` hasta que acaba, por tramos.
+func _bench_parts(title: String, scene: Node, edges: Array) -> void:
+	var parts: Array[PackedFloat32Array] = []
+	for i in edges.size() - 1:
+		parts.append(PackedFloat32Array())
+	var tris := 0
+	var last := Time.get_ticks_usec()
+	while not scene._done:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var at: float = scene._time
+		for i in parts.size():
+			if at >= edges[i] and at < edges[i + 1]:
+				parts[i].append((now - last) / 1000.0)
+		last = now
+		tris = maxi(tris, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	_log("%s (tris máx %d)" % [title, tris])
+	for i in parts.size():
+		var all := parts[i]
+		if all.is_empty():
+			continue
+		all.sort()
+		var total := 0.0
+		var slow := 0
+		for ms in all:
+			total += ms
+			slow += int(ms > 20.0)
+		_log("  %.1f-%.1f s: %.1f fps | peor %.1f ms | >20 ms %.1f %%" % [edges[i], edges[i + 1],
+			all.size() * 1000.0 / total, all[all.size() - 1], 100.0 * slow / all.size()])
+
+
 func _bench_ending() -> void:
 	await _open_level(1)
 	await _wait(SETTLE_TIME)
@@ -346,33 +397,7 @@ func _bench_ending() -> void:
 					finale = child
 		# Tramos: llegada, calentamiento, trozos, explosión y humo.
 		var edges := [0.0, 3.0, 5.5, OriginFinale.BOOM_AT, OriginFinale.BOOM_AT + 2.5, OriginFinale.END_AT]
-		var parts: Array[PackedFloat32Array] = []
-		for i in edges.size() - 1:
-			parts.append(PackedFloat32Array())
-		var tris := 0
-		var last := Time.get_ticks_usec()
-		while not finale._done:
-			await get_tree().process_frame
-			var now := Time.get_ticks_usec()
-			var at := finale._time
-			for i in parts.size():
-				if at >= edges[i] and at < edges[i + 1]:
-					parts[i].append((now - last) / 1000.0)
-			last = now
-			tris = maxi(tris, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
-		_log("escena final, vuelta %d (tris máx %d)" % [run + 1, tris])
-		for i in parts.size():
-			var all := parts[i]
-			if all.is_empty():
-				continue
-			all.sort()
-			var total := 0.0
-			var slow := 0
-			for ms in all:
-				total += ms
-				slow += int(ms > 20.0)
-			_log("  %.1f-%.1f s: %.1f fps | peor %.1f ms | >20 ms %.1f %%" % [edges[i], edges[i + 1],
-				all.size() * 1000.0 / total, all[all.size() - 1], 100.0 * slow / all.size()])
+		await _bench_parts("escena final, vuelta %d" % (run + 1), finale, edges)
 		finale.queue_free()
 		await _wait(1.0)
 

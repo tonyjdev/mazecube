@@ -619,6 +619,11 @@ def draw_charger(b):
     b.line(b.ellipse_pts(base, 34, 16, 0, 180), "white", 4)
     for side in (-1, 1):
         b.line([(base[0] + side * 34, base[1] - 110), (base[0] + side * 34, base[1])], "white", 4)
+    # Pinchos cortos a los lados y de frente.
+    for y in (-92, -60, -28):
+        for side in (-1, 1):
+            x = base[0] + side * 34
+            b.line([(x, base[1] + y - 8), (x + side * 17, base[1] + y), (x, base[1] + y + 8)], "white", 3.5)
     b.line([(base[0] - 30, base[1] - 70), (base[0] - 8, base[1] - 58), (base[0] - 14, base[1] - 38),
             (base[0] + 10, base[1] - 22)], "yellow", 3.5)
     # El Embestidor, lanzado.

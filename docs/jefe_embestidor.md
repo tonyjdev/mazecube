@@ -16,21 +16,25 @@ Se gana **solo girando**: las habilidades ayudan, pero no hacen falta.
 ## 2. Arena (21×11)
 
 ```text
-#####################
+#######I#####I#######
 ##...............C..#
 ####.............##.#
 ####..I..........##.#
 ####..........I..##.#
-#A##......J......##B#
+#A#I......J......I#B#
 #.##..I..........####
 #.##..........I..####
 #.##.............####
 #................####
-#####################
+#######I#####I#######
 ```
 
+- **Columnas con pinchos** cortos, para que se entienda que ahí se hace daño (2026-12-25). Al cubo no lo dañan. Las cuatro
+  del centro se rompen y vuelven a salir. Las seis encajadas en las paredes (dos arriba, dos abajo y una a cada lado),
+  de piedra oscura, aturden igual y **no se rompen** (campo `fixed_columns` del jefe). Se probó a ponerlas sobre el suelo,
+  junto a la pared, pero dejaban un hueco ante la entrada donde el cubo rebotaba a salvo para siempre.
 - `I` columna y `J` jefe son **símbolos nuevos**. `C` son barrotes cerrados que abre la muerte del jefe.
-- Cuatro madrigueras en las paredes: `8,0`, `17,5`, `12,10` y `3,5` (en el mapa son muro normal; van en
+- Cuatro madrigueras en las paredes: `10,0`, `17,7`, `10,10` y `3,4` (en el mapa son muro normal; van en
   el campo `burrows` del jefe).
 - Rumbo inicial: abajo. Casilla de inicio extra en `2,9`, a la entrada. Cubito dorado en `2,1`.
 - El pasillo de entrada y el hueco del cubito son **refugio**: el jefe no sale de la sala (columnas
@@ -147,7 +151,7 @@ en todos (21 s como mucho en la fase 1 y 24 en la 2 y la 3).
 - **Un golpe por aturdimiento**, se dé como se dé. Desde la casilla de al lado basta con girar hacia él
   (hacia un muro, el giro se descartaría).
 - **Columnas:** para el cubo son un muro normal; solo las rompe el jefe. Cuando queda una o ninguna,
-  las rotas vuelven a salir del suelo a los 4 s (nunca sobre el cubo ni sobre el jefe). Así el nivel no se
+  de las del centro, las rotas vuelven a salir del suelo a los 4 s (nunca sobre el cubo ni sobre el jefe). Así el nivel no se
   puede quedar sin solución.
 - **Al morir el cubo:** reaparece en la casilla de inicio activada. El jefe vuelve al centro y **conserva
   el daño**; las columnas siguen como estaban. Reiniciar el nivel lo pone todo de cero.
@@ -216,3 +220,6 @@ Simulado en el propio nivel, tres partidas de 20 minutos con 0,35 y 0,50 s de re
 
 Con ella da unas 50 cornadas por partida, que casi no matan (una muerte de 70), pero estorban para provocarlo:
 se aturde menos veces.
+
+Con las seis columnas de las paredes (arena, seis partidas de 20 minutos, 0,50 s de reacción): de 11 victorias a 24, de
+90 aturdimientos a 163 y de unas 14 muertes por victoria a unas 5. Es bastante más fácil que antes. Para endurecerlo, quitar columnas de `fixed_columns`.

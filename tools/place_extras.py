@@ -24,7 +24,7 @@ resolvedor de level_solver.py, desde la salida y sin pasar por la meta):
   patrullero ni cerca de un punto de origen de enemigos. Mejor con tres o
   más casillas libres al lado (los enemigos no las pisan y así no cortan un
   pasillo).
-- Cofres (CHEST_MIN_CELLS casillas pisables o más; uno más cada
+- Cofres (desde el nivel CHEST_FROM_LEVEL; CHEST_MIN_CELLS casillas pisables o más; uno más cada
   CHEST_EVERY, hasta CHEST_MAX): en casillas '.' alcanzables fuera del
   recorrido óptimo, mejor en fondos de saco, a las que el cubo puede llegar
   de frente (para el dash) y repartidos por el mapa. Son obstáculos como un
@@ -48,6 +48,8 @@ SHOP_MIN_STEPS = 6
 SHOP_GUARD_STEPS = 2
 CHECKPOINT_EVERY = 300
 CHECKPOINT_MAX = 3
+# Primer nivel con cofres: tras la segunda tienda, cuando ya se ha podido comprar el dash.
+CHEST_FROM_LEVEL = 21
 CHEST_MIN_CELLS = 40
 CHEST_EVERY = 250
 CHEST_MAX = 4
@@ -281,7 +283,9 @@ def place(level):
     out["checkpoints"] = checkpoints
     for c in checkpoints:
         blocked |= set(distances(rows, [c], 1))
-    out["chests"] = place_chests(level, pairs, path_cells, routes, origins, blocked, turns, star_base)
+    out["chests"] = []
+    if level["number"] >= CHEST_FROM_LEVEL:
+        out["chests"] = place_chests(level, pairs, path_cells, routes, origins, blocked, turns, star_base)
     return out
 
 

@@ -30,7 +30,7 @@ Estas cosas las calculan las herramientas a partir del mapa; puedes dejarlas sin
 | `turns` | Giros mínimos para resolverlo | `tools/level_solver.py` |
 | `collectible` | Casilla del cubito dorado | `tools/place_collectibles.py` |
 | `star_turns` | Giros máximos para la estrella de giros (mínimo con cubito + 30 %, al menos 3) | `tools/place_collectibles.py` |
-| `chests` | Cofres (en mapas medianos y grandes, fuera del recorrido óptimo) | `tools/place_extras.py` |
+| `chests` | Cofres (desde el nivel 21, en mapas medianos y grandes, fuera del recorrido óptimo) | `tools/place_extras.py` |
 | `checkpoints` | Casillas de inicio extra (mapas grandes) | `tools/place_extras.py` |
 | `shop` / `shop_front` | Tienda, solo en los niveles 10, 20, 30… | `tools/place_extras.py` |
 | `theme` | Materiales de suelo y muro | El tramo de `THEMES` que le toque por número de nivel |

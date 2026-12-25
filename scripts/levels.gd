@@ -62,7 +62,7 @@ extends RefCounted
 ## 175, «El umbral», con La Hidra (ver HydraBoss y docs/jefe_hidra.md), y nivel 125, «La cima de la
 ## tormenta», con El Cóndor de tormenta (ver CondorBoss y docs/jefe_condor.md). Están hechos a mano: un
 ## tramo de entrada con la tienda y la sala del combate, con su propia
-## casilla de inicio. 'I' = columna (la rompe El Embestidor) y 'J' = su sitio. "boss"
+## casilla de inicio. 'I' = columna (la rompe El Embestidor, salvo las de "fixed_columns") y 'J' = su sitio. "boss"
 ## dice cuál es y cómo es su sala (ver Level.boss_settings). El resolvedor da por abiertos los barrotes
 ## que abre su derrota y no simula el combate, así que "star_turns" se pone a
 ## mano.
@@ -270,7 +270,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(3, 3),
 		"star_turns": 15,
-		"chests": [Vector2i(7, 3)],
 		"guide": "arrow",
 		"guide_alpha": 0.5,
 		"guide_fade": 10,
@@ -330,7 +329,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(11, 1),
 		"star_turns": 19,
-		"chests": [Vector2i(3, 3)],
 	},
 	{
 		"name": "El atajo",
@@ -379,7 +377,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(3, 1),
 		"star_turns": 24,
-		"chests": [Vector2i(15, 1)],
 	},
 	{
 		"name": "La gran travesía",
@@ -408,7 +405,6 @@ const LIST: Array[Dictionary] = [
 		"star_turns": 28,
 		"shop": Vector2i(0, 1),
 		"shop_front": Vector2i(1, 1),
-		"chests": [Vector2i(7, 13)],
 	},
 	{
 		"name": "El botón",
@@ -433,7 +429,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(7, 9),
 		"star_turns": 21,
-		"chests": [Vector2i(1, 5)],
 		"buttons": {"p": "c"},
 	},
 	{
@@ -467,7 +462,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(3, 15),
 		"star_turns": 24,
-		"chests": [Vector2i(9, 17)],
 		"buttons": {"p": "d", "q": "cd"},
 	},
 	{
@@ -495,7 +489,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(7, 7),
 		"star_turns": 38,
-		"chests": [Vector2i(19, 9)],
 		"buttons": {"p": "e", "q": "cd"},
 	},
 	{
@@ -519,7 +512,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(11, 11),
 		"star_turns": 19,
-		"chests": [Vector2i(1, 3)],
 		"patrols": {"i": "D6", "j": "R4 D2 L4 U2", "k": "L4 U2"},
 	},
 	{
@@ -549,7 +541,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(9, 13),
 		"star_turns": 21,
-		"chests": [Vector2i(1, 9)],
 	},
 	{
 		"name": "El guardián",
@@ -591,7 +582,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(10, 3),
 		"star_turns": 38,
-		"chests": [Vector2i(26, 12), Vector2i(39, 1)],
 		# Transición de la pradera (izquierda) a la tierra con piedra musgosa (derecha), el tema de su tramo.
 		"theme": {"floor": "dirt", "wall": "mossy_stone"},
 		"theme_regions": [
@@ -627,7 +617,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(1, 17),
 		"star_turns": 45,
-		"chests": [Vector2i(3, 9)],
 	},
 	{
 		"name": "La celda",
@@ -665,7 +654,6 @@ const LIST: Array[Dictionary] = [
 		],
 		"collectible": Vector2i(25, 25),
 		"star_turns": 49,
-		"chests": [Vector2i(1, 12), Vector2i(28, 25)],
 		"buttons": {"p": "c"},
 		"patrols": {"i": "D5"},
 	},
@@ -700,7 +688,6 @@ const LIST: Array[Dictionary] = [
 		"star_turns": 54,
 		"shop": Vector2i(9, 10),
 		"shop_front": Vector2i(9, 9),
-		"chests": [Vector2i(11, 19), Vector2i(17, 9)],
 	},
 	{
 		"name": "Los aposentos",
@@ -855,17 +842,17 @@ const LIST: Array[Dictionary] = [
 		"turns": 9,
 		"start_heading": Vector2i(1, 0),
 		"layout": [
-			"##############################",
+			"################I#####I#######",
 			"#A......###...............C..#",
 			"####.##.#####.............##.#",
 			"#.......#####..I..........##.#",
 			"#.###########..........I..##.#",
-			"#.###########......J......##B#",
+			"#.##########I......J......I#B#",
 			"#......######..I..........####",
 			"####.########..........I..####",
 			"####.########.............####",
 			"####......................####",
-			"##############################",
+			"################I#####I#######",
 		],
 		"collectible": Vector2i(11, 1),
 		"star_turns": 150,
@@ -877,7 +864,8 @@ const LIST: Array[Dictionary] = [
 			{"rect": Rect2i(0, 0, 13, 11), "floor": "stone"},
 		],
 		"boss": {"name": "El Embestidor", "type": "charger", "area": Rect2i(13, 1, 13, 9), "opens": "c",
-			"burrows": [Vector2i(17, 0), Vector2i(26, 5), Vector2i(21, 10), Vector2i(12, 5)],
+			"burrows": [Vector2i(19, 0), Vector2i(26, 7), Vector2i(19, 10), Vector2i(12, 4)],
+			"fixed_columns": [Vector2i(16, 0), Vector2i(22, 0), Vector2i(12, 5), Vector2i(26, 5), Vector2i(16, 10), Vector2i(22, 10)],
 			"view": Rect2i(10, 0, 20, 11)},
 	},
 	{

@@ -465,6 +465,7 @@ func reset_progress() -> void:
 	for id: String in TipCard.TIPS:
 		_tips_seen.erase("mechanic_" + id)
 		_tips_seen.erase("mechanic_%s_ability" % id)
+	_tips_seen.erase("intro")
 	_maps.clear()
 	current_level = 0
 	_save_progress()

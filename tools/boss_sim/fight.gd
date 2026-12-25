@@ -141,6 +141,7 @@ func act(c, d):
 	elif OS.get_environment("BAIT") != "" and boss.state in [0, 1] and not g.level._columns.is_empty():
 		var p = c.roll_target(); var best = null
 		for k in g.level._columns:
+			if not boss.area.has_point(Vector2i(boss._home.x, k.y)): continue
 			if best == null or absi(k.y - p.y) < absi(best.y - p.y): best = k
 		if p.y == best.y and absi(p.x - best.x) >= 1:
 			if c.heading.x == 0:
