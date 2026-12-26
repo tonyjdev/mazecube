@@ -154,6 +154,8 @@ CHARGER_CHAR = "J"
 # Alcance por defecto de los cañones de bombas (casillas en cualquier
 # dirección: giran 360°).
 MORTAR_RANGE = 10
+# Pasos desde la entrada de la tienda que forman su zona protegida (Level.SHOP_GUARD_STEPS).
+SHOP_GUARD_STEPS = 2
 # Salidas del cubo que aguanta cada casilla de puente colgante.
 BRIDGE_STABILITY = 4
 TURRET_CHAR = "T"
@@ -859,6 +861,54 @@ def with_chests(rows, chests):
     return ["".join(r) for r in out]
 
 
+def shop_hazards(rows, wall, front, mortars):
+    """Peligros fijos en la entrada de la tienda (lista de textos): trampas,
+    enemigos o portales a SHOP_GUARD_STEPS pasos o menos, láseres que cruzan la
+    casilla de delante o la anterior (desde la que se llega) y cañones de
+    bombas que la tienen a su alcance. De las torretas y las bombas que vienen
+    de lejos la protege el juego (ver Level.is_shop_zone y _bomb_near_shop)."""
+    problems = []
+    free, _, _ = parse(rows)
+
+    def char(cell):
+        x, z = cell
+        return rows[z][x] if 0 <= z < len(rows) and 0 <= x < len(rows[z]) else "~"
+
+    dist, queue = {front: 0}, deque([front])
+    while queue:
+        cell = queue.popleft()
+        if char(cell) in SPIKE_CHAR + GEYSER_CHAR + CRUMBLE_CHAR + ROCKFALL_CHAR + ENEMY_CHARS + TELEPORT_CHARS:
+            problems.append(f"'{char(cell)}' en {cell}")
+        if dist[cell] < SHOP_GUARD_STEPS:
+            for dx, dz in DIRS:
+                n = (cell[0] + dx, cell[1] + dz)
+                if n in free and n not in dist:
+                    dist[n] = dist[cell] + 1
+                    queue.append(n)
+    approach = (2 * front[0] - wall[0], 2 * front[1] - wall[1])
+    # Las puertas, barrotes y muros destructibles se pueden abrir: no protegen.
+    stops = "#" + LASER_CHAR + MORTAR_CHAR + BUTTON_CHARS + UNLIT_CHAR + LIT_CHAR
+    for z, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c == LASER_CHAR:
+                for dx, dz in DIRS:
+                    cell = (x + dx, z + dz)
+                    if cell not in free:
+                        continue
+                    while 0 <= cell[1] < len(rows) and 0 <= cell[0] < len(row) and char(cell) not in stops:
+                        if cell in (front, approach):
+                            problems.append(f"la cruza el láser de {(x, z)}")
+                            break
+                        cell = (cell[0] + dx, cell[1] + dz)
+            elif c == MORTAR_CHAR:
+                reach = mortars.get((x, z), {}).get("range", MORTAR_RANGE)
+                if isinstance(reach, (tuple, list)):
+                    reach = reach[0]
+                if (x - front[0]) ** 2 + (z - front[1]) ** 2 <= min(reach, MORTAR_RANGE) ** 2:
+                    problems.append(f"está al alcance del cañón de bombas de {(x, z)}")
+    return problems
+
+
 def check_extras(lvl):
     """La tienda está en un muro con su entrada libre al lado, y los cofres y
     las casillas de inicio en casillas de suelo '.' (ver place_extras.py)."""
@@ -876,6 +926,9 @@ def check_extras(lvl):
         elif char((2 * front[0] - wall[0], 2 * front[1] - wall[1])) in "#~":
             # El cubo no puede girar hacia un muro: tiene que llegarle de frente.
             problems.append(f"a la tienda {wall} no se puede llegar de frente")
+        else:
+            for hazard in shop_hazards(rows, wall, front, lvl["mortars"]):
+                problems.append(f"la entrada de la tienda {wall} no es segura: {hazard}")
     for field in ("chests", "checkpoints"):
         for cell in lvl[field]:
             if char(cell) != "." or cell == lvl["collectible"]:

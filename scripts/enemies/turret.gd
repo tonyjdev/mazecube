@@ -7,7 +7,7 @@ extends Enemy
 ## callejón sin salida). Cada vez que se para en una casilla mira en las
 ## cuatro direcciones: si el cubo está en su misma fila o columna, a RANGE
 ## casillas o menos y sin nada en medio que pare un láser (muros, puertas,
-## barrotes cerrados, muros destructibles), se queda quieta, gira el cañón
+## barrotes cerrados, muros destructibles) ni la entrada de la tienda, se queda quieta, gira el cañón
 ## hacia él y avisa durante AIM_TIME segundos (las luces parpadean y pita).
 ## Entonces dispara un láser en esa dirección, que recorre RANGE casillas (o
 ## hasta chocar con algo) y mata al cubo si lo toca. La dirección se fija al
@@ -108,7 +108,11 @@ func _fire() -> void:
 	_state_left = AFTER_SHOT_TIME
 	var dir := Vector2(_aim_dir)
 	var muzzle := 0.12 + BARREL_LENGTH
-	level.fire_laser(board_position() + dir * muzzle, dir, RANGE + 0.5 - muzzle, self)
+	# El láser se apaga antes de entrar en la zona de la tienda.
+	var reach := 0
+	while reach < RANGE and not level.is_shop_zone(cell + _aim_dir * (reach + 1)):
+		reach += 1
+	level.fire_laser(board_position() + dir * muzzle, dir, reach + 0.5 - muzzle, self)
 	var volume := level.sound_volume(cell, Level.LASER_SOUND_RADIUS, Level.LASER_SOUND_FALLOFF)
 	if not is_nan(volume):
 		Sfx.play("laser", 0.06, volume)
@@ -136,7 +140,7 @@ func _sight_direction() -> Vector2i:
 	for dir in DIRS:
 		for k in range(1, RANGE + 1):
 			var c := cell + dir * k
-			if level.laser_blocked(c):
+			if level.laser_blocked(c) or level.is_shop_zone(c):
 				break
 			if targets.has(c):
 				return dir

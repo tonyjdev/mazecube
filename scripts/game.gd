@@ -109,7 +109,7 @@ extends Node3D
 ##   El dedo que desliza no cuenta para la media vuelta.
 ##   Fuerza: la barra del centro de la parte inferior (StrengthBar) muestra la
 ##   fuerza del cubo (RollingCube.strength) y, mientras dura la inmunidad, el
-##   tiempo que le queda.
+##   tiempo que le queda. Con jefe, encima va su vida (BossBar).
 ##   Teclado: ←/A gira a la izquierda, →/D a la derecha, ↑/W dash, ↓/S pisotón,
 ##            Espacio/E inmunidad, R reinicia,
 ##            Esc pausa o reanuda; al completar un nivel, Intro/N pasa al siguiente.
@@ -271,6 +271,7 @@ var _hum_tween: Tween
 @onready var left_hint: Label = %LeftHint
 @onready var right_hint: Label = %RightHint
 @onready var strength_bar: StrengthBar = %StrengthBar
+@onready var boss_bar: BossBar = %BossBar
 @onready var pause_menu: CanvasLayer = $PauseMenu
 @onready var complete_menu: CanvasLayer = $CompleteMenu
 @onready var complete_title: Label = %CompleteTitle
@@ -1312,8 +1313,7 @@ func _on_boss_hit(lives_left: int) -> void:
 	Sfx.play("stomp", 0.05, 0.0, 1.2)
 	camera.shake()
 	GameState.vibrate(GameState.VIBRATION_WALL_BROKEN)
-	_update_level_label(lives_left)
-	_pop_stat(level_label)
+	boss_bar.value = float(lives_left) / level.boss.max_lives()
 	if lives_left == 0:
 		_drop_boss_coins()
 
@@ -1386,16 +1386,21 @@ func _has_collectible() -> bool:
 	return level.has_collectible() or (_inside and Levels.get_level(current_level).has("collectible"))
 
 
-## Número del nivel o, si tiene jefe, el nombre del jefe y sus vidas.
-func _update_level_label(boss_lives := -1) -> void:
-	if level.boss_settings.is_empty() or (level.boss and not level.boss.is_shown()):
+## Número del nivel o, si tiene jefe, el nombre del jefe y su barra de vida
+## (nada hasta que aparece).
+func _update_level_label() -> void:
+	var has_boss := not level.boss_settings.is_empty()
+	boss_bar.visible = has_boss
+	if not has_boss:
+		%LevelBadge.visible = true
 		level_label.text = tr("HUD_LEVEL") % (current_level + 1)
 		return
-	if level.boss == null:
-		return
-	if boss_lives < 0:
-		boss_lives = level.boss.lives
-	level_label.text = "%s  %d/%d" % [tr(level.boss_settings["name"]), boss_lives, level.boss.max_lives()]
+	level_label.text = tr(level.boss_settings["name"])
+	# Sin jefe es que ya lo han derrotado: la barra, vacía, se va sola.
+	%LevelBadge.visible = level.boss == null or level.boss.is_shown()
+	boss_bar.shown = %LevelBadge.visible
+	if level.boss:
+		boss_bar.value = float(level.boss.lives) / level.boss.max_lives()
 
 
 func _next_level() -> void:

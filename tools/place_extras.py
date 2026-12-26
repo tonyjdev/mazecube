@@ -17,7 +17,9 @@ resolvedor de level_solver.py, desde la salida y sin pasar por la meta):
   pasos o más de la salida. La zona de entrada (la casilla de delante y las
   que están a SHOP_GUARD_STEPS pasos o menos) es protegida: los enemigos no
   la pisan (ver Level.enemy_can_pass), así que no puede tocar la ruta de un
-  patrullero ni un punto de origen de enemigos.
+  patrullero ni un punto de origen de enemigos. Tampoco puede tener trampas,
+  ni láseres que la crucen, ni cañones de bombas a su alcance (ver
+  shop_hazards en level_solver.py).
 - Casillas de inicio (CHECKPOINT_EVERY casillas pisables o más): en el
   recorrido óptimo, repartidas a partes iguales entre la salida y la meta, en
   casillas '.' que no están junto a un teletransporte, ni en la ruta de un
@@ -41,11 +43,10 @@ import sys
 from collections import deque
 
 from level_solver import (DIRS, ENEMY_CHARS, LEVELS_GD, PATROL_CHARS, TELEPORT_CHARS, BRIDGE_CHAR,
-                          SPIKE_CHAR, Board, read_levels, route_cells, solve, step)
+                          SHOP_GUARD_STEPS, SPIKE_CHAR, Board, read_levels, route_cells, shop_hazards, solve, step)
 
 SHOP_EVERY = 10
 SHOP_MIN_STEPS = 6
-SHOP_GUARD_STEPS = 2
 CHECKPOINT_EVERY = 300
 CHECKPOINT_MAX = 3
 # Primer nivel con cofres: tras la segunda tienda, cuando ya se ha podido comprar el dash.
@@ -154,6 +155,8 @@ def place_shop(level, pairs, from_start, routes, origins):
         if any(c in routes or c in origins or at(rows, c) in TELEPORT_CHARS for c in guard):
             continue
         if any(at(rows, c) in "AB" for c in guard):
+            continue
+        if shop_hazards(rows, wall, front, level["mortars"]):
             continue
         steps = from_start.get(front, 9999)
         score = (exits(rows, front) != 1, steps < SHOP_MIN_STEPS, steps, wall, front)

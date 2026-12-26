@@ -109,8 +109,9 @@ signal torch_lit(cell: Vector2i)
 signal torch_spent
 signal breakable_hit(cell: Vector2i, hits_left: int)
 signal button_pressed(cell: Vector2i)
-## Ha chocado de frente con la tienda de esa casilla (ver Level.is_shop): rebota
-## como contra un muro y se abre la tienda.
+## Ha chocado de frente con la entrada de la tienda de esa casilla (desde
+## Level.shop_front): rebota como contra un muro y se abre la tienda. Por los
+## demás lados solo rebota.
 signal shop_reached(cell: Vector2i)
 ## El cubo ha dado media vuelta a petición del jugador.
 signal reversed(cell: Vector2i)
@@ -650,7 +651,7 @@ func _try_advance() -> void:
 			button_pressed.emit(ahead)
 		elif torch_uses > 0 and level.has_unlit_torch(ahead):
 			_light_torch(ahead)
-		elif level.is_shop(ahead):
+		elif level.is_shop(ahead) and cell == level.shop_front:
 			shop_reached.emit(ahead)
 		elif level.stunned_enemy_at(ahead):
 			level.stunned_enemy_at(ahead).take_hit()

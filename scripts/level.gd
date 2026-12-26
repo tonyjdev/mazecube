@@ -84,9 +84,11 @@ extends Node3D
 ##   libre desde la que se entra (los coloca tools/place_extras.py, donde el
 ##   cubo puede chocar con ella de frente); si "shop" es solo true, se elige
 ##   sola en build() (ver _place_shop). Al chocar el cubo con ella de frente
-##   se abre la tienda. Para todo lo demás es un muro. Su zona de entrada (la
-##   casilla de delante y las que están a SHOP_GUARD_STEPS pasos o menos) es
-##   protegida: los enemigos no la pisan.
+##   por su entrada (desde "shop_front") se abre la tienda. Para todo lo demás,
+##   y por los otros lados, es un muro. Su zona de entrada (la casilla de
+##   delante y las que están a SHOP_GUARD_STEPS pasos o menos) es protegida:
+##   los enemigos no la pisan, los láseres de las torretas no llegan y las
+##   bombas no caen cerca de la entrada.
 ## Cofres (ver TreasureChest): el campo "chests" del nivel da sus casillas
 ##   (tools/place_extras.py). Son obstáculos como un muro que solo se abren
 ##   con un dash contra ellos (open_chest) o un pisotón que los alcance
@@ -1928,10 +1930,18 @@ func _mortar_target(cell: Vector2i, cannon: MortarCannon) -> Vector2i:
 
 
 ## Casilla en la que puede caer una bomba: libre (por donde pasan el cubo y
-## los enemigos), sin ser la salida ni la meta.
+## los enemigos), sin ser la salida ni la meta, y tan lejos de la entrada de la
+## tienda que la explosión no llegue (con una casilla de margen por si rueda).
 func _bomb_target_ok(cell: Vector2i) -> bool:
 	return is_terrain_walkable(cell) and cell != start_cell and cell != goal_cell and not _void.has(cell) \
-		and not _checkpoints.has(cell)
+		and not _checkpoints.has(cell) and not _bomb_near_shop(cell)
+
+
+func _bomb_near_shop(cell: Vector2i) -> bool:
+	if shop_front == NO_CELL:
+		return false
+	var d := (cell - shop_front).abs()
+	return maxi(d.x, d.y) <= BOMB_BLAST_CELLS + 1
 
 
 ## Casillas por las que pasará el cubo si nadie gira, empezando por la suya:
@@ -2553,6 +2563,11 @@ func respawn_heading() -> Vector2i:
 		if is_terrain_walkable(cell + dir):
 			return dir
 	return start_heading
+
+
+## Casilla de la zona protegida de la entrada de la tienda.
+func is_shop_zone(cell: Vector2i) -> bool:
+	return _protected.has(cell)
 
 
 ## Muro de la tienda (ver _place_shop).

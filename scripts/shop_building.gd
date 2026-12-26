@@ -2,8 +2,8 @@ class_name ShopBuilding
 extends Node3D
 ## Tienda en el mapa: una casita blanca con toldo de rayas rojas y blancas,
 ## escaparate y puerta. Ocupa una casilla de muro (lo tapa entero) y mira hacia
-## la casilla libre desde la que se entra: al chocar con ella de frente se
-## abre la tienda (ver Level.is_shop, RollingCube.shop_reached y Shop).
+## la casilla libre desde la que se entra: al chocar con ella desde ahí se
+## abre la tienda; por los demás lados es un muro (ver Level.is_shop, RollingCube.shop_reached y Shop).
 ##
 ## El nodo va en el centro de la casilla, a ras de suelo, girado para que su
 ## +Z local mire hacia la entrada (como WallButton).

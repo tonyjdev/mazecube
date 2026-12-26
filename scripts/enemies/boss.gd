@@ -107,7 +107,7 @@ func hits_scare_minions() -> bool:
 	return true
 
 
-## Ya se le ha visto: el marcador enseña su nombre y sus vidas.
+## Ya se le ha visto: se ven su nombre y su barra de vida.
 func is_shown() -> bool:
 	return true
 
