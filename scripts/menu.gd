@@ -28,6 +28,8 @@ const UNLOCK_TAP_WINDOW := 0.6
 const INTRO_TIP := "intro"
 ## Segundos que el botón de borrar el progreso dice «Progreso borrado».
 const RESET_DONE_TIME := 2.0
+## Espera, al terminar la demo, a que el mapa enseñe el último nivel completado.
+const DEMO_END_DELAY := 3.2
 
 ## Créditos: (clave del encabezado, texto o clave). Los textos que no son
 ## claves (nombres propios) se muestran tal cual.
@@ -54,8 +56,10 @@ const SOCIAL_ICON_SIZE := 52
 var _screens: Dictionary
 var _current := "main"
 var _unlock_taps := 0
+var _demo_shown := Levels.demo
 var _last_unlock_tap := 0.0
 var _encyclopedia: Encyclopedia
+var _full_game: FullGamePanel
 ## La introducción mientras se ve, y si está en marcha (fundidos incluidos).
 var _intro: Intro
 var _intro_running := false
@@ -88,6 +92,16 @@ func _ready() -> void:
 	add_child(_encyclopedia)
 	_encyclopedia.closed.connect(func() -> void: _focus_first(_screens[_current]))
 	%EncyclopediaButton.pressed.connect(_encyclopedia.open)
+	_full_game = FullGamePanel.new(GameState.full_game)
+	add_child(_full_game)
+	_build_version_label()
+	_full_game.closed.connect(func() -> void:
+		if _current == "levels":
+			%LevelMap.grab_focus()
+		else:
+			_focus_first(_screens[_current]))
+	%LevelMap.paid_level_tapped.connect(_full_game.open)
+	GameState.full_game.changed.connect(_on_full_game_changed)
 	for back in [%LevelsBack, %OptionsBack, %CreditsBack]:
 		back.pressed.connect(_show.bind("main"))
 	_setup_options()
@@ -102,6 +116,28 @@ func _ready() -> void:
 		GameState.fade_from_black()
 	Music.play("menu")
 	Music.set_muffled(false)
+
+
+## Versión, abajo a la derecha en todas las pantallas del menú (y sobre la
+## enciclopedia). El número de compilación lo pone tools/export_play.sh.
+func _build_version_label() -> void:
+	var label := Label.new()
+	label.name = "VersionLabel"
+	label.text = "v%s" % ProjectSettings.get_setting("application/config/version", "")
+	var build: int = ProjectSettings.get_setting("application/config/build", 0)
+	if build > 0:
+		label.text += " (%d)" % build
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92, 0.75))
+	label.add_theme_constant_override("outline_size", 6)
+	add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	label.offset_right = -28.0
+	label.offset_bottom = -8.0
 
 
 func _notification(what: int) -> void:
@@ -122,6 +158,8 @@ func _go_back() -> void:
 	if _intro_running:
 		if _intro:
 			_intro.skip()
+	elif _full_game.visible:
+		_full_game.close()
 	elif %ResetConfirm.visible:
 		_close_reset_confirm()
 	elif _encyclopedia.is_open():
@@ -219,8 +257,21 @@ func _show_finished_level() -> void:
 	GameState.newly_completed = -1
 	if completed >= 0:
 		%LevelMap.show_finished(completed, true)
+		if Levels.demo and Levels.next_index(completed) < 0:
+			await get_tree().create_timer(DEMO_END_DELAY).timeout
+			if _current == "levels" and Levels.demo:
+				_full_game.open()
 	elif GameState.finished_level >= 0:
 		%LevelMap.show_finished(GameState.finished_level, false)
+
+
+## Al comprar el juego completo (o al devolverlo) cambian los niveles del mapa.
+func _on_full_game_changed() -> void:
+	if _demo_shown == Levels.demo:
+		return
+	_demo_shown = Levels.demo
+	if _current == "levels":
+		_build_level_grid()
 
 
 func _on_start_tapped() -> void:
@@ -270,6 +321,10 @@ func _setup_options() -> void:
 		tab.pressed.connect(_show_option_tab.bind(tab))
 	_show_option_tab(%AudioTab)
 
+	# Solo la versión de Google Play vende el juego completo (cuando se venda).
+	%FullGameLabel.visible = OS.has_feature("demo") and FullGame.selling
+	%FullGameButton.visible = %FullGameLabel.visible
+	%FullGameButton.pressed.connect(func() -> void: _full_game.open())
 	%IntroButton.pressed.connect(_play_intro.bind("options"))
 	%ResetButton.pressed.connect(_open_reset_confirm)
 	%ResetCancel.pressed.connect(_close_reset_confirm)

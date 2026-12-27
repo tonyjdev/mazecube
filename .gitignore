@@ -9,3 +9,7 @@
 
 # Python
 __pycache__/
+
+# Claves de firma
+*.keystore
+*.jks

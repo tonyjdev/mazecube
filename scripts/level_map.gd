@@ -36,6 +36,8 @@ extends Control
 signal level_chosen(index: int)
 ## Se ha tocado el rótulo «INICIO» bajo la casilla de salida.
 signal start_tapped
+## Se ha tocado un nivel que solo está en el juego completo (ver FullGame).
+signal paid_level_tapped
 
 const MAP_TEXTURE := preload("res://ui/level_select/map.png")
 const SIGNS: Array[Texture2D] = [
@@ -503,6 +505,8 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		if GameState.is_unlocked(_selected):
 			level_chosen.emit(_selected)
+		elif _is_paid(_selected):
+			paid_level_tapped.emit()
 		accept_event()
 
 
@@ -741,6 +745,20 @@ func _draw_badge(canvas: Node2D, i: int) -> void:
 		return
 	var completed := _shows_completed(i)
 	_draw_circle_face(canvas, i, DONE if completed else LOCKED, TEXT_COLOR if completed else LOCKED_TEXT)
+	if _is_paid(i):
+		_draw_padlock(canvas, _circles[i]["size"] * _scale())
+
+
+## Candado de los niveles de pago, en la esquina de arriba del círculo.
+func _draw_padlock(canvas: Node2D, circle_size: Vector2) -> void:
+	var unit := circle_size.y * 0.1
+	var center := Vector2(circle_size.x * 0.42, -circle_size.y * 0.42)
+	var body := Rect2(center + Vector2(-2.6, -0.6) * unit, Vector2(5.2, 4.2) * unit)
+	canvas.draw_arc(center + Vector2(0, -0.6) * unit, 1.7 * unit, PI, TAU, 12, ACTIVE[3], 2.0 * unit, true)
+	canvas.draw_rect(body.grow(unit * 0.6), ACTIVE[3])
+	canvas.draw_arc(center + Vector2(0, -0.6) * unit, 1.7 * unit, PI, TAU, 12, ACTIVE[1], unit, true)
+	canvas.draw_rect(body, ACTIVE[0])
+	canvas.draw_circle(body.get_center(), unit * 0.8, ACTIVE[3])
 
 
 func _draw_active() -> void:
@@ -937,6 +955,8 @@ func _tap(at: Vector2) -> void:
 			_selected = i
 			if GameState.is_unlocked(i):
 				level_chosen.emit(i)
+			elif _is_paid(i):
+				paid_level_tapped.emit()
 			return
 
 
@@ -948,8 +968,13 @@ func _select(index: int) -> void:
 	_update_ring()
 
 
+## El nivel solo está en el juego completo, que aún no se ha comprado.
+func _is_paid(i: int) -> bool:
+	return i >= Levels.playable_count() and Levels.exists(i)
+
+
 func _selectable_count() -> int:
-	return maxi(1, mini(Levels.count(), _circles.size()))
+	return maxi(1, mini(Levels.playable_count(), _circles.size()))
 
 
 ## Nivel activo: el primero desbloqueado sin completar (o el último si están

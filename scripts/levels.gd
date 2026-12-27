@@ -13591,9 +13591,22 @@ static func from_old_index(index: int) -> int:
 	return -1
 
 
+## La versión de Google Play (exportada con la característica «demo», ver
+## export_presets.cfg) es gratis hasta el final de la zona II. `demo` deja de
+## ser verdad al comprar el juego completo (ver FullGame).
+const DEMO_LEVELS := 50
+static var demo := OS.has_feature("demo")
+
+
 ## Números de nivel que hay en el juego, contando los huecos.
 static func count() -> int:
 	return LIST.size()
+
+
+## Niveles que se pueden jugar: todos o, en la demo, los primeros. Los demás
+## se ven en el mapa, pero bloqueados.
+static func playable_count() -> int:
+	return mini(DEMO_LEVELS, LIST.size()) if demo else LIST.size()
 
 
 ## El nivel existe (en LIST hay huecos, {}, para los que faltan por hacer).
@@ -13603,7 +13616,7 @@ static func exists(index: int) -> bool:
 
 ## El nivel que va después de `index`, saltando los huecos (-1 si es el último).
 static func next_index(index: int) -> int:
-	for i in range(index + 1, LIST.size()):
+	for i in range(index + 1, playable_count()):
 		if exists(i):
 			return i
 	return -1

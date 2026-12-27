@@ -1489,8 +1489,11 @@ func _play_finale() -> void:
 ## récord.
 func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained: int) -> void:
 	var last := Levels.next_index(current_level) < 0
-	complete_title.text = "COMPLETE_ALL" if last else "COMPLETE_TITLE"
-	next_button.visible = not _in_boss_arena and not last
+	complete_title.text = "COMPLETE_TITLE"
+	if last:
+		complete_title.text = "COMPLETE_DEMO" if Levels.demo else "COMPLETE_ALL"
+	# Al terminar la demo se sigue al mapa, que ofrece el juego completo.
+	next_button.visible = not _in_boss_arena and (not last or Levels.demo)
 	_reward_label.visible = not _in_boss_arena
 	_reward_gained_label.visible = not _in_boss_arena
 	next_button.disabled = not _in_boss_arena and not _can_continue()

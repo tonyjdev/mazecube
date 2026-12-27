@@ -123,6 +123,8 @@ var _tips_seen: Array[String] = []
 var _abilities := {}
 ## Índices de los niveles con el mapa desbloqueado (ver buy_map).
 var _maps: Array[int] = []
+## Compra del juego completo en Google Play.
+var full_game: FullGame
 ## Capa negra de los fundidos y su animación en curso.
 var _fade_rect: ColorRect
 var _fade_tween: Tween
@@ -135,6 +137,8 @@ func _ready() -> void:
 	apply_settings()
 	_build_fader()
 	Music.attach(self)
+	full_game = FullGame.new()
+	add_child(full_game)
 
 
 # --- Fundidos a negro -------------------------------------------------------
@@ -181,7 +185,7 @@ func is_completed(index: int) -> bool:
 
 
 func is_unlocked(index: int) -> bool:
-	if not Levels.exists(index):
+	if not Levels.exists(index) or index >= Levels.playable_count():
 		return false
 	var previous := Levels.previous_index(index)
 	return _all_unlocked or previous < 0 or is_completed(index) or is_completed(previous)
