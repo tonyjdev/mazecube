@@ -58,10 +58,11 @@ const WHEEL_STEP := 1.15
 const ZOOM_TIME := 0.2
 const CENTER_TIME := 0.35
 ## Hueco libre para el mapa (px desde cada borde): a la izquierda están los
-## botones de la pausa, a la derecha los del mapa y abajo la indicación.
+## botones de la pausa, a la derecha los del mapa, arriba el título del nivel y
+## abajo la indicación.
 const AREA_LEFT := 160.0
 const AREA_RIGHT := 150.0
-const AREA_TOP := 24.0
+const AREA_TOP := 84.0
 const AREA_BOTTOM := 84.0
 ## Lo que se puede arrastrar el mapa más allá del hueco libre (px).
 const PAN_SLACK := 48.0

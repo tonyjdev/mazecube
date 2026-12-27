@@ -1053,6 +1053,7 @@ func _set_paused(paused: bool) -> void:
 		if not is_inside_tree() or not get_tree().paused or _restarting or complete_menu.visible:
 			return
 		_freeze_backdrop()
+		%PauseTitle.text = _pause_title()
 		pause_menu.visible = true
 		_point_restart_hint()
 		_mark_seen()
@@ -1065,6 +1066,14 @@ func _set_paused(paused: bool) -> void:
 	Music.set_muffled(false)
 	get_tree().paused = false
 	_start_speed_ramp()
+
+
+## Título de la pausa: número y nombre del nivel, como en la pantalla de carga
+## (en una arena de pruebas, el nombre del jefe).
+func _pause_title() -> String:
+	if _in_boss_arena:
+		return tr(level.boss_settings.get("name", ""))
+	return "%s · %s" % [tr("HUD_LEVEL") % (current_level + 1), tr(Levels.get_level(current_level)["name"])]
 
 
 ## Apunta como explorado lo que rodea al cubo (si ha cambiado de casilla
@@ -1130,6 +1139,7 @@ func _toggle_encyclopedia() -> void:
 		_encyclopedia.close()
 		return
 	%Buttons.visible = false
+	%PauseTitle.visible = false
 	%ExploreHint.visible = false
 	_map.visible = false
 	_encyclopedia.open()
@@ -1137,6 +1147,7 @@ func _toggle_encyclopedia() -> void:
 
 func _on_encyclopedia_closed() -> void:
 	%Buttons.visible = true
+	%PauseTitle.visible = true
 	%ExploreHint.visible = true
 	_map.visible = true
 	_focus_first(pause_menu)

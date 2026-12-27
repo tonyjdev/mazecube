@@ -675,9 +675,9 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 
 ### 7.4. Pausa
 
-- El botón de **pausa** (arriba a la derecha) detiene el juego. Se oculta la interfaz de juego (número de nivel, botón de pausa e indicaciones) y, sin título ni recuadro, se ven cuatro **botones con iconos** en columna, pegados a la **izquierda** y centrados en vertical:
+- El botón de **pausa** (arriba a la derecha) detiene el juego. Se oculta la interfaz de juego (número de nivel, botón de pausa e indicaciones) y, sin recuadro, se ven arriba, en el centro, el **número y el nombre del nivel** («Nivel 1 · …», como en la pantalla de carga) y cuatro **botones con iconos** en columna, pegados a la **izquierda** y centrados en vertical:
   - **Continuar** (icono de «play»): reanuda la partida.
-  - **Enciclopedia** (libro abierto): muestra u oculta la enciclopedia (apartado 7.6) **en lugar del mapa**. Mientras se ve, los botones de la pausa, el mapa y la indicación de abajo se esconden; al cerrarla se vuelve a la pausa.
+  - **Enciclopedia** (libro abierto): muestra u oculta la enciclopedia (apartado 7.6) **en lugar del mapa**. Mientras se ve, los botones de la pausa, el título, el mapa y la indicación de abajo se esconden; al cerrarla se vuelve a la pausa.
   - **Reiniciar** (flecha circular): vuelve a empezar el nivel.
   - **Salir** (flecha que sale de una puerta): vuelve al selector de niveles.
 - **Mapa 2D:** al pausar, la partida se queda **congelada en una imagen** (mientras dura la pausa no se dibuja el 3D) y encima se ve, sobre un **fondo negro medio transparente**, un mapa 2D del nivel al estilo de los metroidvania:
