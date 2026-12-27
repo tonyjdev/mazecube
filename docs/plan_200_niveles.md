@@ -8,7 +8,7 @@ los 25). Nombres y reparto aprobados; (?) marca lo que falta por decidir.
 | I | El mundo de los cubos | 1-25 | 1-24 y 34 | 0 | El Embestidor |
 | II | El bosque salvaje | 26-50 | 25-33 y 35-47 | 3 | Nuevo (?) |
 | III | Las montañas olvidadas | 51-75 | 48-52 y 61-75 | 5 | El Gusano de arena |
-| IV | Las catacumbas sin luz | 76-100 | 5 de muestra | 25 | El Carcelero |
+| IV | La oscuridad de las catacumbas | 76-100 | 5 de muestra | 25 | El Carcelero |
 | V | Las cumbres del cielo | 101-125 | - | 25 | Nuevo (?) |
 | VI | El reino del hielo | 126-150 | 53-60 | 17 | El Yeti |
 | VII | Los territorios corrompidos | 151-175 | 76-100 | 0 | La Hidra |

@@ -13499,7 +13499,7 @@ const ORIGIN_INSIDE := {
 ##   de los puentes de tierra (ver tools/build_islands.py).
 ## - III, «Las montañas olvidadas» (51-75): la roca, el desierto (61-71) y las
 ##   cuevas de cristal (72-74).
-## - IV, «Las catacumbas sin luz» (76-100): mazmorras a oscuras; cada nivel
+## - IV, «La oscuridad de las catacumbas» (76-100): mazmorras a oscuras; cada nivel
 ##   trae su tema.
 ## - V, «Las cumbres del cielo» (101-125): riscos de granito (101-108), piedra
 ##   musgosa con hierba seca (109-116), granito otra vez (117-120) y muros
