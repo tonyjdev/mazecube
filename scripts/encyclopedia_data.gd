@@ -18,6 +18,9 @@ extends RefCounted
 ## - "secret": no sale hasta haber entrado en la segunda parte del último
 ##   nivel, para no desvelar lo que hay dentro (ver knows_inside).
 ##
+## Las páginas de lo que el jugador aún no conoce salen bloqueadas (ver
+## is_unlocked).
+##
 ## Para añadir un elemento nuevo: añadir su página aquí, sus textos en
 ## EncyclopediaTexts (en todos los idiomas) y su dibujo en
 ## tools/make_encyclopedia_art.py (o un PNG de 720×600 con ese nombre).
@@ -75,7 +78,11 @@ const TABS: Array[Dictionary] = [
 	]},
 ]
 
-## Primer nivel (índice) de cada juego de símbolos, calculado una vez.
+## Prefijo de los avisos con que se apunta lo ya conocido (ver
+## GameState.mark_tip_seen e is_unlocked).
+const TIP_PREFIX := "enc_"
+
+## Id de la página -> primer nivel (índice) en que sale, calculado una vez.
 static var _first_level := {}
 
 
@@ -99,30 +106,58 @@ static func text_key(page: Dictionary, field: String) -> String:
 	return "ENC_%s_%s" % [String(page["id"]).to_upper(), field]
 
 
-## Índice del primer nivel cuyo mapa tiene alguno de los símbolos de la
-## página; 0 si no tiene símbolos y -1 si no sale en ningún nivel.
-static func first_level(page: Dictionary) -> int:
-	if page.has("boss"):
-		for i in Levels.count():
-			for data: Dictionary in [Levels.LIST[i], Levels.LIST[i].get("inside", {})]:
-				if data.get("boss", {}).get("type", "") == page["boss"]:
-					return i
-		return -1
-	var symbols: String = page["symbols"]
-	if symbols.is_empty():
-		return 0
-	if _first_level.has(symbols):
-		return _first_level[symbols]
-	var found := -1
+## El jugador ya conoce el elemento: las habilidades, al comprarlas; lo que
+## sale en los mapas, al entrar en un nivel que lo tenga (o si ya lo completó
+## antes de que se apuntara). Lo demás está desde el principio.
+static func is_unlocked(page: Dictionary) -> bool:
+	if page.get("secret", false):
+		return knows_inside()
+	if is_ability(page):
+		return GameState.has_ability(page["id"])
+	if first_level(page) == 0 or GameState.has_seen_tip(TIP_PREFIX + page["id"]):
+		return true
 	for i in Levels.count():
-		for row: String in Levels.LIST[i].get("layout", []):
-			for c in symbols:
-				if row.contains(c):
-					found = i
-					break
-			if found >= 0:
+		if GameState.is_completed(i) and _is_in_level(page, i):
+			return true
+	return false
+
+
+## La página es de una habilidad de las que se compran en la tienda.
+static func is_ability(page: Dictionary) -> bool:
+	return Abilities.ids().has(page["id"])
+
+
+## Apunta como conocido todo lo que sale en el nivel `index` (al entrar en él).
+static func discover_level(index: int) -> void:
+	for tab in TABS:
+		for page: Dictionary in tab["pages"]:
+			if not page.get("secret", false) and _is_in_level(page, index):
+				GameState.mark_tip_seen(TIP_PREFIX + page["id"])
+
+
+## Índice del primer nivel en el que sale el elemento; 0 si no tiene símbolos
+## y -1 si no sale en ninguno.
+static func first_level(page: Dictionary) -> int:
+	if not page.has("boss") and (page["symbols"] as String).is_empty():
+		return 0
+	var id: String = page["id"]
+	if not _first_level.has(id):
+		_first_level[id] = -1
+		for i in Levels.count():
+			if _is_in_level(page, i):
+				_first_level[id] = i
 				break
-		if found >= 0:
-			break
-	_first_level[symbols] = found
-	return found
+	return _first_level[id]
+
+
+## El mapa del nivel tiene alguno de los símbolos de la página o su jefe.
+static func _is_in_level(page: Dictionary, index: int) -> bool:
+	var data: Dictionary = Levels.LIST[index]
+	if page.has("boss"):
+		return data.get("boss", {}).get("type", "") == page["boss"] \
+			or data.get("inside", {}).get("boss", {}).get("type", "") == page["boss"]
+	for row: String in data.get("layout", []):
+		for c: String in page["symbols"]:
+			if row.contains(c):
+				return true
+	return false

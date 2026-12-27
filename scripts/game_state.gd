@@ -473,6 +473,9 @@ func reset_progress() -> void:
 		_tips_seen.erase("mechanic_" + id)
 		_tips_seen.erase("mechanic_%s_ability" % id)
 	_tips_seen.erase("intro")
+	# La enciclopedia vuelve a empezar bloqueada.
+	_tips_seen.assign(_tips_seen.filter(func(id: String) -> bool:
+		return not id.begins_with(EncyclopediaData.TIP_PREFIX)))
 	_maps.clear()
 	current_level = 0
 	_save_progress()

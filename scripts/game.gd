@@ -1350,6 +1350,7 @@ func _load_level(index: int) -> void:
 	_inside = false
 	current_level = Levels.nearest_index(index)
 	GameState.current_level = current_level
+	EncyclopediaData.discover_level(current_level)
 	var data := Levels.get_level(current_level)
 	level.configure(data)
 	if not data.has("boss"):

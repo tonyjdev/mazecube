@@ -16,6 +16,8 @@ extends Control
 ##   hoja se desliza hacia un lado y entra la nueva por el otro.
 ## - Cada pestaña recuerda su página, y al volver a abrir la enciclopedia
 ##   sigue donde se dejó (mientras no se cierre el juego).
+## - Lo que el jugador aún no conoce (ver EncyclopediaData.is_unlocked) sale
+##   bloqueado: un interrogante en la pizarra y ni nombre ni explicación.
 ## - Esc cierra la enciclopedia. El botón Atrás de Android lo atiende quien la
 ##   contiene (Menu o Game): si is_open(), llama a close().
 ## - Funciona con el juego en pausa (process_mode = ALWAYS).
@@ -41,6 +43,7 @@ const COVER_COLOR := Color("#4a3322")
 const COVER_EDGE := Color("#6d4c33")
 const WOOD_COLOR := Color("#7a5434")
 const SLATE_COLOR := Color(0.11, 0.15, 0.13)
+const CHALK_COLOR := Color(0.93, 0.93, 0.88, 0.4)
 const PAPER_COLOR := Color("#f1e4c8")
 const LEFT_PAPER_COLOR := Color("#e6d4b2")
 const INK_COLOR := Color("#3b2a1b")
@@ -56,6 +59,7 @@ var _book: Control
 var _sheet: Control
 var _clip: Control
 var _image: TextureRect
+var _unknown: Label
 var _category: Label
 var _name: Label
 var _text: RichTextLabel
@@ -222,18 +226,25 @@ func _show_page() -> void:
 	var tab: Dictionary = EncyclopediaData.TABS[_tab]
 	var index := _page()
 	var page: Dictionary = EncyclopediaData.pages(_tab)[index]
-	_image.texture = load(EncyclopediaData.image_path(page)) as Texture2D
+	var unlocked := EncyclopediaData.is_unlocked(page)
+	_image.texture = load(EncyclopediaData.image_path(page)) as Texture2D if unlocked else null
+	_unknown.visible = not unlocked
 	_category.text = tr(tab["title"]).to_upper()
-	_name.text = tr(EncyclopediaData.text_key(page, "NAME"))
+	_name.text = tr(EncyclopediaData.text_key(page, "NAME")) if unlocked else "???"
 	var text := tr(EncyclopediaData.text_key(page, "DESC"))
 	var facts := tr(EncyclopediaData.text_key(page, "FACTS")).strip_edges()
+	if not unlocked:
+		text = tr("ENC_LOCKED_ABILITY" if EncyclopediaData.is_ability(page) else "ENC_LOCKED")
+		facts = ""
 	if not facts.is_empty():
 		text += "\n[font_size=26][color=#%s]%s[/color][/font_size]\n" % [ACCENT_COLOR.to_html(false), tr("ENC_FACTS")]
 		text += "[ul bullet=■]%s[/ul]" % facts
 	_text.text = text.strip_edges()
 	_scroll.scroll_vertical = 0
 	var first := EncyclopediaData.first_level(page)
-	if first == 0:
+	if not unlocked or EncyclopediaData.is_ability(page):
+		_footer.text = ""
+	elif first == 0:
 		_footer.text = tr("ENC_FROM_START")
 	elif first > 0:
 		_footer.text = tr("ENC_FIRST_LEVEL") % (first + 1)
@@ -363,6 +374,15 @@ func _build() -> void:
 	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_image.custom_minimum_size = Vector2(200, 160)
 	frame.add_child(_image)
+	_unknown = Label.new()
+	_unknown.text = "?"
+	_unknown.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_unknown.add_theme_font_size_override("font_size", 220)
+	_unknown.add_theme_color_override("font_color", CHALK_COLOR)
+	_unknown.add_theme_constant_override("outline_size", 0)
+	frame.add_child(_unknown)
 
 	var spine := ColorRect.new()
 	spine.color = Color("#2a1c13")
