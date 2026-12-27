@@ -413,7 +413,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 
 - **Icono de la aplicación:** el **cubo del juego** en isométrico (caras blancas con una franja gris en cada borde y un sombreado suave por cara), sobre el fondo marrón del menú con trozos de muro de laberinto. En Android se usa también como icono adaptativo (primer plano, fondo y versión monocromática). Se genera con `tools/make_icon.py`.
 - **Estilo de la interfaz — «Bloques»:** los menús y la interfaz de juego imitan bloques de vóxel, sin recargar la pantalla:
-  - **Botones y paneles** son bloques vistos de frente: esquinas poco redondeadas, un brillo en el canto de arriba y un canto inferior más oscuro (el grosor del bloque) que **se hunde al pulsar**. El botón principal de cada pantalla (Jugar, Siguiente nivel, Continuar en la pantalla de carga) es **amarillo**; el resto, marrón. Los botones con icono (mapa/pausa, atrás y los del menú de pausa) son bloques cuadrados.
+  - **Botones y paneles** son bloques vistos de frente: esquinas poco redondeadas, un brillo en el canto de arriba y un canto inferior más oscuro (el grosor del bloque) que **se hunde al pulsar**. El botón principal de cada pantalla (Jugar, Continuar al completar un nivel y en la pantalla de carga) es **amarillo**; el resto, marrón. Los botones con icono (mapa/pausa, atrás y los del menú de pausa) son bloques cuadrados.
   - **Colores:** el marrón del menú y del icono como base y, de acento, los colores de las caras del cubo: **amarillo** (títulos, botón principal, foco), **azul** (relleno de deslizadores e interruptores activos) y **rojo**.
   - **Tipografía:** Russo One (geométrica, de esquinas cuadradas; licencia SIL Open Font), en `ui/fonts`. Los títulos van en amarillo con un canto oscuro debajo, como si fueran bloques.
   - **Controles:** el tirador de los deslizadores y el de los interruptores es un **cubito isométrico** con los colores del cubo (gris en los interruptores apagados). El número de nivel del juego va sobre una placa translúcida.
@@ -441,8 +441,8 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 - **Pantalla de nivel completado:** al llegar a la meta se muestra «¡Nivel completado!».
   - Las **tres estrellas** aparecen una a una. Cada una crece con un pequeño rebote; las conseguidas son amarillas, con un destello en anillo y una campanada que sube de tono, y las no conseguidas son huecas y oscuras, con un golpe apagado. Debajo de cada una está su reto: «Sin morir», «Giros: 15/14» (los usados y el límite) y «Cubito dorado».
   - Si la partida mejora la anterior, aparece «¡Nuevo récord!».
-  - Botones: **Niveles** (vuelve al selector), **Repetir** y **Siguiente nivel**, que pasa por la pantalla de carga del siguiente.
-  - **Siguiente nivel** solo se puede pulsar si el siguiente está desbloqueado, es decir, con alguna estrella en esta partida o en una anterior del nivel. Si no, se ve atenuado con el aviso «Consigue al menos una estrella para pasar al siguiente nivel».
+  - Botones: **Repetir** y **Continuar**, que funde a negro y abre el **selector de niveles** en el nivel terminado (apartado 7.2); el siguiente se elige allí. **Niveles** (que lleva al mismo sitio) solo sale si no se puede continuar o si es el último nivel.
+  - **Continuar** solo se puede pulsar con alguna estrella en esta partida o en una anterior del nivel (aunque esté activado el truco de desbloquear los niveles). Si no, se ve atenuado con el aviso «Consigue al menos una estrella para pasar al siguiente nivel».
   - Tras el último nivel se indica que se han completado todos.
 - El jugador puede **reiniciar** el nivel en cualquier momento desde el menú de pausa.
 - Los **niveles completados** y las **estrellas de la mejor partida** de cada uno **se guardan** en el dispositivo.
@@ -661,15 +661,16 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 - El **camino** es de losas, con los colores de cada zona: vivo hasta el nivel activo y apagado después.
 - En cada círculo se ve el **número del nivel**. Los **completados** son **verdes** y el **activo** (el siguiente por jugar), **dorado** y late. Bajo cada nivel completado se ven sus **tres estrellas** en arco: llenas las conseguidas en su mejor partida y huecas las demás. Los **bloqueados**, y los de niveles que aún no existen, son **grises** con el número atenuado, y no se pueden pulsar.
 - Se desplaza **arrastrando** con el dedo (con inercia) o con la rueda del ratón. Al entrar, se centra en vertical en el nivel activo (y se vuelve a centrar si cambia el tamaño de la pantalla mientras el jugador no lo haya movido). Tocar un círculo desbloqueado juega ese nivel. Con el teclado, arriba y abajo cambian el nivel elegido (se marca con un anillo blanco) e Intro lo juega.
+- **Al terminar un nivel** se abre centrado en él. Si se acaba de completar por primera vez, el paisaje se **oscurece** (el camino y los círculos siguen iluminados) y se ve cómo su círculo pasa de dorado a **verde** con un estallido de luz, rayos y chispas; cómo salen sus estrellas una a una, con un destello en las conseguidas; cómo el **cubo del juego** aparece sobre él y va **rodando** hasta el siguiente (`LevelMapCube`), **encendiendo el camino** a su paso, y cómo este se **activa** (dorado) con una columna de luz, rayos, ondas y chispas para poder tocarlo. Los efectos están en `LevelMapFx`. Tocar el mapa durante la animación la termina de golpe.
 - La posición de los círculos, el camino, los carteles y el texto «INICIO» están en `ui/level_select/map.json`, que genera `tools/build_map.py`: se le dan los puntos por los que pasa el camino en cada zona y reparte los círculos a la misma distancia. Con `--check salida.png` hace una imagen de control. Para mover un nivel no hay que tocar la imagen.
 - **Truco para pruebas** (solo en las versiones de depuración): tocar **5 veces seguidas** el rótulo «INICIO» del mapa desbloquea todos los niveles (sin marcarlos como completados). Se guarda en el dispositivo.
 
 ### 7.3. Pantalla de carga
 
-- Al entrar en un nivel (desde el selector o con «Siguiente nivel») aparece al momento una **pantalla de carga**: fondo **negro**, el **cubo** del juego **volcando** sobre sí mismo en el centro, el número y el nombre del nivel y el texto «Cargando…».
+- Al entrar en un nivel desde el selector aparece al momento una **pantalla de carga**: fondo **negro**, el **cubo** del juego **volcando** sobre sí mismo en el centro, el número y el nombre del nivel y el texto «Cargando…».
 - Debajo se muestra un **consejo** sobre las mecánicas o los movimientos, elegido al azar de una lista (sin repetir el anterior). Los consejos están traducidos a los dos idiomas.
 - El nivel se carga sin bloquear la pantalla (el cubo sigue moviéndose) y se prepara detrás, en pausa. Cuando está listo, «Cargando…» se cambia por el botón **Continuar**; al pulsarlo, la pantalla funde a negro y empieza el nivel.
-- **Fundidos a negro:** antes de mostrar la pantalla de carga (desde el selector o con «Siguiente nivel»), la pantalla actual **funde a negro** (0,35 s) y la pantalla de carga aparece desde negro. Al pulsar Continuar vuelve a fundir a negro y la partida **aparece desde negro absoluto** (0,6 s) a la vez que se dibuja el tablero.
+- **Fundidos a negro:** antes de mostrar la pantalla de carga (desde el selector), la pantalla actual **funde a negro** (0,35 s) y la pantalla de carga aparece desde negro. Al pulsar Continuar vuelve a fundir a negro y la partida **aparece desde negro absoluto** (0,6 s) a la vez que se dibuja el tablero.
 - **Reiniciar** y **Repetir** no pasan por la pantalla de carga: el juego se detiene, la pantalla **funde a negro**, se reconstruye el nivel y la partida **aparece desde negro** igual que al entrar.
 - **Aparición del nivel** (al entrar en él y al reiniciarlo o repetirlo): el tablero se dibuja **casilla a casilla en diagonal**, de arriba a la izquierda a abajo a la derecha, en 1,3 s (cada casilla, con lo que tiene encima, aparece ya en su sitio y con su tamaño, pasando de **transparente a opaca**). Después llega la **aparición del cubo** (2 s): baja girando y creciendo hasta la salida, se posa con un pequeño aplastamiento, una nube de polvo y un golpe, y entonces empieza a rodar. Los enemigos no se mueven hasta ese momento. Así el jugador tiene tiempo de situarse.
 
@@ -705,7 +706,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
   - El dedo que desliza no cuenta para la media vuelta.
 - Las indicaciones de las esquinas inferiores («← Izquierda» y «Derecha →») se resaltan al tocar cada lado.
 - El botón **Atrás** de Android cierra la enciclopedia si está abierta; si no, pausa y reanuda la partida; en los menús vuelve a la pantalla anterior y, desde el menú principal, cierra el juego.
-- En PC se mantienen los controles de teclado (←/A, →/D, ↑/W dash, ↓/S pisotón, Espacio/E inmunidad, R reiniciar, Esc pausa/atrás, Intro/N siguiente nivel) y el clic del ratón se trata como un toque.
+- En PC se mantienen los controles de teclado (←/A, →/D, ↑/W dash, ↓/S pisotón, Espacio/E inmunidad, R reiniciar, Esc pausa/atrás, Intro/N continuar tras completar un nivel) y el clic del ratón se trata como un toque.
 
 ### 7.6. Enciclopedia
 

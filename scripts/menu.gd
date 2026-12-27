@@ -97,6 +97,9 @@ func _ready() -> void:
 	Benchmark.maybe_start(get_tree())
 	_show(GameState.menu_screen)
 	GameState.menu_screen = "main"
+	if GameState.finished_level >= 0:
+		GameState.finished_level = -1
+		GameState.fade_from_black()
 	Music.play("menu")
 	Music.set_muffled(false)
 
@@ -141,6 +144,7 @@ func _show(screen: String) -> void:
 	match screen:
 		"levels":
 			_build_level_grid()
+			_show_finished_level()
 		"options":
 			_show_option_tab(%AudioTab)
 		"credits":
@@ -206,6 +210,17 @@ func _play_intro(next: String) -> void:
 ## en los niveles desbloqueados; los completados se marcan en verde.
 func _build_level_grid() -> void:
 	%LevelMap.refresh()
+
+
+## Si se viene de terminar un nivel, el mapa se abre en él y, si es la primera
+## vez que se completa, enseña cómo se marca y se activa el siguiente.
+func _show_finished_level() -> void:
+	var completed := GameState.newly_completed
+	GameState.newly_completed = -1
+	if completed >= 0:
+		%LevelMap.show_finished(completed, true)
+	elif GameState.finished_level >= 0:
+		%LevelMap.show_finished(GameState.finished_level, false)
 
 
 func _on_start_tapped() -> void:

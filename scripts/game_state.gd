@@ -82,6 +82,11 @@ const QUALITY_SHADOW_SIZES := [1024, 2048, 4096]
 var current_level := 0
 ## Pantalla del menú que se abre al volver de la partida ("main" o "levels").
 var menu_screen := "main"
+## Nivel recién terminado que tiene que enseñar el mapa de niveles (-1, ninguno).
+var finished_level := -1
+## Nivel completado por primera vez cuya animación aún no ha salido en el mapa
+## (-1, ninguno).
+var newly_completed := -1
 ## Se está mostrando la pantalla de carga de un nivel: el juego de debajo
 ## está en pausa y no debe atender a la entrada.
 var is_loading := false
@@ -211,6 +216,7 @@ func record_result(index: int, stars: Array) -> bool:
 	if count > 0 and not _completed.has(index):
 		_completed.append(index)
 		_completed.sort()
+		newly_completed = index
 	if _inside_runs.erase(index) or record or count > 0:
 		_save_progress()
 	return record
@@ -452,6 +458,7 @@ func _renumber_progress() -> void:
 ## habilidades y mapas) para empezar desde cero. Los ajustes no se tocan.
 func reset_progress() -> void:
 	_completed.clear()
+	newly_completed = -1
 	_stars.clear()
 	_inside_runs.clear()
 	_all_unlocked = false
@@ -704,6 +711,18 @@ func play_level(index: int) -> void:
 func go_to_menu(screen := "main") -> void:
 	menu_screen = screen
 	_change_scene(MENU_SCENE)
+
+
+## Tras terminar un nivel: funde a negro y abre el mapa de niveles en él (ver
+## LevelMap.show_finished). El menú aclara la pantalla al estar listo.
+func show_finished_level(index: int) -> void:
+	if is_loading:
+		return
+	is_loading = true
+	await fade_to_black()
+	finished_level = index
+	is_loading = false
+	go_to_menu("levels")
 
 
 func _change_scene(path: String) -> void:

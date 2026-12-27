@@ -459,7 +459,11 @@ func _ready() -> void:
 	%QuitButton.pressed.connect(GameState.go_to_menu.bind("levels"))
 	next_button.pressed.connect(_next_level)
 	%RetryButton.pressed.connect(_restart_with_fade)
-	%LevelsButton.pressed.connect(GameState.go_to_menu.bind("levels"))
+	%LevelsButton.pressed.connect(func() -> void:
+		if _in_boss_arena:
+			GameState.go_to_menu("levels")
+		else:
+			GameState.show_finished_level(current_level))
 
 	left_hint.modulate.a = HINT_IDLE_ALPHA
 	right_hint.modulate.a = HINT_IDLE_ALPHA
@@ -1414,15 +1418,12 @@ func _update_level_label() -> void:
 		boss_bar.value = float(level.boss.lives) / level.boss.max_lives()
 
 
+## Vuelve al mapa de niveles, donde se ve cómo se activa el siguiente: el jugador
+## lo elige allí.
 func _next_level() -> void:
-	if _in_boss_arena:
+	if _in_boss_arena or not _can_continue():
 		return
-	if not _can_continue():
-		return
-	if Levels.next_index(current_level) < 0:
-		GameState.go_to_menu("levels")
-	else:
-		GameState.play_level(Levels.next_index(current_level))
+	GameState.show_finished_level(current_level)
 
 
 func _on_reached_goal() -> void:
@@ -1492,6 +1493,8 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 	_reward_label.visible = not _in_boss_arena
 	_reward_gained_label.visible = not _in_boss_arena
 	next_button.disabled = not _in_boss_arena and not _can_continue()
+	# Continuar ya lleva al mapa: los dos botones a la vez sobran.
+	%LevelsButton.visible = not next_button.visible or next_button.disabled
 	%NoStarsLabel.visible = stars.count(true) == 0 and not _can_continue() and not _in_boss_arena
 	%RecordLabel.visible = false
 	var texts := [tr("STAR_NO_DEATH"), tr("STAR_TURNS") % [_run_turns, _star_turns], tr("STAR_GOLD")]
@@ -1506,7 +1509,10 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 	_reward_label.modulate.a = 0.0
 	_reward_gained_label.modulate.a = 0.0
 	complete_menu.visible = true
-	_focus_first(complete_menu)
+	if next_button.visible and not next_button.disabled and not OS.has_feature("mobile"):
+		next_button.grab_focus.call_deferred()
+	else:
+		_focus_first(complete_menu)
 	if _stars_tween and _stars_tween.is_valid():
 		_stars_tween.kill()
 	_stars_tween = complete_menu.create_tween()
@@ -1534,11 +1540,10 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 			_pop_stat(%RecordLabel))
 
 
-## Se puede pasar al siguiente nivel si está desbloqueado: hace falta alguna
-## estrella en esta partida o en la mejor anterior.
+## Para pasar al siguiente nivel hace falta alguna estrella en esta partida o en
+## la mejor anterior (también con el truco de los niveles desbloqueados).
 func _can_continue() -> bool:
-	var next := Levels.next_index(current_level)
-	return next < 0 or GameState.is_unlocked(next)
+	return GameState.star_count(current_level) > 0
 
 
 func _add_death() -> void:

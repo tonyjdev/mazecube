@@ -24,6 +24,12 @@ extends Control
 ## píxeles). Con el teclado, arriba/abajo cambian el nivel elegido e Intro
 ## lo juega.
 ##
+## Al volver de terminar un nivel se abre en él (ver show_finished). Si se acaba
+## de completar por primera vez, se ve cómo se pone verde y salen sus
+## estrellas, cómo el cubo va rodando y enciende el camino y cómo se activa el siguiente, con
+## el paisaje oscurecido y efectos de luz (ver LevelMapFx). Tocar
+## el mapa durante la animación la termina de golpe.
+##
 ## Solo se usan los eventos de ratón: en el móvil los toques llegan también
 ## como clic (emulate_mouse_from_touch) y en el PC el ratón se emula como toque.
 
@@ -88,6 +94,31 @@ const STAR_RADIUS := 0.2
 const STAR_SPACING := 0.42
 const STAR_ARC := 0.08
 
+## Animación de nivel completado (segundos): espera inicial (con el fundido),
+## salto del círculo y pausa tras las estrellas, en la que aparece el cubo.
+const FINISH_DELAY := 0.9
+const FINISH_POP := 0.5
+const FINISH_PAUSE := 0.45
+## Camino hasta el siguiente: cuánto avanza el cubo en cada vuelco y su lado
+## (fracciones del ancho del círculo), segundos por vuelco y vuelcos como mucho
+## (si hay niveles que aún no existen, el tramo es largo).
+const CUBE_STEP := 0.45
+const CUBE_EDGE := 0.6
+const CUBE_ROLL := 0.36
+const CUBE_MAX_ROLLS := 10
+## Cada cuánto sale una de las tres estrellas, y su tono.
+const FINISH_STAR := 0.24
+const FINISH_STAR_PITCHES := [1.0, 1.12, 1.26]
+## Oscurecido del paisaje durante la animación, para que destaquen las luces.
+const FINISH_DIM := 0.5
+const FINISH_DIM_IN := 0.5
+const FINISH_DIM_OUT := 1.4
+const DONE_LIGHT := Color(0.55, 1.0, 0.4)
+const GOLD_LIGHT := Color(1.0, 0.8, 0.3)
+
+## Fases de esa animación: el nivel aún se ve activo; ya completado.
+enum Finish { NONE, BEFORE, DONE }
+
 var _scroll := 0.0
 var _velocity := 0.0
 var _pressing := false
@@ -119,6 +150,29 @@ var _star_nodes: Array[Node2D] = []
 ## Nivel activo y tamaño de letra de los carteles (calculados en _rebuild).
 var _active := 0
 var _zone_font_size := 0
+## Nivel que se tiene como activo aunque no sea el primero sin completar (con
+## los niveles desbloqueados con el truco); -1, ninguno.
+var _forced_active := -1
+## Animación de nivel completado: fase, nivel, el que se activa después (-1,
+## ninguno) y parte del camino entre los dos ya encendida (0-1).
+var _finish := Finish.NONE
+var _finish_level := -1
+var _finish_next := -1
+var _finish_path := 0.0
+var _finish_tween: Tween
+## Estrellas del nivel terminado que ya se ven.
+var _finish_stars := 3
+## Efectos por detrás y por delante de los círculos, y sombra del paisaje.
+var _fx_back: LevelMapFx
+var _fx_front: LevelMapFx
+var _dim_node: Node2D
+## El cubo que va hasta el siguiente nivel, vuelcos del recorrido y los ya dados.
+var _cube: LevelMapCube
+var _cube_rolls := 1
+var _cube_landed := 0
+var _dim_tween: Tween
+## Escala del círculo activo al aparecer (se suma a su latido).
+var _active_pop := 1.0
 
 
 func _ready() -> void:
@@ -135,15 +189,210 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		_rebuild()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_end_finish()
 
 
 ## Rehace el mapa (progreso o idioma cambiados) y centra el nivel activo.
 func refresh() -> void:
+	_stop_finish()
+	_forced_active = -1
 	_selected = _next_level()
 	_velocity = 0.0
 	# Se centra en el siguiente fotograma, cuando el mapa ya tiene su tamaño.
 	_center_pending = true
 	_follow_selected = true
+	_rebuild()
+
+
+## Abre el mapa en el nivel `level`, recién terminado. Con `completed` (primera
+## vez que se completa) enseña cómo se marca y cómo se activa el siguiente.
+func show_finished(level: int, completed: bool) -> void:
+	refresh()
+	if level < 0 or level >= _selectable_count():
+		return
+	var next := Levels.next_index(level)
+	if next >= _selectable_count() or not GameState.is_unlocked(next):
+		next = -1
+	if next >= 0 and not GameState.is_completed(next):
+		_forced_active = next
+	_selected = level
+	if not completed:
+		_rebuild()
+		return
+	_finish = Finish.BEFORE
+	_finish_level = level
+	_finish_next = next if next == _forced_active else -1
+	_finish_path = 0.0
+	_finish_stars = 0
+	_rebuild()
+	_dim_to(FINISH_DIM, FINISH_DIM_IN)
+	if _finish_next >= 0:
+		_prepare_cube()
+	_finish_tween = create_tween()
+	_finish_tween.tween_interval(FINISH_DELAY)
+	_finish_tween.tween_callback(_mark_finished)
+	_finish_tween.tween_interval(FINISH_POP)
+	for k in 3:
+		_finish_tween.tween_callback(_show_finish_star.bind(k))
+		_finish_tween.tween_interval(FINISH_STAR)
+	if _finish_next >= 0:
+		_finish_tween.tween_callback(_show_cube)
+	_finish_tween.tween_interval(FINISH_PAUSE)
+	if _finish_next >= 0:
+		_finish_tween.tween_callback(_follow_next)
+		_finish_tween.tween_method(_set_finish_path, 0.0, 1.0, _cube_rolls * CUBE_ROLL)
+	_finish_tween.tween_callback(_activate_next)
+
+
+## El nivel terminado pasa a verde, con un salto y un estallido de luz.
+func _mark_finished() -> void:
+	_finish = Finish.DONE
+	_rebuild()
+	Sfx.play("checkpoint")
+	_pop(_badge_nodes[_finish_level], 1.9)
+	var at := _badge_nodes[_finish_level].position
+	var unit := _circle_width(_finish_level)
+	_fx_back.rays(at, unit * 2.4, 1.6, Color(DONE_LIGHT, 0.8))
+	_fx_back.flash(at, unit * 2.2, 0.9, DONE_LIGHT)
+	_fx_front.flash(at, unit * 1.1, 0.35, Color.WHITE)
+	_fx_front.ring(at, unit * 2.2, 0.7, DONE_LIGHT)
+	_fx_front.burst(at, unit * 1.3, 36, [DONE_LIGHT, GOLD_LIGHT, Color.WHITE])
+
+
+## Sale la estrella `k` del nivel terminado; las conseguidas, con destello.
+func _show_finish_star(k: int) -> void:
+	_finish_stars = k + 1
+	_star_nodes[_finish_level].queue_redraw()
+	var stars := GameState.best_stars(_finish_level)
+	if stars.size() != 3 or not stars[k]:
+		return
+	Sfx.play("star", 0.0, 0.0, FINISH_STAR_PITCHES[k])
+	var at := _star_nodes[_finish_level].position + _star_offset(_finish_level, k)
+	var unit := _circle_width(_finish_level)
+	_fx_front.flash(at, unit * 0.8, 0.45, GOLD_LIGHT)
+	_fx_front.rays(at, unit * 0.9, 0.5, GOLD_LIGHT)
+	_fx_front.burst(at, unit * 0.7, 12, [GOLD_LIGHT, Color.WHITE])
+
+
+## El mapa se desliza hacia el nivel siguiente mientras se enciende el camino.
+func _follow_next() -> void:
+	_selected = _finish_next
+	_update_ring()
+	if _follow_selected:
+		_center_on(_selected, false)
+
+
+func _prepare_cube() -> void:
+	var length := 0.0
+	for i in range(_finish_level + 1, _finish_next + 1):
+		for k in range(1, _paths[i].size()):
+			length += _paths[i][k].distance_to(_paths[i][k - 1])
+	var step: float = _circles[_finish_level]["size"].x * CUBE_STEP
+	_cube_rolls = clampi(roundi(length / step), 1, CUBE_MAX_ROLLS)
+	_cube_landed = 0
+	_cube.prepare(_circle_width(_finish_level) * CUBE_EDGE)
+
+
+## El cubo aparece sobre el nivel terminado.
+func _show_cube() -> void:
+	_set_finish_path(0.0)
+	_cube.visible = true
+	_pop(_cube, 0.0)
+
+
+## El cubo avanza por el camino, volcando, y enciende lo que deja atrás.
+## `amount` es la parte del recorrido (0-1).
+func _set_finish_path(amount: float) -> void:
+	var rolled := amount * _cube_rolls
+	var landed := int(rolled)
+	var turns := landed + smoothstep(0.0, 1.0, rolled - landed)
+	_finish_path = turns / _cube_rolls
+	for i in range(_finish_level + 1, _finish_next + 1):
+		_path_nodes[i].queue_redraw()
+	var at := _route_point(_finish_path)
+	_cube.roll(at, _route_point(_finish_path + 0.05) - _route_point(_finish_path - 0.05), turns)
+	if landed > _cube_landed:
+		_cube_landed = landed
+		Sfx.play("roll")
+		_fx_front.burst(at, _circle_width(_finish_level) * 0.5, 8, [GOLD_LIGHT, Color.WHITE])
+
+
+## Punto del recorrido hasta el siguiente nivel (0-1), en el mapa.
+func _route_point(amount: float) -> Vector2:
+	var count := _finish_next - _finish_level
+	var reached := clampf(amount, 0.0, 1.0) * count
+	var part := mini(int(reached), count - 1)
+	var points := _path_start(_paths[_finish_level + 1 + part], reached - part)
+	return points[points.size() - 1] * _scale()
+
+
+## Fin de la animación: el siguiente nivel aparece activo.
+func _activate_next() -> void:
+	var activated := _finish_next >= 0
+	_finish = Finish.NONE
+	_rebuild()
+	_cube.stop()
+	_dim_to(0.0, FINISH_DIM_OUT)
+	if not activated:
+		return
+	Sfx.play("powerup")
+	GameState.vibrate(GameState.VIBRATION_PREVIEW)
+	var at := _active_node.position
+	var unit := _circle_width(_active)
+	_fx_back.rays(at, unit * 3.2, 2.2, GOLD_LIGHT)
+	_fx_back.flash(at, unit * 2.8, 1.3, GOLD_LIGHT)
+	_fx_back.beam(at, unit * 1.3, 1.5, GOLD_LIGHT)
+	_fx_front.flash(at, unit * 1.4, 0.4, Color.WHITE)
+	_fx_front.ring(at, unit * 2.0, 0.6, Color.WHITE)
+	_fx_front.ring(at, unit * 3.2, 1.0, GOLD_LIGHT)
+	_fx_front.burst(at, unit * 1.7, 60, [GOLD_LIGHT, Color(1.0, 0.6, 0.2), Color.WHITE])
+	_active_pop = 0.2
+	var tween := create_tween()
+	tween.tween_property(self, "_active_pop", 1.0, FINISH_POP) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _pop(node: Node2D, from: float) -> void:
+	node.scale = Vector2.ONE * from
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", Vector2.ONE, FINISH_POP) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Oscurece (o aclara) el paisaje; el camino y los círculos quedan iluminados.
+func _dim_to(amount: float, time: float) -> void:
+	if _dim_tween and _dim_tween.is_valid():
+		_dim_tween.kill()
+	_dim_node.visible = true
+	_dim_tween = create_tween()
+	_dim_tween.tween_property(_dim_node, "modulate:a", amount, time)
+	if amount <= 0.0:
+		_dim_tween.tween_callback(_dim_node.hide)
+
+
+func _circle_width(i: int) -> float:
+	return _circles[i]["size"].x * _scale()
+
+
+func _stop_finish() -> void:
+	if _finish_tween and _finish_tween.is_valid():
+		_finish_tween.kill()
+	_finish = Finish.NONE
+	_cube.stop()
+	_fx_back.clear()
+	_fx_front.clear()
+	if _dim_node.visible:
+		_dim_to(0.0, 0.2)
+
+
+## Termina de golpe la animación, si está en marcha.
+func _end_finish() -> void:
+	if _finish == Finish.NONE:
+		return
+	_stop_finish()
+	if _finish_next >= 0:
+		_selected = _finish_next
 	_rebuild()
 
 
@@ -195,7 +444,7 @@ func _process(delta: float) -> void:
 		_velocity *= maxf(0.0, 1.0 - FRICTION * delta)
 		_clamp_scroll()
 	if _active_node and _active_node.visible:
-		_active_node.scale = Vector2.ONE * (1.0 + PULSE_AMOUNT * sin(_time * PULSE_SPEED))
+		_active_node.scale = Vector2.ONE * (1.0 + PULSE_AMOUNT * sin(_time * PULSE_SPEED)) * _active_pop
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -203,6 +452,7 @@ func _gui_input(event: InputEvent) -> void:
 	if button:
 		if button.pressed:
 			_follow_selected = false
+			_end_finish()
 		if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
 			_scroll_by(WHEEL_STEP)
 		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
@@ -236,6 +486,12 @@ func _gui_input(event: InputEvent) -> void:
 			_last_time = now
 		accept_event()
 		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") \
+			or event.is_action_pressed("ui_accept"):
+		if _finish != Finish.NONE:
+			_end_finish()
+			accept_event()
+			return
 	if event.is_action_pressed("ui_up"):
 		_follow_selected = false
 		_select(Levels.next_index(_selected))
@@ -264,6 +520,13 @@ func _create_layers() -> void:
 	_content.name = "Content"
 	add_child(_content)
 	_content.draw.connect(_draw_content)
+	_dim_node = Node2D.new()
+	_dim_node.name = "Dim"
+	_dim_node.modulate.a = 0.0
+	_dim_node.visible = false
+	_content.add_child(_dim_node)
+	_dim_node.draw.connect(func() -> void:
+		_dim_node.draw_rect(Rect2(Vector2.ZERO, _image_size * _scale()), Color(0.03, 0.03, 0.12)))
 	var paths := Node2D.new()
 	paths.name = "Paths"
 	_content.add_child(paths)
@@ -272,6 +535,9 @@ func _create_layers() -> void:
 		paths.add_child(part)
 		part.draw.connect(_draw_path.bind(part, i))
 		_path_nodes.append(part)
+	_fx_back = LevelMapFx.new()
+	_fx_back.name = "FxBack"
+	_content.add_child(_fx_back)
 	var badges := Node2D.new()
 	badges.name = "Badges"
 	_content.add_child(badges)
@@ -286,6 +552,12 @@ func _create_layers() -> void:
 	_ring_node.name = "Ring"
 	_content.add_child(_ring_node)
 	_ring_node.draw.connect(_draw_ring)
+	_cube = LevelMapCube.new()
+	_cube.name = "Cube"
+	_content.add_child(_cube)
+	_fx_front = LevelMapFx.new()
+	_fx_front.name = "FxFront"
+	_content.add_child(_fx_front)
 	for i in _circles.size():
 		var badge := Node2D.new()
 		badges.add_child(badge)
@@ -308,13 +580,13 @@ func _rebuild() -> void:
 	for i in _zones.size():
 		var fit := _fit_font_size(_zone_text_area(_scaled_rect(_zones[i])), _zone_words(i), font)
 		_zone_font_size = fit if _zone_font_size == 0 else mini(_zone_font_size, fit)
-	_active = _next_level()
+	_active = _shown_active()
 	for i in _circles.size():
 		var center: Vector2 = _circles[i]["pos"] * scale
 		_badge_nodes[i].position = center
 		_badge_nodes[i].queue_redraw()
 		_star_nodes[i].position = center
-		_star_nodes[i].visible = GameState.is_completed(i)
+		_star_nodes[i].visible = _shows_completed(i)
 		_star_nodes[i].queue_redraw()
 	for part in _path_nodes:
 		part.queue_redraw()
@@ -324,11 +596,25 @@ func _rebuild() -> void:
 	_active_node.queue_redraw()
 	_update_ring()
 	_content.queue_redraw()
+	_dim_node.queue_redraw()
 	_update_content_position()
 
 
 func _has_active() -> bool:
-	return _active < _circles.size() and GameState.is_unlocked(_active)
+	return _active < _circles.size() and GameState.is_unlocked(_active) and not _shows_completed(_active)
+
+
+## Nivel que se ve como activo; durante la animación de nivel completado, el
+## que se acaba de terminar.
+func _shown_active() -> int:
+	if _finish != Finish.NONE:
+		return _finish_level
+	return _forced_active if _forced_active >= 0 else _next_level()
+
+
+## El nivel se ve completado (el recién terminado, solo cuando le toca).
+func _shows_completed(i: int) -> bool:
+	return GameState.is_completed(i) and not (_finish == Finish.BEFORE and i == _finish_level)
 
 
 func _update_content_position() -> void:
@@ -359,17 +645,46 @@ func _draw_content() -> void:
 	_draw_fitted_text(_content, _scaled_rect(_start_label), [tr("MAP_START")], font, TEXT_COLOR)
 
 
-## Tramo `i`: sombra, borde, losas con sus juntas y un filo de luz.
+## Tramo `i`: encendido hasta el nivel activo y apagado después. Con la
+## animación de nivel completado, los que llegan al siguiente se van encendiendo.
 func _draw_path(canvas: Node2D, i: int) -> void:
+	var lit := 1.0 if i <= _active else 0.0
+	if _finish == Finish.DONE and i > _finish_level and i <= _finish_next:
+		lit = clampf(_finish_path * (_finish_next - _finish_level) - (i - _finish_level - 1), 0.0, 1.0)
+	if lit < 1.0:
+		_draw_path_part(canvas, i, _paths[i], false)
+	if lit > 0.0:
+		_draw_path_part(canvas, i, _paths[i] if lit == 1.0 else _path_start(_paths[i], lit), true)
+
+
+## Principio de `points`, hasta la fracción `amount` de su longitud.
+func _path_start(points: PackedVector2Array, amount: float) -> PackedVector2Array:
+	var left := 0.0
+	for k in range(1, points.size()):
+		left += points[k].distance_to(points[k - 1])
+	left *= amount
+	var part := PackedVector2Array([points[0]])
+	for k in range(1, points.size()):
+		var step := points[k].distance_to(points[k - 1])
+		if step >= left:
+			part.append(points[k - 1].lerp(points[k], left / maxf(step, 0.001)))
+			break
+		part.append(points[k])
+		left -= step
+	return part
+
+
+## Tramo de camino por `path`: sombra, borde, losas con sus juntas y un filo de luz.
+func _draw_path_part(canvas: Node2D, i: int, path: PackedVector2Array, lit: bool) -> void:
 	var scale := _scale()
 	var zone: int = mini(_circles[i]["zone"], PATHS.size() - 1)
 	var stone: Color = PATHS[zone][0]
 	var edge: Color = PATHS[zone][1]
-	if i > _active:
+	if not lit:
 		stone = stone.lerp(PATH_OFF, PATH_OFF_AMOUNT)
 		edge = edge.lerp(PATH_OFF.darkened(0.6), PATH_OFF_AMOUNT)
 	var points := PackedVector2Array()
-	for point in _paths[i]:
+	for point in path:
 		points.append(point * scale)
 	# Hacia el lado del camino en cada punto, con el suelo inclinado.
 	var sides := PackedVector2Array()
@@ -424,7 +739,7 @@ func _draw_band(canvas: Node2D, points: PackedVector2Array, sides: PackedVector2
 func _draw_badge(canvas: Node2D, i: int) -> void:
 	if i == _active and _has_active():
 		return
-	var completed := GameState.is_completed(i)
+	var completed := _shows_completed(i)
 	_draw_circle_face(canvas, i, DONE if completed else LOCKED, TEXT_COLOR if completed else LOCKED_TEXT)
 
 
@@ -473,17 +788,22 @@ func _draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: C
 
 ## Las tres estrellas de la mejor partida, en arco bajo el círculo.
 func _draw_stars(canvas: Node2D, i: int) -> void:
-	if not GameState.is_completed(i):
+	if not _shows_completed(i):
 		return
 	var circle_size: Vector2 = _circles[i]["size"] * _scale()
 	var stars := GameState.best_stars(i)
 	var radius := circle_size.x * STAR_RADIUS
-	var spacing := circle_size.x * STAR_SPACING
-	var base := Vector2(0, circle_size.y * 0.5 + radius * 0.9)
-	for k in 3:
-		var offset := k - 1
-		var pos := base + Vector2(offset * spacing, absf(offset) * circle_size.x * STAR_ARC)
-		StarIcon.draw_star(canvas, pos, radius, stars.size() == 3 and stars[k])
+	var count := _finish_stars if _finish != Finish.NONE and i == _finish_level else 3
+	for k in count:
+		StarIcon.draw_star(canvas, _star_offset(i, k), radius, stars.size() == 3 and stars[k])
+
+
+## Sitio de la estrella `k` respecto al centro del círculo `i`.
+func _star_offset(i: int, k: int) -> Vector2:
+	var circle_size: Vector2 = _circles[i]["size"] * _scale()
+	var side := k - 1
+	return Vector2(side * circle_size.x * STAR_SPACING,
+		circle_size.y * 0.5 + circle_size.x * (STAR_RADIUS * 0.9 + absf(side) * STAR_ARC))
 
 
 func _draw_ring() -> void:

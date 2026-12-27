@@ -141,6 +141,16 @@ func _build_cube_view() -> Control:
 	var eye := Vector3(0, 1.6, 2.5)
 	camera.transform = Transform3D(Basis.looking_at(-eye), eye)
 	viewport.add_child(camera)
+	add_cube_lights(viewport)
+
+	_cube = MeshInstance3D.new()
+	_cube.mesh = RollingCube._build_colored_cube(1.0)
+	viewport.add_child(_cube)
+	return container
+
+
+## Luces de una vista 3D con el cubo (también la del mapa, ver LevelMapCube).
+static func add_cube_lights(viewport: SubViewport) -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50, 35, 0)
 	viewport.add_child(light)
@@ -154,11 +164,6 @@ func _build_cube_view() -> Control:
 		light.light_energy = LIGHT_COMPAT
 		env.environment.ambient_light_energy = AMBIENT_COMPAT
 	viewport.add_child(env)
-
-	_cube = MeshInstance3D.new()
-	_cube.mesh = RollingCube._build_colored_cube(1.0)
-	viewport.add_child(_cube)
-	return container
 
 
 ## El cubo vuelca 90° sobre sí mismo hacia un lado al azar, como en el juego,
