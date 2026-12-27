@@ -41,10 +41,11 @@ desarrollo no se puede instalar el de Play sin desinstalar antes el otro, y con 
 
 ## Pendiente
 
-- [ ] Crear la clave de subida
-- [ ] Ficha: textos, icono, imagen de cabecera y capturas (español e inglés)
-- [ ] Política de privacidad en `tonyj.dev`
-- [ ] Formularios: seguridad de los datos, clasificación por edad, público y anuncios
+- [x] Crear la clave de subida
+- [x] Ficha: textos, icono, imagen de cabecera y capturas (español e inglés): [`ficha.md`](ficha.md)
+- [ ] Correo de contacto
+- [ ] Publicar la política de privacidad en `tonyj.dev`: [`privacidad.md`](privacidad.md)
+- [ ] Rellenar los formularios: [`formularios.md`](formularios.md)
 - [ ] Subir el AAB a prueba interna
 - [ ] Invitar a los probadores
 - [ ] Declaración de comerciante (antes del 1 de febrero de 2027)
