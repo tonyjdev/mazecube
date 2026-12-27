@@ -41,12 +41,13 @@ const CREDITS := [
 	["CREDITS_TOOLS", "Godot Engine 4.7 · Godot AI (MCP)\nPython · Git · Android SDK · Ubuntu"],
 	["CREDITS_ENGINE", "CREDITS_ENGINE_LICENSE"],
 ]
-## Redes sociales al final de los créditos: (icono, enlace). Se abren en el
+## Redes sociales y web al final de los créditos: (icono, enlace). Se abren en el
 ## navegador o en su aplicación al tocarlas.
 const SOCIAL_HANDLE := "@tonyjdev"
 const SOCIAL := [
 	["res://ui/social_instagram.svg", "https://www.instagram.com/tonyjdev"],
 	["res://ui/social_x.svg", "https://x.com/tonyjdev"],
+	["res://ui/social_web.svg", "https://tonyj.dev"],
 ]
 const SOCIAL_ICON_SIZE := 52
 

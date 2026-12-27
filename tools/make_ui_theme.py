@@ -77,8 +77,8 @@ def make_svgs():
               '<ellipse cx="12.5" cy="11" rx="4" ry="3" fill="#ffffff" fill-opacity="0.45"/>')
     write_svg("hud_gold_cube.svg", 40, 40, cube(20, 20, 17, "#ffe27a", "#f0b429", "#c98a12", OUTLINE, 3))
 
-    # Redes sociales de los créditos (glifos de Instagram y X, del color de
-    # los iconos).
+    # Redes sociales de los créditos (glifos de Instagram y X, y un globo para
+    # la web, del color de los iconos).
     write_svg("social_instagram.svg", 48, 48,
               f'<rect x="5" y="5" width="38" height="38" rx="11" fill="none" stroke="{ICON}" stroke-width="4"/>'
               f'<circle cx="24" cy="24" r="8.5" fill="none" stroke="{ICON}" stroke-width="4"/>'
@@ -87,6 +87,9 @@ def make_svgs():
               f'<g transform="translate(4 4) scale(1.6667)"><path fill="{ICON}" d="M18.244 2.25h3.308l-7.227 '
               '8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231z'
               'm-1.161 17.52h1.833L7.084 4.126H5.117z"/></g>')
+    write_svg("social_web.svg", 48, 48,
+              f'<g fill="none" stroke="{ICON}" stroke-width="4"><circle cx="24" cy="24" r="19"/>'
+              '<ellipse cx="24" cy="24" rx="8.5" ry="19"/><path d="M5 24 H43"/></g>')
 
     # Icono de pausa del juego (dos barras, como los de los botones de pausa).
     write_svg("pause_pause.svg", 48, 48,
