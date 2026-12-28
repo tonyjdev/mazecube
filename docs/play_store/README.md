@@ -44,10 +44,15 @@ desarrollo no se puede instalar el de Play sin desinstalar antes el otro, y con 
 - [x] Crear la clave de subida
 - [x] Ficha: textos, icono, imagen de cabecera y capturas (español e inglés): [`ficha.md`](ficha.md)
 - [x] Correo de contacto: info@tonyj.dev
-- [ ] Publicar la política de privacidad en `tonyj.dev`: [`privacidad.md`](privacidad.md)
+- [x] Política de privacidad publicada: <https://tonyj.dev/legal/roll-to-the-end-of-the-world.html> (texto en [`privacidad.md`](privacidad.md))
+- [x] Generar el AAB firmado: `mazecube-demo-149.aab`
+- [ ] Verificación de la cuenta por parte de Google (hasta entonces no deja crear la aplicación)
+- [ ] Crear la aplicación en Play Console
 - [ ] Rellenar los formularios: [`formularios.md`](formularios.md)
 - [ ] Subir el AAB a prueba interna
 - [ ] Invitar a los probadores
+- [ ] Prueba cerrada: al menos 12 probadores apuntados durante 14 días seguidos (cuenta personal nueva)
+- [ ] Pedir el acceso a producción
 - [ ] Declaración de comerciante (antes del 1 de febrero de 2027)
 
 Para vender, más adelante:

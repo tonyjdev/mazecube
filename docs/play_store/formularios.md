@@ -11,7 +11,7 @@ apartados pueden variar un poco en la consola. Léelas antes de enviarlas: la de
 | ID de publicidad | No lo usa | |
 | Público objetivo | 13 años o más | Si se incluyen menores de 13 se aplican las normas para familias. El aspecto es colorido: Google puede preguntar si atrae a niños |
 | App de noticias, salud, finanzas o gobierno | No | |
-| Política de privacidad | Dirección de la página en `tonyj.dev` | Texto en `privacidad.md` |
+| Política de privacidad | <https://tonyj.dev/legal/roll-to-the-end-of-the-world.html> | Texto en `privacidad.md` |
 
 ## Clasificación por edad (cuestionario IARC, categoría «Juego»)
 

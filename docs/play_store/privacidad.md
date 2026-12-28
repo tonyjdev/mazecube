@@ -1,6 +1,7 @@
 # Política de privacidad
 
-Para publicar en `tonyj.dev`. Repasarla al abrir la venta.
+Publicada en <https://tonyj.dev/legal/roll-to-the-end-of-the-world.html>
+(repositorio `tonyjdev-web`, carpeta `legal/`). Si se cambia aquí, hay que cambiarla también allí. Repasarla al abrir la venta.
 
 ## Español
 
