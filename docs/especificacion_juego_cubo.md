@@ -167,7 +167,7 @@ Hay tres tipos de enemigos. Se mueven de casilla en casilla deslizándose (no vu
 #### Puntos de origen y regeneración
 
 - Los enemigos no se colocan directamente en el mapa: lo que el mapa marca como enemigo (`x`, `z`, `i`…`n`) es un **punto de origen** de ese tipo de enemigo, **invisible**. Puede haber varios repartidos por el mapa.
-- Cada punto de origen **gestiona sus enemigos activos**: de **1** (por defecto, como un enemigo de los de antes) a **varios**, según la dificultad del nivel. Cuando destruyen a uno, el punto de origen crea otro pasado un tiempo al azar de **30 a 60 s**.
+- Cada punto de origen **gestiona sus enemigos activos**: de **1** (por defecto, como un enemigo de los de antes) a **varios**, según la dificultad del nivel. Cuando destruyen a uno, el punto de origen crea otro pasado un tiempo al azar de **30 a 60 s** (los **patrulleros**, de **5 a 10 s**).
 - En los niveles de prueba, los más difíciles (**50 giros o más**) tienen **2 enemigos por punto de origen**; el resto, 1. Los más **grandes** (580 casillas pisables o más: niveles 30, 31, 47, 52-55 y 126-132) tienen además **1, 2 o 3 puntos de origen extra** (perseguidores u obstáculos; 3 desde 730 casillas y 2 desde 640), cada uno en la casilla más alejada (en recorrido) de la salida, la meta y los demás puntos de origen. Un obstáculo extra solo se pone si no cambia el mínimo de giros del nivel.
 - Al empezar o reiniciar el nivel, en cuanto el tablero termina de aparecer, cada punto de origen crea sus enemigos pasados **1-2 s** (cada uno con su propio tiempo).
 - **Dónde aparecen:** en una casilla al azar a **5-10 casillas de recorrido** del origen (solo por casillas que pisan los enemigos). El radio se calcula según el espacio disponible: el menor desde 5 cuya zona tenga al menos 24 casillas, o 10 si no se llega. La casilla tiene que estar libre de otros enemigos, tener al menos una casilla vecina a la que moverse y estar a **más de 3 casillas de recorrido del cubo**; si en ese momento no hay ninguna así, se reintenta cada 0,5 s.
@@ -247,7 +247,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 - **Enemigos destruidos:** revientan en pedazos que salen despedidos, caen y desaparecen en ≈1,6 s.
   - **Perseguidor** (criatura orgánica): se deshace en **muchas gotitas** de su color, y sus dos ojos salen volando. Las gotas se **aplastan como un charquito** al caer, sin rebotar. Suena un **estallido acuoso**, como una explosión en agua.
   - **Patrullero y obstáculo** (sintéticos): se rompen en **piezas con su misma forma** (octaedros o dodecaedros pequeños) que giran deprisa y **rebotan**. Suena una **rotura de cristal y metal**.
-- Los enemigos destruidos **vuelven a aparecer** pasados 30-60 s desde su punto de origen (apartado 2.13); al morir el cubo no cambia nada, y al reiniciar el nivel los puntos de origen empiezan de cero.
+- Los enemigos destruidos **vuelven a aparecer** pasados 30-60 s (los patrulleros, 5-10 s) desde su punto de origen (apartado 2.13); al morir el cubo no cambia nada, y al reiniciar el nivel los puntos de origen empiezan de cero.
 - El resolvedor de niveles **no las usa**, como la media vuelta.
 - La **inmunidad** (apartado 2.22) gasta la misma fuerza.
 
@@ -714,12 +714,12 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 
 - Un **libro de consulta** con los elementos del juego. Se abre desde el menú principal y desde la pausa (encima del mapa, con el fondo oscurecido). Funciona con el juego en pausa.
 - Arriba: el título «Enciclopedia», cuatro **pestañas** (la abierta, en amarillo) y un botón para **cerrar** (✕). Esc y Atrás también la cierran.
-  - **Enemigos:** perseguidor, patrullero y obstáculo.
+  - **Enemigos:** perseguidor, patrulla (patrullero), bloqueador (obstáculo), torreta, pisoteador (plantador), planta carnívora, los jefes y los enemigos que sueltan.
   - **Habilidades:** girar, media vuelta, dash, pisotón e inmunidad.
   - **Objetos:** cubito dorado, llave y velocidad.
   - **Obstáculos:** puerta, muro agrietado, barrotes y botones, vacío, puente colgante, teletransporte, pinchos, cañón láser y cañón de bombas.
 - Cada pestaña es como un libro: **una página por elemento**, que se pasa con las **flechas** de los lados, **deslizando el dedo** a izquierda o derecha sobre el libro o con las flechas del teclado. Al pasar la página suena un roce de papel y la hoja se desliza hacia un lado. Cada pestaña recuerda su página, y al volver a abrir la enciclopedia sigue donde se dejó.
-- Cada página es un libro abierto: a la **izquierda**, el **dibujo** del elemento, que parece hecho **con tiza en una pizarra** con marco de madera (no son los modelos 3D, sino bocetos con flechas y marcas que explican cómo funciona, sin textos); a la **derecha**, en papel, la pestaña, el **nombre**, la **descripción**, las **curiosidades** (con desplazamiento si no caben) y, al pie, en qué nivel aparece **por primera vez** (calculado a partir de los mapas) y el número de página.
+- Cada página es un libro abierto: a la **izquierda**, el **dibujo** del elemento, que parece hecho **con tiza en una pizarra** con marco de madera (no son los modelos 3D, sino bocetos con flechas y marcas que explican cómo funciona, sin textos); a la **derecha**, en papel, la pestaña, el **nombre**, la **descripción**, las **curiosidades**, si las tiene (con desplazamiento si no caben) y, al pie, en qué nivel aparece **por primera vez** (calculado a partir de los mapas) y el número de página.
 - **Páginas bloqueadas:** lo que el jugador aún no conoce sale con un **interrogante** en la pizarra, «???» como nombre y un aviso de cómo descubrirlo. Las **habilidades** se desbloquean al **comprarlas** en la tienda (girar está desde el principio) y los **enemigos, objetos y obstáculos**, al **entrar por primera vez en un nivel** que los tenga; el cubito dorado está desde el principio. Se guarda con el progreso y se olvida con «Borrar progreso».
 - **Ampliable:** el contenido está en `scripts/encyclopedia_data.gd` (pestañas y páginas), los textos en `scripts/encyclopedia_texts.gd` (español e inglés) y los dibujos los genera `tools/make_encyclopedia_art.py` en `ui/encyclopedia/<id>.png` (720 × 600). Para añadir un enemigo, objeto, obstáculo o habilidad basta con añadir su página, sus textos y su dibujo.
 

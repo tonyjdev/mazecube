@@ -232,7 +232,11 @@ func _show_page() -> void:
 	_category.text = tr(tab["title"]).to_upper()
 	_name.text = tr(EncyclopediaData.text_key(page, "NAME")) if unlocked else "???"
 	var text := tr(EncyclopediaData.text_key(page, "DESC"))
-	var facts := tr(EncyclopediaData.text_key(page, "FACTS")).strip_edges()
+	var facts_key := EncyclopediaData.text_key(page, "FACTS")
+	var facts := tr(facts_key).strip_edges()
+	# Sin texto registrado, tr() devuelve la clave: la página no tiene curiosidades.
+	if facts == facts_key:
+		facts = ""
 	if not unlocked:
 		text = tr("ENC_LOCKED_ABILITY" if EncyclopediaData.is_ability(page) else "ENC_LOCKED")
 		facts = ""

@@ -9,7 +9,8 @@ extends RefCounted
 ##   uno de sus enemigos aparece pasados FIRST_DELAY_MIN-FIRST_DELAY_MAX
 ##   segundos.
 ## - Cuando destruyen a uno, vuelve a aparecer otro pasados
-##   RESPAWN_DELAY_MIN-RESPAWN_DELAY_MAX segundos.
+##   RESPAWN_DELAY_MIN-RESPAWN_DELAY_MAX segundos (los patrulleros,
+##   PATROL_RESPAWN_DELAY_MIN-PATROL_RESPAWN_DELAY_MAX segundos).
 ## - Los enemigos aparecen en una casilla al azar a `radius` casillas de
 ##   recorrido o menos del origen (contando solo las que pisan los enemigos),
 ##   libre de otros enemigos, con alguna casilla vecina a la que moverse y a
@@ -34,6 +35,8 @@ const FIRST_DELAY_MIN := 1.0
 const FIRST_DELAY_MAX := 2.0
 const RESPAWN_DELAY_MIN := 30.0
 const RESPAWN_DELAY_MAX := 60.0
+const PATROL_RESPAWN_DELAY_MIN := 5.0
+const PATROL_RESPAWN_DELAY_MAX := 10.0
 const RETRY_TIME := 0.5
 ## Distancia (en casillas de recorrido) al cubo por debajo de la cual nunca
 ## aparece un enemigo: tiene que estar a más de esta.
@@ -95,7 +98,8 @@ func update(delta: float) -> void:
 ## Han destruido a uno de sus enemigos: otro aparecerá dentro de un rato.
 func on_enemy_destroyed(enemy: Enemy) -> void:
 	enemies.erase(enemy)
-	_pending.append(_rng.randf_range(RESPAWN_DELAY_MIN, RESPAWN_DELAY_MAX))
+	_pending.append(_rng.randf_range(PATROL_RESPAWN_DELAY_MIN, PATROL_RESPAWN_DELAY_MAX) if is_patrol()
+		else _rng.randf_range(RESPAWN_DELAY_MIN, RESPAWN_DELAY_MAX))
 
 
 ## Casilla al azar donde puede aparecer ahora un enemigo, o Level.NO_CELL.

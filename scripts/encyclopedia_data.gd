@@ -8,7 +8,7 @@ extends RefCounted
 ##   (res://ui/encyclopedia/<id>.png, ver tools/make_encyclopedia_art.py) y
 ##   sus textos (ver EncyclopediaTexts): ENC_<ID>_NAME (nombre),
 ##   ENC_<ID>_DESC (descripción) y ENC_<ID>_FACTS (curiosidades, una por
-##   línea).
+##   línea; opcional).
 ## - "symbols": caracteres del mapa que lo representan (ver Level). Con ellos
 ##   se busca el primer nivel en el que aparece. Vacío = está desde el
 ##   principio (habilidades, cubito dorado).
