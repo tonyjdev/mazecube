@@ -340,7 +340,9 @@ func _ready() -> void:
 	level.boss_hit.connect(_on_boss_hit)
 	level.boss_healed.connect(_on_boss_healed)
 	level.lights_changed.connect(_on_lights_changed)
-	level.boss_arrived.connect(_update_level_label)
+	level.boss_arrived.connect(func() -> void:
+		_update_level_label()
+		_update_music())
 	cube.respawned.connect(func() -> void:
 		if level.interior and level.interior.escaping:
 			level.interior.restart_escape()
@@ -1226,6 +1228,7 @@ func _start_board() -> void:
 	pause_button.visible = true
 	_stop_speed_ramp()
 	Music.set_muffled(false)
+	_update_music()
 	_apply_abilities()
 	_update_stats()
 	_update_coins()
@@ -1332,6 +1335,7 @@ func _on_boss_hit(lives_left: int) -> void:
 	GameState.vibrate(GameState.VIBRATION_WALL_BROKEN)
 	boss_bar.value = float(lives_left) / level.boss.max_lives()
 	if lives_left == 0:
+		_update_music()
 		_drop_boss_coins()
 
 
@@ -1363,7 +1367,6 @@ func _load_level(index: int) -> void:
 		level.scenery_zone = Levels.scenery_zone(current_level)
 	_set_background(data)
 	_star_turns = Levels.star_turns(current_level)
-	Music.play(Music.track_for_level(current_level))
 	var run := GameState.inside_run(current_level) if data.has("inside") else {}
 	if not run.is_empty():
 		_start_inside(data["inside"], run)
@@ -1423,6 +1426,15 @@ func _update_level_label() -> void:
 	boss_bar.shown = %LevelBadge.visible
 	if level.boss:
 		boss_bar.value = float(level.boss.lives) / level.boss.max_lives()
+
+
+## El tema del jefe mientras siga en pie (y ya se le haya visto) o el del tramo
+## del nivel.
+func _update_music() -> void:
+	var track := ""
+	if level.boss and level.boss.lives > 0 and level.boss.is_shown():
+		track = Music.track_for_boss(level.boss_settings)
+	Music.play(track if track else Music.track_for_level(current_level))
 
 
 ## Vuelve al mapa de niveles, donde se ve cómo se activa el siguiente: el jugador

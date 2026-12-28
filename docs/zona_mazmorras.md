@@ -64,6 +64,6 @@ desde el sur: lo alto va al sur de la casilla para no taparla.
 
 Dos temas propios (`tools/make_music.py`): `dungeon1` en los niveles 76-90 (dórico a 76 ppm: gotas de marimba grave con eco y un
 latido de bombo) y `dungeon2` en los 91-100 (menor armónica a 70 ppm, toms de marcha y voz grave). Lentos, graves y con muy pocos
-agudos.
+agudos. El Carcelero tiene el suyo, `boss_jailer`.
 
 Pendiente: la salida del 101 (cuando exista).

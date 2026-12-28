@@ -22,6 +22,10 @@ grabaciones ni muestras externas. Cada tema es un bucle sin cortes:
      Carcelero, con toms de marcha y una voz grave).
   Cumbres (peaks1, peaks2): la zona V, riscos de alta montaña (1: lidio y aéreo, flauta,
      campanas y toms lejanos; 2: menor, la tormenta que se acerca, bombo grave y marimba).
+  Hielo (ice1, ice2): la zona VI (1: quieto y brillante, caja de música y flauta; 2: la
+     ventisca, cuerdas que empujan, ráfagas de viento y trompa).
+  Jefes (boss_*): uno para cada uno, con la melodía escrita a mano (ver
+     Song.phrase_layer). El carácter de cada uno está en su función.
   5. El núcleo enemigo: intenso, rápido y con arpegios de semicorcheas (b: el
      final, aún más rápido; c: la fundición y el arsenal, mecánico).
 
@@ -44,13 +48,17 @@ Cómo se hace:
   (Music lo pone como loop_offset). La cola de la reverb del final se suma
   ahí para que el bucle no tenga corte.
 
-Requiere numpy y ffmpeg (con libvorbis). Uso (desde la raíz del repositorio):
-    uv run --with numpy python tools/make_music.py [nombre ...]
+Requiere numpy y ffmpeg con libvorbis (el del sistema o el de imageio-ffmpeg).
+Uso (desde la raíz del repositorio):
+    uv run --with numpy --with imageio-ffmpeg python tools/make_music.py [nombre ...]
 """
 import json
+import os
+import shutil
 import subprocess
 import sys
 import wave
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -69,6 +77,7 @@ SCALES = {
     "harmonic": [0, 2, 3, 5, 7, 8, 11],
     "lydian": [0, 2, 4, 6, 7, 9, 11],
     "mixolydian": [0, 2, 4, 5, 7, 9, 10],
+    "hijaz": [0, 1, 4, 5, 7, 8, 10],  # frigio mayor: español, árabe
 }
 
 
@@ -216,6 +225,93 @@ def arp_square(f, d, v):
     return out * env_ar(n, 0.002, 0.06, int(d * SR)) * np.exp(-t * 3) * v * 0.3
 
 
+def formant(f, peaks):
+    """Peso de cada armónico según su cercanía a unos formantes [(Hz, ancho, nivel)]."""
+    return lambda k: sum(a * np.exp(-((k * f - c) / w) ** 2) for c, w, a in peaks)
+
+
+def brass(f, d, v):
+    """Trompa o trompeta: el brillo entra con el ataque y se va apagando."""
+    rel = 0.12
+    n = int((d + rel) * SR)
+    vib = lambda t: 0.004 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.3) / 0.4, 0, 1)
+    shine = lambda t: 2.2 + 4.5 * np.minimum(1, t / 0.06) * (0.55 + 0.45 * np.exp(-t * 3))
+    out = additive(f, n, lambda k, t: k ** -0.7 * np.exp(-(k - 1) / shine(t)), vib=vib, max_k=18)
+    return out * env_ar(n, 0.035, rel, int(d * SR)) * v * 0.2
+
+
+def reed(f, d, v):
+    """Caña grave y nasal (fagot, duduk)."""
+    rel = 0.1
+    n = int((d + rel) * SR)
+    vib = lambda t: 0.006 * np.sin(2 * np.pi * 5.0 * t) * np.clip((t - 0.25) / 0.3, 0, 1)
+    nasal = formant(f, [(500, 260, 1.0), (1150, 350, 0.45)])
+    out = additive(f, n, lambda k, t: 0.45 / k + 0.55 * nasal(k), vib=vib, max_k=16)
+    return out * env_ar(n, 0.025, rel, int(d * SR)) * v * 0.27
+
+
+def choir(f, d, v):
+    """Voces que cantan una «o» oscura: varias, algo desafinadas entre sí."""
+    rel = 0.7
+    n = int((d + rel) * SR)
+    vowel = formant(f, [(420, 220, 1.0), (850, 260, 0.5), (2500, 500, 0.07)])
+    out = np.zeros(n)
+    for cents, ph, rate in ((-11, 0.0, 4.6), (4, 1.7, 5.3), (12, 3.1, 5.0)):
+        vib = lambda t, rate=rate, ph=ph: 0.005 * np.sin(2 * np.pi * rate * t + ph)
+        out += additive(f * 2 ** (cents / 1200), n, lambda k, t: 0.25 / k ** 2 + vowel(k) / k ** 0.3, vib=vib,
+                        phase0=ph, max_k=20)
+    return out * env_ar(n, 0.18, rel, int(d * SR)) * v * 0.14
+
+
+def strings(f, d, v):
+    """Cuerdas graves en golpes de arco cortos."""
+    rel = 0.12
+    n = int((d + rel) * SR)
+    out = np.zeros(n)
+    for cents, ph in ((-9, 0.0), (9, 1.1)):
+        out += additive(f * 2 ** (cents / 1200), n, lambda k, t: (1 / k) * np.exp(-k * (0.09 + 0.5 * t)), phase0=ph,
+                        max_k=24)
+    return out * env_ar(n, 0.012, rel, int(d * SR)) * v * 0.26
+
+
+def cello(f, d, v):
+    """Cuerda grave sostenida, con trémolo de arco."""
+    rel = 0.35
+    n = int((d + rel) * SR)
+    t = times(n)
+    out = additive(f, n, lambda k, t: (1 / k) * np.exp(-k / 7.0), max_k=22)
+    out += additive(f * 1.004, n, lambda k, t: (1 / k) * np.exp(-k / 7.0), phase0=1.0, max_k=22)
+    return out * (1 - 0.3 * (0.5 + 0.5 * np.sin(2 * np.pi * 7.5 * t))) * env_ar(n, 0.15, rel, int(d * SR)) * v * 0.22
+
+
+def musicbox(f, d, v):
+    """Lámina de caja de música: como la campana, pero más dulce y corta."""
+    n = int(1.8 * SR)
+    t = times(n)
+    body = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 3.0 * f * t) * np.exp(-t * 9)
+    body += 0.12 * np.sin(2 * np.pi * 5.4 * f * t) * np.exp(-t * 25)
+    return body * np.exp(-t * 3.2) * np.minimum(1, t / 0.002) * v * 0.3
+
+
+def toll(f, d, v):
+    """Campana grande que tañe: parciales inarmónicos y cola larga."""
+    n = int(4.5 * SR)
+    t = times(n)
+    out = np.zeros(n)
+    for ratio, level, decay in ((0.5, 0.7, 0.6), (1.0, 1.0, 0.8), (1.19, 0.5, 1.1), (1.5, 0.3, 1.5), (2.0, 0.45, 1.8),
+                                (2.74, 0.2, 3.0)):
+        out += level * np.sin(2 * np.pi * f * ratio * t) * np.exp(-t * decay)
+    return out * np.minimum(1, t / 0.004) * np.minimum(1, (n / SR - t) / 0.4) * v * 0.22
+
+
+def wind(f, d, v):
+    """Ráfaga de viento: ruido alrededor de `f`, que crece y se va."""
+    n = int(d * SR)
+    t = times(n) / d
+    gust = fft_filter(np.random.default_rng(int(f)).standard_normal(n), f * 0.7, f * 1.9)
+    return gust * np.sin(np.pi * t) ** 2 * (0.75 + 0.25 * np.sin(2 * np.pi * 2.7 * t)) * v * 0.55
+
+
 # --- Batería ----------------------------------------------------------------
 
 def fft_filter(x, lo=None, hi=None, slope=1.0):
@@ -290,10 +386,38 @@ def rim(v):
         * np.exp(-t * 90) * v * 0.3
 
 
+def anvil(v):
+    """Golpe de metal grande, apagado."""
+    n = int(0.7 * SR)
+    t = times(n)
+    out = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, a, d in
+              ((310, 1.0, 7), (523, 0.7, 9), (811, 0.5, 12), (1370, 0.3, 18)))
+    return np.tanh(out * np.minimum(1, t / 0.001)) * v * 0.4
+
+
+def chain(v):
+    """Cadena que se arrastra: eslabones que tintinean."""
+    n = int(0.5 * SR)
+    t = times(n)
+    out = np.zeros(n)
+    for i, f in enumerate((1150, 1420, 980, 1610, 1240)):
+        at = 0.075 * i
+        out += np.sin(2 * np.pi * f * (t - at)) * np.exp(-np.maximum(t - at, 0) * 45) * (t >= at) * (1 - 0.13 * i)
+    return out * v * 0.2
+
+
+def jingle(v):
+    """Cascabel de nieve, suave."""
+    n = int(0.14 * SR)
+    t = times(n)
+    out = sum(np.sin(2 * np.pi * f * t) for f in (3100, 3730, 4510)) / 3
+    return out * np.exp(-t * 32) * np.minimum(1, t / 0.004) * v * 0.16
+
+
 DRUMS = {
     "K": kick, "S": snare, "C": clap, "h": hat, "o": lambda v: hat(v, True), "s": shaker,
     "t": lambda v: tom(v, 95.0), "T": lambda v: tom(v, 140.0), "r": rim,
-    "B": lambda v: kick(v, 38.0, 1.6),
+    "B": lambda v: kick(v, 38.0, 1.6), "m": anvil, "c": chain, "i": jingle,
 }
 
 
@@ -450,6 +574,26 @@ class Song:
                 notes.append((i * 4 + beat, dur, self.note(current, octave), vel))
         return notes
 
+    def phrase_layer(self, parts, octave=1, shift=0, delay=0.0, vel=0.85):
+        """Melodía escrita: parts = {letra: [compás, ...]}, cada compás «grado:duración»
+        separados por espacios (r = silencio). Las secciones derivadas usan la de
+        su base si no tienen la suya. `shift` la dobla a otro intervalo (en grados)."""
+        notes = []
+        for i, (letter, degree, k) in enumerate(self.bars):
+            bars = parts.get(letter) or parts.get(self.VARIANTS.get(letter, (None,))[0])
+            if not bars:
+                continue
+            beat = 0.0
+            for token in bars[k % len(bars)].split():
+                name, dur = token.split(":")
+                dur = float(dur)
+                if name != "r":
+                    accent = 1.0 if beat in (0, 2) else 0.88
+                    notes.append((i * 4 + beat + delay, dur * 0.94, self.note(int(name) + shift, octave), vel * accent))
+                beat += dur
+            assert abs(beat - 4) < 1e-6, f"{self.name} {letter}{k}: {beat} pulsos"
+        return notes
+
     def drum_layer(self, letters, patterns, fill=None, vel=1.0):
         """patterns: {voz: cadena de 16 pasos}, con mayúsculas fuertes ('X') y
         minúsculas suaves ('x'). Cada 8 compases (o al final de sección), `fill`."""
@@ -580,6 +724,13 @@ def master(mix, target_rms=0.16):
     return np.tanh(mix * 1.1) / np.tanh(1.1) * 0.95
 
 
+def ffmpeg():
+    if shutil.which("ffmpeg"):
+        return "ffmpeg"
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def write_ogg(name, stereo):
     OUT.mkdir(parents=True, exist_ok=True)
     wav_path = OUT / f"{name}.tmp.wav"
@@ -589,7 +740,7 @@ def write_ogg(name, stereo):
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes(data.tobytes())
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path), "-c:a", "libvorbis",
+    subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", str(wav_path), "-c:a", "libvorbis",
                     "-q:a", "3", str(OUT / f"{name}.ogg")], check=True)
     wav_path.unlink()
 
@@ -1037,21 +1188,356 @@ def song_peaks2():
     return s
 
 
+# --- Temas de los jefes ------------------------------------------------------
+# Melodías escritas a mano: un texto por compás con «grado:duración» (en
+# pulsos; r = silencio). Los grados son de la escala, no del acorde.
+
+def song_boss_charger():
+    """Embestida (25): una corrida de toros. Aire español (frigio mayor), trompetas,
+    palmas y castañuelas; tenso, pero todavía festivo."""
+    prog_a = [0, 0, 1, 1, 0, 0, 1, 0]
+    prog_b = [3, 3, 1, 0, 3, 3, 1, 1]
+    s = Song("boss_charger", 126, 64 - 12, "hijaz",
+             [("I", [0, 0, 1, 0]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 1, 0, 1])], seed=201)
+    tune = {
+        "A": ["4:1.5 5:.25 4:.25 2:1 1:.5 2:.5", "0:3 r:1", "1:1.5 2:.25 1:.25 3:1 2:.5 3:.5", "5:2 3:1 r:1",
+              "4:1.5 5:.25 4:.25 7:1 6:.5 5:.5", "4:3 r:1", "5:.5 4:.5 3:.5 2:.5 1:1 3:1", "0:3 r:1"],
+        "B": ["7:1 r:.5 7:.5 8:.5 7:.5 5:1", "3:2 r:.5 5:.5 6:.5 5:.5", "5:1 3:1 1:1 3:1", "2:1 4:2 r:1",
+              "7:1 r:.5 7:.5 9:.5 8:.5 7:1", "10:2 r:.5 9:.5 8:.5 7:.5", "8:1 7:.5 5:.5 3:1 5:1", "8:3 r:1"],
+        "C": ["0:.5 0:.25 0:.25 2:.5 0:.5 4:2", "1:.5 1:.25 1:.25 3:.5 1:.5 5:2"],
+    }
+    s.add(pad, s.pad_layer("IABC", octave=-1, size=3), gain=0.4, reverb=0.4)
+    s.add(pluck, s.arp_layer("IABC", [0, 2, 10, 2, 1, 2, 10, 1], step=0.5, octave=0, vel=0.55, size=3), pan=-0.35,
+          gain=0.75, reverb=0.2)
+    s.add(bass_bright, s.bass_layer("ABC", [(0, 0.7, 0, 0.95), (1.5, 0.4, 4, 0.7), (2, 0.7, 0, 0.85),
+                                           (3, 0.4, 4, 0.7), (3.5, 0.4, 7, 0.65)]), gain=0.8, reverb=0.05)
+    s.add(brass, s.phrase_layer(tune, octave=1), pan=0.1, gain=0.95, reverb=0.35, echo=0.12)
+    s.add(brass, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=1, shift=-2, vel=0.7), pan=0.35, gain=0.6,
+          reverb=0.35)
+    drums = {"K": "X.....X.X.......", "C": "....X..x....X.x.", "r": "x.xxx.x.x.xxx.xx", "t": "X.....x.X.....x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "r": "xxxxx.xxxxxxXxXx", "T": "............X.XX"}),
+          gain={"K": 0.95, "C": 0.9, "r": 0.55, "t": 0.6, "T": 0.7}, pan={"C": 0.25, "r": -0.35, "t": -0.2, "T": 0.2},
+          reverb=0.2)
+    s.add("drums", s.drum_layer("I", {"C": "X..x..X...X.X...", "t": "X.......X......."}), gain=0.8, reverb=0.3)
+    return s
+
+
+def song_boss_devourer():
+    """Devorador (50): el glotón del bosque. Pesado y con guasa: caña grave que
+    camina a pisotones, marimba y toms de selva."""
+    prog_a = [0, 0, 3, 0, 0, 0, 6, 4]
+    prog_b = [3, 3, 0, 0, 6, 6, 4, 4]
+    s = Song("boss_devourer", 106, 50 - 12, "dorian",
+             [("I", [0, 0, 0, 4]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 6, 3, 4])], seed=203)
+    tune = {
+        "A": ["0:.75 0:.25 2:.5 3:.5 4:1 r:1", "4:.5 3:.5 2:.5 3:.5 0:1 r:1", "3:.75 3:.25 5:.5 6:.5 7:1 r:1",
+              "7:.5 6:.5 4:.5 2:.5 0:1 r:1", "0:.75 0:.25 2:.5 3:.5 4:1 r:1", "7:1 6:.5 4:.5 2:1 r:1",
+              "6:.75 6:.25 8:.5 9:.5 8:.5 6:.5 r:1", "4:1 6:.5 5:.5 4:1 r:1"],
+        "B": ["7:1.5 5:.5 3:1 5:1", "7:1.5 8:.5 7:1 r:1", "4:1.5 2:.5 0:1 2:1", "4:3 r:1",
+              "6:1.5 8:.5 10:1 8:1", "6:2 8:1 r:1", "8:1.5 6:.5 4:1 6:1", "4:2 r:2"],
+    }
+    s.add(pad, s.pad_layer("ABC", octave=0, size=3, bars_per_chord=1), gain=0.35, reverb=0.45)
+    # Pasos de gigante.
+    s.add(bass, s.bass_layer("IABC", [(0, 0.8, 0, 1.0), (1, 0.4, 4, 0.7), (2, 0.8, 0, 0.9), (2.75, 0.25, 6, 0.6),
+                                     (3, 0.8, 4, 0.75)], octave=-1), gain=0.95, reverb=0.08)
+    s.add(reed, s.phrase_layer(tune, octave=1), pan=-0.1, gain=0.95, reverb=0.3, echo=0.12)
+    s.add(marimba, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=2, vel=0.7), pan=0.3, gain=0.65,
+          reverb=0.35)
+    s.add(marimba, s.arp_layer("ABC", [0, 10, 2, 1, 10, 2, 0, 2], step=0.5, octave=1, vel=0.45, size=3), pan=0.4,
+          gain=0.7, reverb=0.3, echo=0.15)
+    drums = {"B": "X.......X.......", "t": "X..x..x.X..x..x.", "T": "....X.......X.x.", "r": "..x...x...x...x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "T": "....X...X.XxXXXX"}),
+          gain={"B": 1.0, "t": 0.75, "T": 0.75, "r": 0.5}, pan={"t": -0.3, "T": 0.3, "r": 0.4}, reverb=0.25)
+    s.add("drums", s.drum_layer("I", {"B": "X.......X.......", "t": "............x.x."}), gain=0.9, reverb=0.35)
+    return s
+
+
+def song_boss_worm():
+    """Gusano de arena (75): acecha bajo el desierto. Cuerdas cortas que reptan
+    por semitonos, tambores de mano y una caña que serpentea."""
+    prog_a = [0, 0, 1, 0, 0, 0, 3, 1]
+    prog_b = [3, 3, 0, 0, 1, 1, 3, 1]
+    s = Song("boss_worm", 116, 57 - 12, "hijaz",
+             [("I", [0, 0, 1, 0]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 0, 1, 1])], seed=205)
+    tune = {
+        "A": ["0:1 1:.5 0:.5 2:1 1:1", "0:3 r:1", "1:1 2:.5 3:.5 5:1 3:1", "2:1 1:.5 0:.5 0:1 r:1",
+              "4:1 5:.5 4:.5 2:1 4:1", "7:3 r:1", "7:1 6:.5 5:.5 3:1 5:1", "5:1 3:1 1:1 r:1"],
+        "B": ["7:2 8:.5 7:.5 5:1", "3:3 r:1", "4:2 5:.5 4:.5 2:1", "0:3 r:1",
+              "1:.5 3:.5 5:1 8:1 5:1", "3:2 5:1 r:1", "10:1 9:.5 8:.5 7:1 5:1", "8:2 r:2"],
+    }
+    creep = [(0, 0.2, 0, 0.95), (0.5, 0.2, 0, 0.6), (0.75, 0.2, 0, 0.6), (1.5, 0.2, 1, 0.85), (2, 0.2, 0, 0.75),
+             (2.5, 0.2, 0, 0.6), (3, 0.2, 1, 0.85), (3.5, 0.2, 2, 0.7)]
+    s.add(airpad, s.pad_layer("IABC", octave=-1, size=3, bars_per_chord=2), gain=0.65, reverb=0.6)
+    s.add(strings, s.bass_layer("IABC", creep, octave=-1), pan=-0.25, gain=0.9, reverb=0.25)
+    s.add(strings, s.bass_layer("BC", creep, octave=0), pan=0.3, gain=0.55, reverb=0.3)
+    s.add(bass, s.bass_layer("ABC", [(0, 1.4, 0, 0.9), (1.5, 1.4, 0, 0.75), (3, 0.9, 0, 0.75)], octave=-1),
+          gain=0.7, reverb=0.05)
+    s.add(reed, s.phrase_layer(tune, octave=1), pan=0.1, gain=0.8, reverb=0.45, echo=0.25)
+    s.add(pluck, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=1, delay=0.5, vel=0.55), pan=-0.35, gain=0.7,
+          reverb=0.4, echo=0.25)
+    drums = {"B": "X.....x.........", "t": "X..x..X.x.X..xx.", "T": "....x.......X..x", "s": "x.xxx.xxx.xxx.xx"}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "T": "....x.x.XxXxXXXX"}),
+          gain={"B": 0.95, "t": 0.75, "T": 0.65, "s": 0.55}, pan={"t": -0.25, "T": 0.3, "s": 0.4}, reverb=0.3)
+    s.add("drums", s.drum_layer("I", {"t": "X.....x...X....."}), gain=0.7, reverb=0.45)
+    return s
+
+
+def song_boss_jailer():
+    """Carcelero (100): suspense en lo hondo de las catacumbas. Marcha fúnebre con
+    coro grave, campana que tañe, cadenas y un reloj que no para."""
+    prog_a = [0, 0, 5, 5, 3, 3, 4, 0]
+    prog_b = [1, 1, 0, 0, 1, 1, 4, 4]
+    s = Song("boss_jailer", 74, 50 - 12, "harmonic",
+             [("I", [0, 0, 1, 0]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 5, 1, 4])], seed=207)
+    tune = {
+        "A": ["4:3 3:1", "2:3 r:1", "5:2 7:2", "5:3 r:1", "7:2 5:1 4:1", "3:3 r:1", "6:2 8:2", "7:3 r:1"],
+        "B": ["8:2 5:2", "3:3 r:1", "2:2 4:2", "0:3 r:1", "5:2 3:2", "1:3 r:1", "4:2 6:2", "8:3 r:1"],
+    }
+    s.add(airpad, s.pad_layer("IABC", octave=0, size=3, bars_per_chord=1), gain=0.6, reverb=0.65)
+    s.add(choir, s.phrase_layer(tune, octave=1), pan=-0.1, gain=1.0, reverb=0.65, echo=0.15)
+    s.add(choir, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=1, shift=-2, vel=0.7), pan=0.25, gain=0.7,
+          reverb=0.65)
+    s.add(cello, s.bass_layer("ABC", [(0, 1.9, 0, 0.9), (2, 1.4, 0, 0.7), (3.5, 0.45, 1, 0.6)], octave=0),
+          pan=0.15, gain=0.75, reverb=0.4)
+    s.add(bass, s.bass_layer("IABC", [(0, 1.8, 0, 0.95), (2, 1.8, 0, 0.7)], octave=0), gain=0.6, reverb=0.08)
+    # El reloj: dos notas de púa apagada que se alternan.
+    s.add(marimba, s.arp_layer("IABC", [10, 1], step=0.5, octave=0, vel=0.26, size=3), pan=0.35, gain=0.6, reverb=0.5,
+          echo=0.3)
+    s.add(toll, [(i * 4, 4, s.note(0, 1), 0.8) for i, b in s.bars_in("IABC") if b[2] % 4 == 0], pan=-0.3, gain=0.75,
+          reverb=0.6)
+    drums = {"B": "X..x....X.......", "t": "....x.......x.x.", "c": "..............x.", "S": "............x..."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "t": "....x...x.x.xXxX", "c": "......x...x....."}),
+          gain={"B": 0.95, "t": 0.7, "c": 0.6, "S": 0.35}, pan={"t": -0.25, "c": 0.4, "S": 0.1}, reverb=0.45)
+    s.add("drums", s.drum_layer("I", {"B": "X..x............", "c": "..........x....."}), gain=0.75, reverb=0.55)
+    return s
+
+
+def song_boss_condor():
+    """Cóndor (125): combate aéreo en plena tormenta. Heroico y al galope, con
+    trompas, flauta que planea, viento y truenos de timbal."""
+    prog_a = [0, 5, 6, 0, 0, 5, 6, 4]
+    prog_b = [3, 3, 0, 0, 5, 6, 4, 4]
+    s = Song("boss_condor", 128, 52 - 12, "minor",
+             [("I", [0, 0, 5, 6]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [5, 6, 0, 4])], seed=209)
+    tune = {
+        "A": ["0:1 4:2 3:.5 2:.5", "5:1.5 4:.5 5:1 7:1", "6:1.5 5:.5 6:1 8:1", "7:3 r:1",
+              "7:1 11:2 10:.5 9:.5", "9:1.5 8:.5 7:1 9:1", "8:1.5 7:.5 6:1 8:1", "8:2 6:1 r:1"],
+        "B": ["7:2 5:1 7:1", "10:3 9:1", "9:1.5 8:.5 7:1 4:1", "7:3 r:1",
+              "9:1 7:1 5:1 7:1", "10:1 8:1 6:1 8:1", "11:2 8:2", "6:1 8:1 4:1 r:1"],
+        "C": ["12:1 11:.5 9:.5 7:1 9:1", "13:1 12:.5 10:.5 8:1 10:1", "14:2 11:1 9:1", "8:1 11:2 r:1"],
+    }
+    s.add(airpad, s.pad_layer("IABC", octave=0, size=3), gain=0.6, reverb=0.55)
+    s.add(wind, [(i * 4, 14, 60 + (b[2] % 8), 0.8) for i, b in s.bars_in("IABC") if b[2] % 4 == 0], pan=-0.2,
+          gain=0.5, reverb=0.4)
+    s.add(strings, s.bass_layer("ABC", [(b + o, 0.2, st, v) for b in range(4) for o, st, v in
+                                        ((0, 0, 0.9), (0.5, 0, 0.6), (0.75, 2 if b % 2 else 4, 0.65))], octave=0),
+          pan=0.3, gain=0.65, reverb=0.25)
+    s.add(bass, s.bass_layer("ABC", [(0, 0.45, 0, 0.95), (0.75, 0.25, 0, 0.6), (1, 0.45, 0, 0.75), (2, 0.45, 0, 0.9),
+                                    (2.75, 0.25, 0, 0.6), (3, 0.9, 4, 0.75)], octave=-1), gain=0.8, reverb=0.05)
+    s.add(brass, s.phrase_layer({"A": tune["A"], "B": tune["B"]}, octave=1), pan=-0.1, gain=1.0, reverb=0.45, echo=0.12)
+    s.add(flute, s.phrase_layer({"E": tune["A"], "C": tune["C"], "D": tune["B"]}, octave=1), pan=0.2,
+          gain=0.8, reverb=0.5, echo=0.25)
+    drums = {"B": "X.....X.X.......", "t": "x.xxx.xxx.xxx.xx", "T": "....X.......X...", "S": "....X.......X..."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "T": "....X...XxXxXXXX"}),
+          gain={"B": 1.0, "t": 0.5, "T": 0.75, "S": 0.5}, pan={"t": -0.3, "T": 0.3}, reverb=0.3)
+    s.add("drums", s.drum_layer("I", {"B": "X...............", "t": "........x.x.xxxx"}), gain=0.8, reverb=0.45)
+    return s
+
+
+def song_boss_yeti():
+    """Yeti (150): una mole entre la nieve. Lento y aplastante: golpes de bombo,
+    trompas graves, cuerdas y campanitas de hielo por encima."""
+    prog_a = [0, 0, 5, 5, 3, 3, 6, 4]
+    prog_b = [5, 6, 0, 0, 5, 6, 4, 4]
+    s = Song("boss_yeti", 96, 55 - 12, "minor",
+             [("I", [0, 0, 5, 4]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 3, 5, 4])], seed=211)
+    tune = {
+        "A": ["0:1.5 0:.5 2:1 3:1", "4:3 r:1", "5:1.5 5:.5 7:1 5:1", "9:2 7:1 r:1",
+              "7:1.5 7:.5 5:1 3:1", "5:3 r:1", "6:1.5 6:.5 8:1 6:1", "4:3 r:1"],
+        "B": ["5:1 7:1 9:2", "8:1 6:1 10:2", "9:1 8:.5 7:.5 4:2", "7:3 r:1",
+              "9:1 7:1 5:2", "10:1 8:1 6:2", "8:1.5 6:.5 4:1 6:1", "8:3 r:1"],
+    }
+    s.add(airpad, s.pad_layer("IABC", octave=0, size=3), gain=0.6, reverb=0.55)
+    s.add(musicbox, s.arp_layer("IABC", [0, 2, 1, 10, 2, 1, 10, 2], step=0.5, octave=1, vel=0.4, size=3), pan=0.35,
+          gain=0.6, reverb=0.5, echo=0.3)
+    s.add(strings, s.bass_layer("ABC", [(0, 0.35, 0, 1.0), (0.5, 0.35, 0, 0.8), (1.5, 0.35, 0, 0.75), (2, 0.35, 0, 0.95),
+                                       (3, 0.35, 4, 0.8), (3.5, 0.35, 2, 0.75)], octave=0), pan=-0.25, gain=0.85,
+          reverb=0.25)
+    s.add(bass, s.bass_layer("IABC", [(0, 0.9, 0, 1.0), (2, 0.9, 0, 0.9), (3, 0.9, 4, 0.7)], octave=-1), gain=0.85,
+          reverb=0.05)
+    s.add(brass, s.phrase_layer(tune, octave=1), pan=0.0, gain=1.0, reverb=0.45, echo=0.1)
+    s.add(brass, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=0, vel=0.8), pan=-0.3, gain=0.6, reverb=0.4)
+    drums = {"B": "X.X.....X.X.....", "S": "....X.......X...", "t": "..............xx", "i": "x.x.x.x.x.x.x.x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "t": "........X.XxXXXX"}),
+          gain={"B": 1.1, "S": 0.75, "t": 0.85, "i": 0.5}, pan={"t": -0.25, "i": 0.4}, reverb=0.3)
+    s.add("drums", s.drum_layer("I", {"B": "X.......X.......", "i": "x...x...x...x..."}), gain=0.9, reverb=0.45)
+    return s
+
+
+def song_boss_hydra():
+    """Hidra (175): varias cabezas a la vez. Tres voces se contestan el mismo motivo
+    desde sitios distintos, sobre un pulso frigio y corrompido."""
+    prog_a = [0, 0, 1, 1, 0, 0, 5, 1]
+    prog_b = [5, 5, 6, 6, 3, 3, 1, 1]
+    s = Song("boss_hydra", 130, 59 - 12, "phrygian",
+             [("I", [0, 0, 1, 0]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 1, 0, 1])], seed=213)
+    tune = {
+        "A": ["4:2 2:1 4:1", "2:3 r:1", "5:2 3:1 5:1", "1:3 r:1", "7:2 4:1 5:1", "4:3 r:1", "9:2 7:1 9:1", "8:2 5:1 r:1"],
+        "B": ["9:1 8:.5 7:.5 5:1 7:1", "9:3 r:1", "10:1 9:.5 8:.5 6:1 8:1", "10:3 r:1",
+              "10:1 9:.5 7:.5 7:1 5:1", "3:3 r:1", "8:1 7:.5 5:.5 3:1 5:1", "8:3 r:1"],
+    }
+    s.add(pad, s.pad_layer("ABC", octave=-1, size=3), gain=0.4, reverb=0.5)
+    # Las tres cabezas.
+    for at, octave, step, pan, instrument in ((0, 1, 0, -0.7, arp_square), (1.25, 1, 2, 0.7, arp_square),
+                                              (2.5, 0, 0, 0.0, strings)):
+        s.add(instrument, s.bass_layer("IABC", [(at, 0.22, step, 0.9), (at + 0.25, 0.22, step + 2, 0.75),
+                                               (at + 0.5, 0.22, step + 4, 0.75), (at + 0.75, 0.35, step + 2, 0.8)],
+                                      octave=octave), pan=pan, gain=0.75, reverb=0.3, echo=0.15)
+    s.add(bass_bright, s.bass_layer("ABC", [(j * 0.5, 0.4, 0, 0.95 if j in (0, 3, 6) else 0.6) for j in range(8)],
+                                   octave=-1), gain=0.6, reverb=0.05)
+    s.add(saw_lead, s.phrase_layer(tune, octave=1), pan=-0.05, gain=1.6, reverb=0.4, echo=0.2)
+    s.add(saw_lead, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=1, shift=-2, vel=0.7), pan=0.3, gain=0.9,
+          reverb=0.4)
+    drums = {"B": "X.....X.....X...", "S": "....X.......X...", "h": "x.x.x.x.x.x.x.x.", "t": "..........x..x.."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "T": "........X.XxXXXX"}),
+          gain={"B": 1.0, "S": 0.8, "h": 0.45, "t": 0.7, "T": 0.8}, pan={"h": 0.3, "t": -0.3, "T": 0.25}, reverb=0.25)
+    s.add("drums", s.drum_layer("I", {"B": "X.....X.....X..."}), gain=0.85, reverb=0.35)
+    return s
+
+
+def song_boss_origin():
+    """Merodeador (200, fuera): la nave que flota sobre la plaza. Coro amenazante,
+    metales, un pulso eléctrico que no cesa y golpes de metal."""
+    prog_a = [0, 0, 5, 5, 0, 0, 1, 4]
+    prog_b = [3, 3, 0, 0, 5, 3, 4, 4]
+    s = Song("boss_origin", 136, 54 - 12, "harmonic",
+             [("I", [0, 0, 1, 4]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [0, 1, 0, 4])], seed=215)
+    tune = {
+        "A": ["0:3 4:1", "7:2 6:1 4:1", "9:2 7:1 5:1", "7:3 r:1", "7:3 4:1", "9:2 8:1 7:1", "8:2 5:1 3:1", "6:2 8:1 r:1"],
+        "B": ["10:1.5 9:.5 7:1 5:1", "7:3 r:1", "9:1.5 8:.5 7:1 4:1", "2:3 r:1",
+              "5:1 7:1 9:2", "10:1 9:1 7:2", "8:1 6:1 8:1 11:1", "11:2 r:2"],
+        "C": ["7:4", "8:4", "9:2 7:2", "6:4"],
+    }
+    s.add(pad, s.pad_layer("ABC", octave=0, size=3), gain=0.35, reverb=0.5)
+    s.add(arp_square, s.arp_layer("IABC", [0, 0, 2, 0, 1, 0, 10, 0], step=0.25, octave=1, vel=0.38, size=3), pan=0.4,
+          gain=0.55, reverb=0.2, echo=0.2)
+    s.add(bass_bright, s.bass_layer("IABC", [(j * 0.5, 0.4, 0, 0.95 if j % 2 == 0 else 0.65) for j in range(8)],
+                                   octave=-1), gain=0.8, reverb=0.05)
+    s.add(choir, s.phrase_layer(tune, octave=1), pan=-0.15, gain=0.95, reverb=0.55)
+    s.add(brass, s.phrase_layer({"E": tune["A"], "B": tune["B"]}, octave=1), pan=0.15, gain=0.85, reverb=0.4, echo=0.12)
+    s.add(brass, s.bass_layer("ABC", [(0, 0.4, 0, 1.0), (0.75, 0.25, 0, 0.7), (1.5, 0.4, 2, 0.8)], octave=0), pan=-0.35,
+          gain=0.55, reverb=0.35)
+    drums = {"B": "X...X...X...X...", "S": "....X.......X...", "m": "X.........x.....", "h": "..x...x...x...x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "t": "........X.XxXxXx", "T": "..............XX"}),
+          gain={"B": 1.0, "S": 0.75, "m": 0.5, "h": 0.5, "t": 0.8, "T": 0.8},
+          pan={"m": -0.35, "h": 0.3, "t": -0.25, "T": 0.25}, reverb=0.25)
+    s.add("drums", s.drum_layer("I", {"B": "X.......X.......", "m": "X..............."}), gain=0.8, reverb=0.4)
+    return s
+
+
+def song_boss_first_cube():
+    """Cubo Invasor (200, dentro): el último combate, el más rápido de todos. Es la
+    melodía del primer nivel (zone1a: misma tónica, mismo motivo) vuelta oscura."""
+    prog_a = [0, 4, 5, 3] * 2
+    prog_b = [3, 4, 0, 5, 1, 4, 0, 0]
+    s = Song("boss_first_cube", 150, 67 - 12, "harmonic",
+             [("I", [0, 0, 5, 4]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [3, 5, 1, 4])], seed=217)
+    s.add(choir, s.pad_layer("ABC", octave=0, size=3), pan=-0.1, gain=0.4, reverb=0.5)
+    s.add(bass_bright, s.bass_layer("IABC", [(j * 0.25, 0.22, 7 if j in (6, 14) else 0, 0.95 if j % 4 == 0 else 0.6)
+                                            for j in range(16)]), gain=0.65, reverb=0.05)
+    s.add(arp_square, s.arp_layer("IABC", [0, 1, 2, 10, 2, 1], step=0.25, octave=0, vel=0.38, size=3), pan=-0.4,
+          gain=0.55, reverb=0.2, echo=0.15)
+    s.add(strings, s.bass_layer("ABC", [(0, 0.3, 0, 1.0), (0.75, 0.3, 0, 0.8), (1.5, 0.3, 0, 0.9), (2.5, 0.3, 2, 0.8),
+                                       (3, 0.3, 4, 0.9), (3.5, 0.3, 2, 0.75)], octave=-1), pan=0.35, gain=0.7,
+          reverb=0.2)
+    # Misma semilla que la melodía de zone1a: el mismo motivo, en menor y una octava más grave.
+    s.add(saw_lead, s.melody_layer("AB", R_BOUNCY, octave=0, seed=5), pan=0.1, gain=1.6, reverb=0.35, echo=0.18)
+    s.add(brass, s.melody_layer("B", R_BOUNCY, octave=0, seed=5), pan=-0.2, gain=0.65, reverb=0.35)
+    s.add(brass, s.phrase_layer({"C": ["7:3 5:1", "9:3 7:1", "8:2 5:2", "6:3 4:1"]}, octave=0), pan=0.0, gain=1.0,
+          reverb=0.45)
+    # Las dos notas con las que despierta.
+    s.add(toll, s.phrase_layer({"I": ["0:2 4:2"]}, octave=0), pan=0.0, gain=0.8, reverb=0.5)
+    drums = {"B": "X...X...X...X...", "S": "....X.......X..x", "h": "xxXxxxXxxxXxxxXx", "m": "X..............."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "S": "....X.x.XxXxXXXX", "T": "............X.XX"}),
+          gain={"B": 1.05, "S": 0.8, "h": 0.42, "m": 0.45, "T": 0.8}, pan={"h": 0.3, "m": -0.3, "T": 0.2}, reverb=0.2)
+    s.add("drums", s.drum_layer("I", {"B": "X...X...X...X...", "h": "..x...x...x...x."}), gain=0.85, reverb=0.3)
+    return s
+
+
+# --- Zona VI: el reino del hielo ----------------------------------------------
+
+def song_ice1():
+    """126-137: primeras nieves, lagos y glaciares. Quieto y brillante: caja de
+    música, viento flojo y una flauta sola."""
+    prog_a = [0, 0, 5, 5, 2, 2, 6, 6]     # i VI III VII (menor)
+    prog_b = [3, 3, 0, 0, 5, 6, 4, 4]
+    s = Song("ice1", 90, 64 - 12, "minor",
+             [("I", [0, 0, 5, 5]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [5, 6, 2, 4])], seed=221)
+    s.add(airpad, s.pad_layer("IABC", octave=0, size=4, bars_per_chord=1), gain=0.65, reverb=0.65)
+    s.add(wind, [(i * 4, 14, 66 + (b[2] % 8), 0.7) for i, b in s.bars_in("IABC") if b[2] % 4 == 0], pan=0.3,
+          gain=0.32, reverb=0.4)
+    s.add(musicbox, s.arp_layer("IABC", [0, 2, 10, 3, 1, 2, 11, 2], step=0.5, octave=1, vel=0.5), pan=0.3, gain=0.85,
+          reverb=0.5, echo=0.35)
+    s.add(bass, s.bass_layer("ABC", [(0, 1.9, 0, 0.85), (2, 1.4, 4, 0.6), (3.5, 0.45, 7, 0.5)]), gain=0.8, reverb=0.08)
+    s.add(flute, s.melody_layer("AB", R_CALM, octave=1, seed=223), pan=-0.2, gain=0.8, reverb=0.55, echo=0.3)
+    s.add(marimba, s.melody_layer("C", R_CALM, octave=1, seed=225), pan=-0.1, gain=0.8, reverb=0.45, echo=0.3)
+    drums = {"K": "X.........x.....", "i": "x...x.x.x...x.x.", "r": "........X......."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "t": "..........x.x.x."}),
+          gain={"K": 0.75, "i": 0.55, "r": 0.5, "t": 0.55}, pan={"i": 0.4, "r": -0.3, "t": -0.2}, reverb=0.4)
+    s.add("drums", s.drum_layer("I", {"i": "x.......x......."}), gain=0.5, pan=0.35, reverb=0.5)
+    return s
+
+
+def song_ice2():
+    """138-149: la fortaleza, la ventisca y la guarida. El frío ya aprieta: cuerdas
+    que empujan, ráfagas de viento, toms y trompa."""
+    prog_a = [0, 6, 5, 6, 0, 6, 3, 4]     # i VII VI VII … iv v (menor)
+    prog_b = [5, 5, 6, 6, 3, 3, 4, 4]
+    s = Song("ice2", 118, 54 - 12, "minor",
+             [("I", [0, 0, 5, 6]), ("A", prog_a), ("B", prog_b), ("A", prog_a), ("C", [5, 3, 6, 4])], seed=227)
+    s.add(airpad, s.pad_layer("IABC", octave=0, size=3), gain=0.6, reverb=0.55)
+    s.add(wind, [(i * 4, 7, 62 + 3 * (b[2] % 4), 0.9) for i, b in s.bars_in("IABC") if b[2] % 2 == 0], pan=-0.3,
+          gain=0.42, reverb=0.4)
+    s.add(strings, s.arp_layer("ABC", [0, 0, 2, 0, 1, 0, 2, 1], step=0.5, octave=0, dur=0.25, vel=0.7, size=3), pan=-0.3,
+          gain=0.75, reverb=0.25)
+    s.add(musicbox, s.arp_layer("IABC", [10, 2, 1, 2], step=0.5, octave=1, vel=0.42, size=3), pan=0.35, gain=0.6,
+          reverb=0.45, echo=0.3)
+    s.add(bass, s.bass_layer("ABC", [(0, 0.7, 0, 0.9), (0.75, 0.25, 0, 0.6), (1.5, 0.5, 4, 0.7), (2, 0.7, 0, 0.85),
+                                    (3, 0.45, 7, 0.65), (3.5, 0.45, 4, 0.65)], octave=-1), gain=0.85, reverb=0.05)
+    s.add(brass, s.melody_layer("AB", R_CALM + R_BOUNCY[1:3], octave=1, seed=229), pan=0.1, gain=0.8, reverb=0.45,
+          echo=0.2)
+    s.add(flute, s.melody_layer("C", R_CALM, octave=1, seed=231), pan=-0.15, gain=0.85, reverb=0.5, echo=0.3)
+    drums = {"K": "X.....X...X.....", "t": "....x.......x...", "T": "..............x.", "i": "x.x.x.x.x.x.x.x."}
+    s.add("drums", s.drum_layer("ABC", drums, fill={**drums, "T": "........x.xXtXXX"}),
+          gain={"K": 0.95, "t": 0.75, "T": 0.7, "i": 0.45}, pan={"t": -0.3, "T": 0.3, "i": 0.4}, reverb=0.3)
+    s.add("drums", s.drum_layer("I", {"K": "X.......X.......", "i": "x...x...x...x..."}), gain=0.65, reverb=0.4)
+    return s
+
+
 SONGS = {f.__name__[5:]: f for f in (song_menu, song_zone1a, song_zone1b, song_zone1c, song_zone1d, song_zone2a,
                                      song_zone2b, song_zone2c, song_zone3a, song_zone3b, song_zone3c, song_zone4a,
                                      song_zone4b, song_zone4c, song_zone5a, song_zone5b, song_zone5c,
-                                     song_dungeon1, song_dungeon2, song_peaks1, song_peaks2)}
+                                     song_dungeon1, song_dungeon2, song_peaks1, song_peaks2, song_ice1, song_ice2,
+                                     song_boss_charger, song_boss_devourer, song_boss_worm, song_boss_jailer,
+                                     song_boss_condor, song_boss_yeti, song_boss_hydra, song_boss_origin,
+                                     song_boss_first_cube)}
+
+
+def make(name):
+    song = SONGS[name]()
+    write_ogg(name, render_song(song))
+    return song
 
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(SONGS)
     loops_path = OUT / "loops.json"
     loops = json.loads(loops_path.read_text()) if loops_path.exists() else {}
-    for name in names:
-        song = SONGS[name]()
-        audio = render_song(song)
-        write_ogg(name, audio)
-        # Un cuarto de muestra más para que, al pasarlo a muestras, no caiga en la anterior.
-        loops[name] = round((int(song.loop_start * SR) + 0.25) / SR, 7)
-        loops_path.write_text(json.dumps(loops, indent=1, sort_keys=True) + "\n")
-        print(f"{name}: {song.length:.1f} s, {len(song.bars)} compases a {song.bpm} ppm")
+    # Varios a la vez, sin ocupar todo el equipo.
+    with ProcessPoolExecutor(min(len(names), max(1, (os.cpu_count() or 2) // 3))) as pool:
+        songs = pool.map(make, names)
+        for name, song in zip(names, songs):
+            # Un cuarto de muestra más para que, al pasarlo a muestras, no caiga en la anterior.
+            loops[name] = round((int(song.loop_start * SR) + 0.25) / SR, 7)
+            loops_path.write_text(json.dumps(loops, indent=1, sort_keys=True) + "\n")
+            print(f"{name}: {song.length:.1f} s, {len(song.bars)} compases a {song.bpm} ppm")

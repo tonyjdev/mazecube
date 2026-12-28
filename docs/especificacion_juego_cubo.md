@@ -389,25 +389,48 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 ## 5. Presentación visual
 
 - **Efectos de sonido:** vuelco del cubo (golpe sordo, con el tono un poco al azar), rebote, giro descartado, llave cogida (campanitas), puerta abierta, golpe y derrumbe de muros destructibles, botón y barrotes, power up, media vuelta (soplido), explosión del cubo, caída al vacío (silbido), crujido de un puente colgante al gastarse y su derrumbe, meta (fanfarria), alarma cuando un perseguidor ve al cubo, cubito dorado (campanas y brillo), estrella conseguida y no conseguida en la pantalla final, y clic en los botones de la interfaz. Son sonidos sintetizados (no hay grabaciones externas) con `tools/make_sfx.py` y suenan por el canal «SFX».
-- **Música:** un tema para el menú y, para los niveles, **tres en la zona I** (la que más niveles tiene) y **dos en cada una de las demás**: 12 temas en total. Están compuestos y sintetizados por código (sin grabaciones ni muestras externas) con `tools/make_music.py` en `audio/music/*.ogg`, y suenan por el canal «Music», algo por debajo de los efectos. Cada tema suena en un tramo de niveles que sigue los cambios de paisaje o de mecánicas (`Music.TRACKS`):
-  - **Menú** (88 ppm): tranquilo; marimba en arpegio, pads, campanas y bajo suave.
-  - **Zona I. El mundo de los cubos:** alegre y saltarín.
-    - Niveles 1-13 (aprendizaje), 116 ppm: arpegio de cuerda pulsada, bajo que bota, melodía de onda cuadrada y batería ligera.
-    - Niveles 14-24 (enemigos y mapas grandes), 108 ppm: algo más aventurero, con marimba, bajo que camina y maracas.
-    - Niveles 25-34 (el jefe, grandes travesías y vacío), 124 ppm: luminoso y con más empuje, en modo mixolidio, con bombo a negras y palmas.
-  - **Zonas II, III y VI** (bosque, montaña y hielo): aventurero.
-    - Niveles 35-51 (praderas), 120 ppm: modo dórico; flauta, timbales y maracas.
-    - Niveles 52-60 y 126-150 (montaña y nieve), 112 ppm: aire frío, con pads amplios, campanas, flauta y timbales.
-  - **Zona III** (desierto y cuevas): misterioso.
-    - Niveles 61-68 (portales, pinchos, láseres y bombas), 92 ppm: pads amplios, campanas con eco y percusión escasa.
-    - Niveles 69-100 (desierto, cristal y, de momento, mazmorras), 96 ppm: escala menor armónica de aire exótico; cuerda pulsada, flauta, campanas y percusión de mano.
-  - **Zona VII. Los territorios corrompidos:** tenso.
-    - Niveles 151-162 (tierra corrompida), 104 ppm: modo frigio; sierras desafinadas, bajo en corcheas y arpegio rápido.
-    - Niveles 163-175 (volcán y obsidiana), 112 ppm: más pesado, con bombo grave, timbales y melodía de sierras.
-  - **Zona VIII. El núcleo enemigo:** intenso.
-    - Niveles 176-183 (la fortaleza), 132 ppm: bombo a negras, arpegios de semicorcheas y melodía de sierras.
-    - Niveles 184-200 (el final), 140 ppm: aún más rápido, con bajo en semicorcheas y campanas en la parte central.
-  - Cada tema dura un minuto o algo más y suena **en bucle sin cortes**. La intro suena solo al empezar y el bucle vuelve al final de ella (`audio/music/loops.json`).
+- **Música:** un tema para el menú, **dos o tres por zona** (cuatro en la I) y **uno propio para cada jefe**: 32 temas en total. Están compuestos y sintetizados por código (sin grabaciones ni muestras externas) con `tools/make_music.py` en `audio/music/*.ogg`, y suenan por el canal «Music», algo por debajo de los efectos. Cada tema de zona suena en un tramo de niveles que sigue los cambios de paisaje o de mecánicas (`Music.TRACKS`); los agudos se evitan en todos:
+
+  | Zona | Niveles | Tema | Carácter |
+  |---|---|---|---|
+  | Menú | | `menu` (88 ppm) | tranquilo: marimba, pads y campanas |
+  | I. El mundo de los cubos | 1-13 | `zone1a` (116) | alegre y saltarín |
+  | | 14-24 | `zone1b` (108) | más aventurero, con marimba y maracas |
+  | | 25 (jefe caído) y 32-34 | `zone1d` (100) | aéreo |
+  | II. El bosque salvaje | 26-31 | `zone1c` (124) | luminoso y con empuje |
+  | | 35-42 | `zone2a` (120) | praderas: flauta, timbales y maracas |
+  | | 43-51 | `zone2c` (104) | valle y bosque |
+  | III. Las montañas olvidadas | 52-60 | `zone2b` (112) | aire frío: campanas, flauta y timbales |
+  | | 61-68 | `zone3a` (92) | misterioso: campanas con eco |
+  | | 69-71 | `zone3b` (96) | desierto, aire exótico |
+  | | 72-75 | `zone3c` (84) | cuevas de cristal |
+  | IV. La oscuridad de las catacumbas | 76-90 | `dungeon1` (76) | piedra húmeda y eco |
+  | | 91-100 | `dungeon2` (70) | lo más hondo: marcha y voz grave |
+  | V. Las cumbres del cielo | 101-112 | `peaks1` (98) | aire libre en lo alto |
+  | | 113-125 | `peaks2` (108) | la tormenta se acerca |
+  | VI. El reino del hielo | 126-137 | `ice1` (90) | quieto y brillante: caja de música, viento flojo y flauta |
+  | | 138-150 | `ice2` (118) | la ventisca: cuerdas que empujan, ráfagas y trompa |
+  | VII. Los territorios corrompidos | 151-158 | `zone4a` (104) | tenso: sierras desafinadas |
+  | | 159-166 | `zone4b` (112) | volcán: más pesado |
+  | | 167-175 | `zone4c` (92) | la plaga y el abismo |
+  | VIII. El núcleo enemigo | 176-179 | `zone5a` (132) | la fortaleza: bombo a negras y semicorcheas |
+  | | 180-183 | `zone5c` (128) | la fundición: mecánico |
+  | | 184-200 | `zone5b` (140) | el final |
+
+  - **Jefes** (`Music.BOSS_TRACKS`): su tema suena desde que se entra en su nivel hasta que cae; después vuelve el del tramo. El del Cubo Invasor empieza cuando aparece: en el camino hasta su sala y en la huida suena `zone5b`.
+
+    | Jefe | Tema | Carácter |
+    |---|---|---|
+    | Embestida | `boss_charger` (126) | corrida de toros: trompetas, palmas y castañuelas |
+    | Devorador | `boss_devourer` (106) | glotón y pesado: caña grave, marimba y toms de selva |
+    | Gusano de arena | `boss_worm` (116) | acecha: cuerdas que reptan por semitonos y tambores de mano |
+    | Carcelero | `boss_jailer` (74) | suspense: marcha fúnebre, coro grave, campana y cadenas |
+    | Cóndor | `boss_condor` (128) | combate aéreo: trompas heroicas, viento y timbales al galope |
+    | Yeti | `boss_yeti` (96) | aplastante: bombo, trompas graves y campanitas de hielo |
+    | Hidra | `boss_hydra` (130) | tres voces que se contestan, una por cabeza |
+    | Merodeador | `boss_origin` (136) | amenazante: coro, metales y pulso eléctrico |
+    | Cubo Invasor | `boss_first_cube` (150) | el más rápido: el motivo del primer nivel, en menor |
+  - Cada tema dura unos dos minutos y suena **en bucle sin cortes**. La intro suena solo al empezar y el bucle vuelve al final de ella (`audio/music/loops.json`).
   - **Cambios de tema:** con un fundido cruzado de 1,5 s. Al pasar a otro nivel del mismo tramo, el tema sigue sin cortarse; también durante la pantalla de carga, y el nuevo tema empieza mientras se prepara el nivel.
   - **Amortiguado:** en la **pausa** y al **completar el nivel**, la música baja de volumen y pierde los agudos (filtro paso bajo); al continuar, reiniciar o repetir vuelve a la normalidad.
 

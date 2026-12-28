@@ -6,8 +6,9 @@ extends RefCounted
 ## pasar a otro nivel del mismo tramo).
 ##
 ## Temas (los compone tools/make_music.py, de unos 2 minutos cada uno): menu
-## y, para los niveles, cuatro en la zona I (la que más niveles tiene), tres
-## en cada una de las demás y dos en las mazmorras y en las cumbres; cada uno suena en un tramo de niveles (TRACKS).
+## y, para los niveles, dos o tres por zona (cuatro en la I), cada uno en un
+## tramo de niveles (TRACKS). Cada jefe tiene el suyo (BOSS_TRACKS), que suena
+## hasta que cae; después vuelve el del tramo.
 ## Cada uno tiene una intro que suena solo al empezar: el bucle vuelve al
 ## punto que indica audio/music/loops.json.
 ##
@@ -33,7 +34,8 @@ const FADE_TIME := 1.5
 ## 43-50 el valle y el bosque; III: 51-60 montaña, 61-68 portales, pinchos,
 ## láseres y bombas, 69-71 desierto, 72-75 cuevas de cristal; IV (mazmorras):
 ## 76-90 primeras salas, 91-100 lo más hondo y El Carcelero; V: 101-112 los
-## riscos, 113-125 la tormenta que se acerca y El Cóndor; VI: hielo; VII: 151-158 tierra corrompida,
+## riscos, 113-125 la tormenta que se acerca y El Cóndor; VI (hielo):
+## 126-137 nieve, lagos y glaciares, 138-150 la fortaleza y la ventisca; VII: 151-158 tierra corrompida,
 ## 159-166 volcán y obsidiana, 167-175 la plaga y el abismo; VIII: 176-179 la
 ## fortaleza, 180-183 la fundición y el arsenal, 184-200 el final. Los nombres de
 ## los temas son los de las cinco zonas de antes.
@@ -42,10 +44,16 @@ const TRACKS := [
 	[25, "zone1c"], [31, "zone1d"], [34, "zone2a"], [42, "zone2c"],
 	[51, "zone2b"], [60, "zone3a"], [68, "zone3b"], [71, "zone3c"],
 	[75, "dungeon1"], [90, "dungeon2"], [100, "peaks1"], [112, "peaks2"],
-	[125, "zone2b"],
+	[125, "ice1"], [137, "ice2"],
 	[150, "zone4a"], [158, "zone4b"], [166, "zone4c"],
 	[175, "zone5a"], [179, "zone5c"], [183, "zone5b"],
 ]
+## Tema de cada jefe, según el "type" de su campo "boss" (ver Levels).
+const BOSS_TRACKS := {
+	"charger": "boss_charger", "devourer": "boss_devourer", "worm": "boss_worm", "jailer": "boss_jailer",
+	"condor": "boss_condor", "yeti": "boss_yeti", "hydra": "boss_hydra", "origin": "boss_origin",
+	"first_cube": "boss_first_cube",
+}
 ## Amortiguado: frecuencia de corte (Hz), volumen (dB) y duración de la transición.
 const MUFFLED_CUTOFF := 700.0
 const OPEN_CUTOFF := 20000.0
@@ -72,6 +80,11 @@ static func track_for_level(index: int) -> String:
 		if index >= entry[0]:
 			track = entry[1]
 	return track
+
+
+## Tema del jefe con esos ajustes (campo "boss"), o "" si no tiene.
+static func track_for_boss(settings: Dictionary) -> String:
+	return "" if settings.is_empty() else BOSS_TRACKS.get(settings.get("type", "charger"), "")
 
 
 static func play(track: String, fade := FADE_TIME) -> void:
