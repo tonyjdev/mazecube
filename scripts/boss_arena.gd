@@ -267,7 +267,7 @@ const ARENAS := {
 			"###########A#############",
 			"#########################",
 		],
-		"boss": {"name": "El Primer Cubo", "type": "first_cube", "area": Rect2i(1, 1, 21, 12), "opens": "c",
+		"boss": {"name": "Cubo Invasor", "type": "first_cube", "area": Rect2i(1, 1, 21, 12), "opens": "c",
 			"home": Vector2i(11, 5),
 			"burrows": [Vector2i(5, 0), Vector2i(17, 0), Vector2i(0, 7), Vector2i(22, 9), Vector2i(5, 13),
 				Vector2i(17, 13)]},
