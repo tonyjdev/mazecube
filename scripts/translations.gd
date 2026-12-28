@@ -107,6 +107,8 @@ const MESSAGES := {
 		"CREDITS_TOOLS": "Herramientas",
 		"CREDITS_ENGINE": "Motor",
 		"CREDITS_ENGINE_LICENSE": "Godot Engine se distribuye bajo licencia MIT.\n© 2014-present Godot Engine contributors.\n© 2007-2014 Juan Linietsky, Ariel Manzur.",
+		"ENDING_EXIT": "Salir al menú",
+		"ENDING_THANKS": "Gracias por jugar\ny salvar el mundo\n...\notra vez :)",
 		"CREDITS_THANKS": "¡Gracias por jugar!",
 		"CREDITS_FOLLOW": "Sígueme",
 		"LOADING": "Cargando…",
@@ -316,6 +318,8 @@ const MESSAGES := {
 		"CREDITS_TOOLS": "Tools",
 		"CREDITS_ENGINE": "Engine",
 		"CREDITS_ENGINE_LICENSE": "Godot Engine is distributed under the MIT license.\n© 2014-present Godot Engine contributors.\n© 2007-2014 Juan Linietsky, Ariel Manzur.",
+		"ENDING_EXIT": "Exit to menu",
+		"ENDING_THANKS": "Thanks for playing\nand saving the world\n...\nagain :)",
 		"CREDITS_THANKS": "Thanks for playing!",
 		"CREDITS_FOLLOW": "Follow me",
 		# Nombres de los niveles.

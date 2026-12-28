@@ -31,18 +31,6 @@ const RESET_DONE_TIME := 2.0
 ## Espera, al terminar la demo, a que el mapa enseñe el último nivel completado.
 const DEMO_END_DELAY := 3.2
 
-## Créditos: (clave del encabezado, texto o clave). Los textos que no son
-## claves (nombres propios) se muestran tal cual.
-const CREDITS := [
-	["CREDITS_GAME", "tonyjdev"],
-	["CREDITS_DEV", "tonyjdev"],
-	["CREDITS_AI", "Claude Code (Anthropic)"],
-	["CREDITS_ASSETS", "CREDITS_ASSETS_TEXT"],
-	["CREDITS_AUDIO", "CREDITS_AUDIO_TEXT"],
-	["CREDITS_FONT", "CREDITS_FONT_TEXT"],
-	["CREDITS_TOOLS", "Godot Engine 4.7 · Godot AI (MCP)\nPython · Git · Android SDK · Ubuntu"],
-	["CREDITS_ENGINE", "CREDITS_ENGINE_LICENSE"],
-]
 ## Redes sociales y web al final de los créditos: (icono, enlace). Se abren en el
 ## navegador o en su aplicación al tocarlas.
 const SOCIAL_HANDLE := "@tonyjdev"
@@ -365,10 +353,7 @@ func _on_reset_accepted() -> void:
 # --- Créditos ---------------------------------------------------------------
 
 func _build_credits() -> void:
-	var text := "[center]"
-	for entry in CREDITS:
-		text += "[font_size=22][color=#d9b98a]%s[/color][/font_size]\n" % tr(entry[0])
-		text += "[font_size=30]%s[/font_size]\n\n" % tr(entry[1])
+	var text := "[center]" + Credits.entries_text()
 	text += "[font_size=34][color=#fad98c]%s[/color][/font_size]\n\n" % tr("CREDITS_THANKS")
 	text += "[font_size=22][color=#d9b98a]%s[/color][/font_size]\n" % tr("CREDITS_FOLLOW")
 	var icons: Array[String] = []

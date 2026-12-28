@@ -52,8 +52,11 @@ var _leak_mode := false
 ## apunta cómo se reparten los tiempos de los fotogramas. El cubo no muere y
 ## el progreso no se guarda.
 var _final_mode := false
-## Con «ending», la escena final del juego (OriginFinale), entera, por tramos.
+## Con «ending», la escena final del juego (OriginFinale) y el desenlace (Ending),
+## enteros, por tramos.
 var _ending := false
+## Con «outro», solo el desenlace.
+var _outro := false
 ## Modo «intro»: la introducción (Intro) desde el menú, por tramos.
 var _intro_mode := false
 var _full_scale := false
@@ -106,6 +109,8 @@ static func maybe_start(tree: SceneTree) -> bool:
 			bench._final_mode = true
 		elif word.strip_edges() == "intro":
 			bench._intro_mode = true
+		elif word.strip_edges() == "outro":
+			bench._outro = true
 		elif word.strip_edges() == "ending":
 			bench._ending = true
 		elif word.strip_edges() == "bombs":
@@ -151,6 +156,9 @@ func _ready() -> void:
 		await _bench_intro()
 	if _ending:
 		await _bench_ending()
+	if _outro:
+		await _wait(2.0)
+		await _bench_outro()
 	for level in _levels:
 		await _bench_level(level)
 	if not _arenas.is_empty():
@@ -400,6 +408,17 @@ func _bench_ending() -> void:
 		await _bench_parts("escena final, vuelta %d" % (run + 1), finale, edges)
 		finale.queue_free()
 		await _wait(1.0)
+	await _bench_outro()
+
+
+## El desenlace (Ending): corrupción, limpieza lejana, limpieza cercana y sol.
+func _bench_outro() -> void:
+	GameState.show_ending()
+	while not get_tree().current_scene is Ending:
+		await get_tree().process_frame
+	var edges := [0.0, 1.0, Ending.HEAL_AT, Ending.SKY_AT, Ending.NEAR_AT, Ending.HEALED_AT, Ending.END_AT]
+	await _bench_parts("desenlace", get_tree().current_scene, edges)
+	await _wait(8.0)
 
 
 func _bench_final() -> void:

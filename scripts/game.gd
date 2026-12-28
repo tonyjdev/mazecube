@@ -1278,6 +1278,7 @@ func _load_boss_arena(arena := BossArena.DEFAULT) -> void:
 		# Solo el final del juego, para probarlo.
 		_in_boss_arena = true
 		await _play_finale()
+		GameState.show_ending()
 		return
 	_in_boss_arena = true
 	_inside = false
@@ -1446,8 +1447,9 @@ func _on_reached_goal() -> void:
 	_update_coins(gained > 0)
 	pause_button.visible = false
 	if _inside and Levels.next_index(current_level) < 0:
+		# Sin menú de nivel completado: siguen el desenlace y los créditos.
 		await _play_finale()
-		_show_complete_menu(stars, record, reward, gained)
+		GameState.show_ending()
 		return
 	await get_tree().create_timer(COMPLETE_MENU_DELAY).timeout
 	if cube.is_finished:

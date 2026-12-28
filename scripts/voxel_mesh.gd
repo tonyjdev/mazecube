@@ -21,6 +21,8 @@ shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
 uniform float front = -100.0;
+// Por dónde va la limpieza (ver Ending): deshace la corrupción por donde pasa.
+uniform float heal = -10000.0;
 // Lo que tarda un bloque en cambiar, en las unidades de `arrival`.
 uniform float spread = 0.1;
 uniform vec3 light_dir = vec3(0.5, 0.65, 0.6);
@@ -31,12 +33,14 @@ uniform vec3 fog_color = vec3(0.0);
 uniform vec2 fog_range = vec2(1000.0, 2000.0);
 
 varying float reached;
+varying float healed;
 varying float dice;
 varying vec3 world_normal;
 varying vec3 world_pos;
 
 void vertex() {
 	reached = (front - CUSTOM0.x) / spread;
+	healed = (heal - CUSTOM0.x) / spread;
 	dice = CUSTOM0.y;
 	vec3 base = vec3(UV, UV2.x);
 	if (UV2.y > 0.5) {
@@ -52,7 +56,8 @@ void fragment() {
 	light *= 1.0 - shade_box.w * (1.0 - smoothstep(-1.5, 1.5, max(d.x, d.y)));
 	light *= COLOR.a;
 	vec3 color = pow(COLOR.rgb, vec3(2.0)) * light;
-	float turned = smoothstep(0.0, 0.6, reached);
+	float clean = smoothstep(0.0, 0.6, healed);
+	float turned = smoothstep(0.0, 0.6, reached) * (1.0 - clean);
 	// Morado y no negro, y con algo del color de antes: se tiene que ver que el
 	// bloque sigue ahí, sobre todo contra el espacio.
 	vec3 dark = mix(vec3(0.050, 0.012, 0.080), vec3(0.105, 0.020, 0.135), dice) * (0.35 + light) + color * 0.10;
@@ -62,6 +67,8 @@ void fragment() {
 	color += magenta * turned * exp(-max(reached, 0.0) * 1.9) * 1.1;
 	float ember = step(0.93, dice) * (0.45 + 0.25 * sin(TIME * 3.0 + dice * 400.0));
 	color += magenta * turned * ember;
+	// Un borde de luz cálida por donde se limpia.
+	color += vec3(1.0, 0.85, 0.45) * clean * exp(-max(healed, 0.0) * 1.9) * 0.9;
 	color = mix(color, pow(fog_color, vec3(2.2)), smoothstep(fog_range.x, fog_range.y, -VERTEX.z));
 	// Compatibility pinta en sRGB; Mobile, en lineal.
 	ALBEDO = OUTPUT_IS_SRGB ? pow(color, vec3(1.0 / 2.2)) : color;

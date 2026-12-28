@@ -26,7 +26,6 @@ const END_AT := 30.5
 const END_FADE := 1.2
 
 const SPACE_COLOR := Color(0.020, 0.018, 0.045)
-const SKY_COLOR := Color(0.53, 0.52, 0.74)
 const CLOUD_COLOR := Color(0.86, 0.82, 0.93)
 const BEAM_COLOR := OriginBoss.LIGHT_COLOR
 const AIR_COLOR := Color(0.30, 0.60, 1.0)
@@ -37,30 +36,7 @@ const SEA_RADIUS := 12.0
 const HIT_DIR := Vector3(-0.50, 0.52, 0.69)
 const TARGET_DIR := Vector3(0.45, -0.18, 0.87)
 
-## Superficie: casillas a cada lado del cubo (x) y hacia el fondo y la cámara (z).
-const LAND_X := 26
-const LAND_BACK := -17
-const LAND_FRONT := 10
-## Las tierras bajas entre el cubo y la montaña, en bloques de FAR_BLOCK, y la
-## montaña a la que baja el rayo, en bloques de PEAK_BLOCK.
-const FAR_Y := -30.0
-const FAR_BLOCK := 4.0
-const FAR_ROWS := Vector2i(8, 100)
-const PEAK_AT := Vector3(-14.0, FAR_Y, -340.0)
-const PEAK_BLOCK := 2.0
-const PEAK_HEIGHT := 25
-const PEAK_RADIUS := 36
 const STEP_TIME := 0.55
-
-const GRASS := Color(0.42, 0.72, 0.34)
-const GRASS_DARK := Color(0.30, 0.60, 0.30)
-const SAND := Color(0.93, 0.84, 0.58)
-const DIRT := Color(0.55, 0.40, 0.28)
-const ROCK := Color(0.60, 0.60, 0.64)
-const SNOW := Color(0.95, 0.97, 1.0)
-const SEA := Color(0.20, 0.50, 0.86)
-const LEAVES := Color(0.22, 0.52, 0.27)
-const TRUNK := Color(0.45, 0.31, 0.21)
 
 const HALO_SHADER := """
 shader_type spatial;
@@ -96,11 +72,7 @@ var _beam: Node3D
 var _blast: MeshInstance3D
 var _blast_mat: ShaderMaterial
 
-var _land: Node3D
-var _far_mat: ShaderMaterial
-var _cube: MeshInstance3D
-var _cube_shadow: MeshInstance3D
-var _cube_mat: ShaderMaterial
+var _land: MountainLand
 
 ## Sonidos y golpes de la secuencia: [segundo, qué hacer].
 var _cues: Array[Array] = [
@@ -251,11 +223,11 @@ func _build_planet(hit: Vector3) -> MeshInstance3D:
 		var when := _planet_arrival(top, hit)
 		var roll := _rng.randf()
 		if roll < 0.20:
-			builder.add_box(top + up * 0.35, Vector3.ONE * 0.7, LEAVES.lightened(_rng.randf() * 0.12), when, _rng.randf())
+			builder.add_box(top + up * 0.35, Vector3.ONE * 0.7, MountainLand.LEAVES.lightened(_rng.randf() * 0.12), when, _rng.randf())
 		elif roll < 0.38:
 			var tall := _rng.randf_range(1.2, 3.0)
 			var size := Vector3.ONE * 0.5 + up.abs() * (tall - 0.5)
-			builder.add_box(top + up * tall * 0.5, size, ROCK, when, _rng.randf(), VoxelMesh.Kind.SPIKE, top)
+			builder.add_box(top + up * tall * 0.5, size, MountainLand.ROCK, when, _rng.randf(), VoxelMesh.Kind.SPIKE, top)
 	# Nubes: grupos planos de bloques por encima de las montañas.
 	for i in 13:
 		var dir := Vector3(_rng.randfn(), _rng.randfn() * 0.6, _rng.randfn()).normalized()
@@ -264,23 +236,23 @@ func _build_planet(hit: Vector3) -> MeshInstance3D:
 			var spot := dir * (SEA_RADIUS + 4.6) + Vector3(_rng.randf_range(-2, 2), _rng.randf_range(-1, 1),
 				_rng.randf_range(-2, 2)) * (Vector3.ONE - up.abs())
 			spot = spot.round()
-			builder.add_box(spot, Vector3.ONE * 1.5 - up.abs() * 0.9, SNOW, _planet_arrival(spot, hit), _rng.randf())
+			builder.add_box(spot, Vector3.ONE * 1.5 - up.abs() * 0.9, MountainLand.SNOW, _planet_arrival(spot, hit), _rng.randf())
 	return builder.build(_planet_mat)
 
 
 func _planet_color(dir: Vector3, height: float, length: float) -> Color:
-	var color := SEA
+	var color := MountainLand.SEA
 	if absf(dir.y) > 0.86:
-		color = SNOW
+		color = MountainLand.SNOW
 	elif height > 0.0:
 		if length < SEA_RADIUS + 0.2 or height < 0.05:
-			color = SAND
+			color = MountainLand.SAND
 		elif height > 0.36:
-			color = SNOW
+			color = MountainLand.SNOW
 		elif height > 0.28:
-			color = ROCK
+			color = MountainLand.ROCK
 		else:
-			color = GRASS if height < 0.17 else GRASS_DARK
+			color = MountainLand.GRASS if height < 0.17 else MountainLand.GRASS_DARK
 	return color.lightened(_rng.randf() * 0.09)
 
 
@@ -295,151 +267,15 @@ static func _main_axis(v: Vector3) -> Vector3:
 	return result
 
 
-## Un alto con hierba y árboles, donde está el cubo; abajo, las tierras que lo
-## separan de la montaña a la que baja el rayo, muy a lo lejos.
+## El paisaje, con el rayo sobre la montaña.
 func _build_land() -> void:
-	_land = Node3D.new()
+	_land = MountainLand.new()
 	_land.visible = false
 	add_child(_land)
-	_rng.seed = 23
-	var noise := FastNoiseLite.new()
-	noise.seed = 9
-	noise.frequency = 0.07
-	_build_hilltop(noise)
-	_far_mat = VoxelMesh.make_material()
-	_far_mat.set_shader_parameter("spread", 9.0)
-	_far_mat.set_shader_parameter("light_dir", Vector3(0.45, 0.8, 0.5))
-	_far_mat.set_shader_parameter("fog_color", Vector3(SKY_COLOR.r, SKY_COLOR.g, SKY_COLOR.b))
-	_far_mat.set_shader_parameter("fog_range", Vector2(60.0, 800.0))
-	_build_lowlands(noise)
-	_build_peak(noise)
 	var beam := Node3D.new()
-	beam.position = PEAK_AT + Vector3.UP * (PEAK_HEIGHT - 1.0) * PEAK_BLOCK
+	beam.position = MountainLand.PEAK_AT + Vector3.UP * (MountainLand.PEAK_HEIGHT - 1.0) * MountainLand.PEAK_BLOCK
 	_land.add_child(beam)
 	_add_beam(beam, 300.0, 3.0)
-
-	_build_cube()
-
-
-func _build_cube() -> void:
-	_cube = MeshInstance3D.new()
-	_cube.mesh = RollingCube._build_colored_cube(1.0)
-	_cube_mat = VoxelMesh.make_material()
-	_cube_mat.set_shader_parameter("light_dir", Vector3(0.45, 0.8, 0.5))
-	_cube.material_override = _cube_mat
-	_land.add_child(_cube)
-	# Sombra en el suelo, para que no parezca que flota.
-	_cube_shadow = MeshInstance3D.new()
-	_cube_shadow.mesh = PlaneMesh.new()
-	(_cube_shadow.mesh as PlaneMesh).size = Vector2(1.25, 1.15)
-	var shade := StandardMaterial3D.new()
-	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shade.albedo_color = Color(0.02, 0.05, 0.03, 0.4)
-	_cube_shadow.material_override = shade
-	_land.add_child(_cube_shadow)
-
-
-func _build_hilltop(noise: FastNoiseLite) -> void:
-	var cells := {}
-	var tops := {}
-	for x in range(-LAND_X, LAND_X + 1):
-		for z in range(LAND_BACK, LAND_FRONT + 1):
-			# Llano en el centro y algo más alto a los lados.
-			var side := clampf((absf(x) - 5.0) / 16.0, 0.0, 1.0)
-			var height := int(maxf((noise.get_noise_2d(x, z) + 0.3) * 5.0 * side, 0.0))
-			tops[Vector2i(x, z)] = height
-			for y in range(0, height + 1):
-				var color := GRASS if y == height else DIRT
-				# El césped, a cuadros muy suaves, como las casillas del juego.
-				cells[Vector3i(x, y, z)] = color.lightened(_rng.randf() * 0.05 + (0.05 if (x + z) % 2 == 0 else 0.0))
-	var trees: Array[Vector2i] = []
-	for i in 40:
-		var spot := Vector2i(_rng.randi_range(-LAND_X + 2, LAND_X - 2), _rng.randi_range(LAND_BACK + 2, -2))
-		# Sin tapar la vista de la montaña.
-		if absi(spot.x) < 12 or trees.any(func(other: Vector2i) -> bool: return other.distance_to(spot) < 5.0):
-			continue
-		trees.append(spot)
-		var base := Vector3i(spot.x, tops[spot] + 1, spot.y)
-		var tall := _rng.randi_range(2, 3)
-		for y in tall:
-			cells[base + Vector3i.UP * y] = TRUNK
-		for x in range(-1, 2):
-			for z in range(-1, 2):
-				for y in 2:
-					cells[base + Vector3i(x, tall + y, z)] = LEAVES.lightened(_rng.randf() * 0.1)
-		cells[base + Vector3i.UP * (tall + 2)] = LEAVES.lightened(0.1)
-	# Aquí no llega la corrupción: su `front` se queda en el valor inicial.
-	var mat := VoxelMesh.make_material()
-	mat.set_shader_parameter("light_dir", Vector3(0.45, 0.8, 0.5))
-	var builder := VoxelMesh.new()
-	builder.add_cells(cells, func(_cell: Vector3i) -> float: return 0.0, _rng)
-	_land.add_child(builder.build(mat))
-
-
-## Bosques, desiertos, lagos y nieve, uno detrás de otro: el camino que queda.
-func _build_lowlands(noise: FastNoiseLite) -> void:
-	var heights := {}
-	var colors := {}
-	for row in range(FAR_ROWS.x, FAR_ROWS.y):
-		var half := 10 + row
-		for x in range(-half, half + 1):
-			var spot := Vector2i(x, -row)
-			var hills := noise.get_noise_2d(x * 1.3 + 200.0, row * 1.3)
-			var region := row / 17.0 + noise.get_noise_2d(x * 0.35, row * 0.35 + 90.0) * 2.2
-			var kind := posmod(int(floorf(region)), 4)
-			var height := int(maxf(hills * 6.0, 0.0))
-			var color: Color = [GRASS_DARK, SAND, SEA, SNOW][kind]
-			if kind == 2:
-				height = 0
-			elif kind == 0 and _rng.randf() < 0.25:
-				height += 1
-				color = LEAVES
-			heights[spot] = height
-			colors[spot] = color.lightened(_rng.randf() * 0.08)
-	_add_far_ground(heights, func(spot: Vector2i, _y: int) -> Color: return colors[spot],
-		FAR_BLOCK, Vector3(0.0, FAR_Y, 0.0), noise)
-
-
-func _build_peak(noise: FastNoiseLite) -> void:
-	var heights := {}
-	for x in range(-PEAK_RADIUS, PEAK_RADIUS + 1):
-		for z in range(-PEAK_RADIUS, PEAK_RADIUS + 1):
-			var away := Vector2(x, z).length() / PEAK_RADIUS
-			if away > 1.0:
-				continue
-			var height := PEAK_HEIGHT * pow(1.0 - away, 1.35) + noise.get_noise_2d(x * 2.0, z * 2.0) * 7.0 * away * (1.0 - away) * 3.0
-			heights[Vector2i(x, z)] = int(maxf(height, 0.0))
-	var paint := func(_spot: Vector2i, y: int) -> Color:
-		var level := y + _rng.randf_range(-1.5, 1.5)
-		var color := SNOW if level > PEAK_HEIGHT * 0.62 else (ROCK if level > PEAK_HEIGHT * 0.28 else GRASS_DARK)
-		return color.lightened(_rng.randf() * 0.08)
-	_add_far_ground(heights, paint, PEAK_BLOCK, PEAK_AT, noise)
-
-
-## Terreno de `heights` (casilla -> altura) con bloques de lado `block`. Solo se
-## ponen los bloques que asoman, con uno macizo sin dibujar debajo. La corrupción
-## llega según la distancia a la cima, en unidades del mundo.
-func _add_far_ground(heights: Dictionary, paint: Callable, block: float, origin: Vector3, noise: FastNoiseLite) -> void:
-	var cells := {}
-	for spot: Vector2i in heights:
-		var top: int = heights[spot]
-		var low := top
-		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			low = mini(low, heights.get(spot + side, top))
-		cells[Vector3i(spot.x, low - 1, spot.y)] = Color(0, 0, 0, 0)
-		for y in range(low, top + 1):
-			cells[Vector3i(spot.x, y, spot.y)] = paint.call(spot, y)
-	var peak := PEAK_AT + Vector3.UP * PEAK_HEIGHT * PEAK_BLOCK
-	var arrival := func(cell: Vector3i) -> float:
-		var at := origin + Vector3(cell) * block
-		return at.distance_to(peak) + noise.get_noise_2d(at.x * 0.8, at.z * 0.8 + at.y) * 16.0 + _rng.randf_range(-3.0, 3.0)
-	var builder := VoxelMesh.new()
-	builder.add_cells(cells, arrival, _rng)
-	var node := builder.build(_far_mat)
-	node.position = origin
-	node.scale = Vector3.ONE * block
-	_land.add_child(node)
 
 
 ## Rayo vertical de `length` desde el origen de `parent`: un núcleo claro y dos
@@ -515,7 +351,7 @@ func _update() -> void:
 		_landed = true
 		_space.visible = false
 		_land.visible = true
-		_environment.background_color = SKY_COLOR
+		_environment.background_color = MountainLand.SKY_COLOR
 	if _landed:
 		_update_land()
 	else:
@@ -564,12 +400,12 @@ func _update_land() -> void:
 	var t := _time - LAND_AT
 	# La corrupción baja por la montaña y empieza a salir a las tierras de
 	# alrededor, siempre muy lejos del cubo.
-	_far_mat.set_shader_parameter("front", 115.0 * clampf((t - 1.5) / (END_AT - LAND_AT - 1.5), 0.0, 1.0))
+	_land.far_mat.set_shader_parameter("front", 115.0 * clampf((t - 1.5) / (END_AT - LAND_AT - 1.5), 0.0, 1.0))
 	_move_cube()
 	# La cámara baja del cielo hasta quedar detrás del cubo y luego lo sigue,
 	# quedándose un poco atrás.
 	var down := smoothstep(0.0, 3.6, t)
-	var follow := _cube.position.z * 0.8
+	var follow := _land.cube.position.z * 0.8
 	_camera.fov = 45.0
 	_camera.position = Vector3(1.6, lerpf(19.0, 6.6, down), lerpf(14.0, 8.5, down) + follow)
 	_camera.look_at(Vector3(-0.4, lerpf(0.0, 1.6, down), lerpf(-10.0, -8.0, down) + follow))
@@ -578,7 +414,7 @@ func _update_land() -> void:
 func _move_cube() -> void:
 	var awake := _time - WAKE_AT
 	# Dormido, apagado; al despertar da un destello y se queda encendido.
-	_cube_mat.set_shader_parameter("brightness", 0.35 if awake < 0.0 \
+	_land.cube_mat.set_shader_parameter("brightness", 0.35 if awake < 0.0 \
 		else lerpf(0.35, 1.0, smoothstep(0.0, 0.5, awake)) + 0.4 * exp(-awake * 3.0) * smoothstep(0.0, 0.2, awake))
 	var rolled := maxf((_time - ROLL_AT) / STEP_TIME, 0.0)
 	var step := floorf(rolled)
@@ -599,7 +435,7 @@ func _move_cube() -> void:
 		squash = 0.15 * sin(PI * clampf((awake - 0.6) / 0.3, 0.0, 1.0))
 		squash -= 0.2 * smoothstep(1.4, 1.9, awake) * (1.0 - smoothstep(3.0, 3.5, awake))
 		squash += 0.12 * sin(PI * clampf((_time - ROLL_AT + 0.6) / 0.6, 0.0, 1.0))
-	_cube.position = at - Vector3.UP * squash * 0.5
-	_cube_shadow.position = Vector3(at.x - 0.08, 0.52, at.z - 0.05)
-	_cube.rotation.x = -(step + f) * PI * 0.5
-	_cube.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)
+	_land.cube.position = at - Vector3.UP * squash * 0.5
+	_land.cube_shadow.position = Vector3(at.x - 0.08, 0.52, at.z - 0.05)
+	_land.cube.rotation.x = -(step + f) * PI * 0.5
+	_land.cube.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)

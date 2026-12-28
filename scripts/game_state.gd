@@ -45,12 +45,15 @@ const PROGRESS_VERSION := 2
 const SETTINGS_PATH := "user://settings.cfg"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const GAME_SCENE := "res://scenes/game.tscn"
+const ENDING_SCENE := "res://scenes/ending.tscn"
 const LOCALES := ["es", "en"]
 ## Fotogramas que se deja el nivel construido detrás de la pantalla de carga
 ## antes de mostrar Continuar (para que se compilen sus materiales).
 const LOADING_SETTLE_FRAMES := 4
 ## Fundidos: hacia negro (antes de cargar o reiniciar) y desde negro.
 const FADE_OUT_TIME := 0.35
+## Fundido entre la explosión final y el desenlace.
+const ENDING_FADE_TIME := 1.0
 const FADE_IN_TIME := 0.6
 const FADE_LAYER := 120
 ## Vibraciones: (duración en ms, intensidad de 0 a 1).
@@ -730,6 +733,17 @@ func show_finished_level(index: int) -> void:
 	finished_level = index
 	is_loading = false
 	go_to_menu("levels")
+
+
+## Desenlace del juego, con los créditos (ver Ending): funde a negro y cambia de
+## escena, que se aclara sola y al acabar vuelve al menú.
+func show_ending() -> void:
+	if is_loading:
+		return
+	is_loading = true
+	await fade_to_black(ENDING_FADE_TIME)
+	is_loading = false
+	_change_scene(ENDING_SCENE)
 
 
 func _change_scene(path: String) -> void:

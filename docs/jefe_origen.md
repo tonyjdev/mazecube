@@ -114,8 +114,8 @@ Dos tableros en una sola partida (`Levels.ORIGIN_OUTSIDE`, campo `"inside"`, y `
 Al llegar a la meta de la huida del nivel 200 (`Game._on_reached_goal` desde dentro, sin nivel siguiente), `Game._play_finale` funde
 a negro y monta el exterior sin jefe, cofres ni casillas de inicio, con la entrada abierta y sin la animación de aparición. Encima va
 `OriginFinale`: El Origen caído con todas sus partes y la estructura acoplada, el cubo que sale rodando 4 casillas por la entrada y
-una cámara propia, amplia y al sur, sin la interfaz. Al acabar (o al tocar la pantalla, desde el primer segundo) sale el menú de juego
-completado.
+una cámara propia, amplia y al sur, sin la interfaz. Al acabar (o al tocar la pantalla, desde el primer segundo) siguen el
+desenlace y los créditos (ver [`desenlace.md`](desenlace.md)).
 
 - 0-7,4 s: tiembla; las luces de la estructura (`OriginSpire.overheat`) y de El Origen van hacia el naranja y parpadean cada vez
   más deprisa; explosiones pequeñas cada vez más seguidas. Desde los 3,2 s la estructura pasa a trozos sueltos

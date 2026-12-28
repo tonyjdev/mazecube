@@ -443,7 +443,7 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
   - Si la partida mejora la anterior, aparece «¡Nuevo récord!».
   - Botones: **Repetir** y **Continuar**, que funde a negro y abre el **selector de niveles** en el nivel terminado (apartado 7.2); el siguiente se elige allí. **Niveles** (que lleva al mismo sitio) solo sale si no se puede continuar o si es el último nivel.
   - **Continuar** solo se puede pulsar con alguna estrella en esta partida o en una anterior del nivel (aunque esté activado el truco de desbloquear los niveles). Si no, se ve atenuado con el aviso «Consigue al menos una estrella para pasar al siguiente nivel».
-  - Tras el último nivel se indica que se han completado todos.
+  - Tras el último nivel no sale este menú: siguen la explosión, el **desenlace** (la corrupción desaparece y sale el sol) y los **créditos finales**, que acaban en el menú principal (ver [`desenlace.md`](desenlace.md)).
 - El jugador puede **reiniciar** el nivel en cualquier momento desde el menú de pausa.
 - Los **niveles completados** y las **estrellas de la mejor partida** de cada uno **se guardan** en el dispositivo.
 

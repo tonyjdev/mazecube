@@ -3,7 +3,7 @@
 > **Estado** (2026-12-25): hecha y revisada con el usuario (más lenta, sin destruir el planeta y con la montaña a lo lejos). Idea elegida por el usuario entre tres (planeta de bloques, vista desde el suelo o viñetas).
 
 Da contexto antes de empezar: el mundo de los cubos es invadido y se corrompe. Es el reflejo del final (`OriginFinale`, ver
-[`jefe_origen.md`](jefe_origen.md)). Sin texto, y sin desvelar nada: de quien llega solo se ven la sombra y el rayo.
+[`jefe_origen.md`](jefe_origen.md), y `Ending`, ver [`desenlace.md`](desenlace.md), que usa el mismo paisaje, `MountainLand`). Sin texto, y sin desvelar nada: de quien llega solo se ven la sombra y el rayo.
 
 ## Cuándo sale
 
