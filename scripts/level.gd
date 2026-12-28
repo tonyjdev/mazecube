@@ -130,6 +130,8 @@ signal enemy_destroyed(enemy: Enemy)
 signal boss_crashed(cell: Vector2i)
 ## El cubo ha golpeado al jefe, que se queda con esas vidas (0 = derrotado).
 signal boss_hit(lives_left: int)
+## El jefe recupera vidas (ver FirstCubeBoss).
+signal boss_healed(lives_left: int)
 ## El jefe acaba de aparecer (ver Boss.is_shown).
 signal boss_arrived
 ## El cubo ha cogido monedas (ver Coin).

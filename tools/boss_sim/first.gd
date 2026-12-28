@@ -4,14 +4,17 @@ extends Node
 ## cada aviso), ERR (probabilidad de no atender en cada casilla), SECS, SEED y
 ## SHOTS=1 (capturas en .godot/shots; necesita ventana). malos = trozos o golpes
 ## fuera de sitio o encima de otro; justos = avisos que un fotograma después ya
-## no se podían esquivar. victorias = [segundos, muertes, giros]; sin_ataque =
-## lo más que ha tardado en volver a atacar.
+## no se podían esquivar. victorias = [segundos, muertes, giros]; sin_ataque = lo
+## más que ha tardado en volver a atacar. enlaces = rayos entre dos cubos:
+## empezados, cortados de un golpe y divisiones. SMALL=1: empieza con los
+## cuatro pequeños; NOHIT=1: no va a por los que se unen.
 var arena := "primer_cubo"; var whole := false ## Sigue una partida del nivel 200 (ver origin.gd).
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var shots := OS.get_environment("SHOTS") != ""
 var g; var t := 0.0; var t0 := 0.0; var deaths := 0; var seen := {}; var states := {}; var last_hit := 0.0; var last_warn := 0.0
 var next_plan := 0.0; var decided := []; var skip := false; var close := "?"; var solapes := 0; var over := {}; var etapas := {}; var etapa := 0
-var st := {"avisos": {}, "clavados": {}, "t_golpe": [], "muertes": {}, "malos": 0, "justos": 0, "sin_ataque": 0.0, "max_hoyos": 0, "metas": 0, "perseguidores": 0, "max_perseguidores": 0, "cabezas": 0, "max_cubos": 0, "victorias": []}
+var linked := false; var splits := 0
+var st := {"enlaces": [0, 0, 0], "max_vidas_mal": 0, "avisos": {}, "clavados": {}, "t_golpe": [], "muertes": {}, "malos": 0, "justos": 0, "sin_ataque": 0.0, "max_hoyos": 0, "metas": 0, "perseguidores": 0, "max_perseguidores": 0, "cabezas": 0, "max_cubos": 0, "victorias": []}
 
 func _ready():
 	seed(int(OS.get_environment("SEED")))
@@ -56,9 +59,27 @@ func shot(k, delay := 0.0):
 func _process(d):
 	t += d
 	var boss = g.level.boss; var c = g.cube
+	if boss and OS.get_environment("SMALL") != "" and boss.awake and boss.pieces.any(func(p): return p.size > 1):
+		for p in boss.pieces.duplicate():
+			if p.size > 1:
+				p.state = FirstCubePiece.State.STUCK; p.take_hit()
 	if boss:
 		st.max_hoyos = maxi(st.max_hoyos, g.level.hole_cells().size())
 		close = "?"
+		if boss.touches_cube(boss.cube_position()): close = "ENLACE"
+		if boss._linked != linked:
+			linked = boss._linked
+			if linked:
+				st.enlaces[0] += 1; last_warn = t; shot("ENLACE_AVISO", 1.2); shot("ENLACE", 2.2); shot("ENLACEB", 3.6)
+				if not boss._can_dodge_all(FirstCubeBoss._link_strikes(boss._link_cells, boss._link_left - FirstCubeBoss.LINK_TIME, boss._link_left - FirstCubeBoss.LINK_TIME + FirstCubeBoss.LINK_DODGE)): st.justos += 1
+				for k in boss._link_cells:
+					if not boss.in_territory(k) or not g.level.is_terrain_walkable(k): st.malos += 1
+			elif boss._link_left > 0.0 and c.is_alive(): st.enlaces[1] += 1
+		if boss._splits > splits: st.enlaces[2] += boss._splits - splits; shot("DIVIDE", 0.5)
+		splits = boss._splits
+		var sum = 0
+		for p in boss.pieces: sum += p.hits + [0, 0, 4, 12][p.size]
+		if sum != boss.lives or boss.pieces.filter(func(p): return p.size == 1).size() > 4: st.max_vidas_mal += 1
 		st.max_perseguidores = maxi(st.max_perseguidores, boss.waves.minions.size()); st.max_cubos = maxi(st.max_cubos, boss.pieces.size())
 		for m in boss.waves.minions:
 			if not seen.has(m.get_instance_id()): seen[m.get_instance_id()] = true; st.perseguidores += 1
@@ -120,7 +141,7 @@ func step(p, h, a, time, strikes, small, foes):
 	var hit = false
 	if not lv.is_walkable(p + h):
 		var target = lv.stunned_enemy_at(p + h)
-		hit = target != null and time < target._state_left - 0.05; h = -h
+		hit = target != null and not (OS.get_environment("NOHIT") != "" and target is FirstCubePiece and target.state == FirstCubePiece.State.LINK) and time < target._state_left - 0.05; h = -h
 		if lv.is_void(p + h): return []
 	var q = p + h if lv.is_walkable(p + h) else p
 	if lv.has_hole(q) and time > 0.3: return []
@@ -139,6 +160,7 @@ func plan(c):
 		for p in boss.pieces:
 			if p.state == FirstCubePiece.State.DASH or p.state == FirstCubePiece.State.WARN and p._state_left < p._warn_total - react: strikes.append_array(p.pending_strikes())
 			if p.size == 1 and p.state in [FirstCubePiece.State.STALK, FirstCubePiece.State.DASH]: small.append(p.board_position())
+		if boss._linked and boss._link_left < FirstCubeBoss.LINK_TOTAL - react: strikes.append_array(boss.pending_strikes())
 		for h in boss.heads:
 			if h.state == Biter.State.BITE or h.state == Biter.State.WARN and h._state_left < h._warn_total - react: strikes.append_array(h.pending_strikes())
 		for m in boss.waves.minions:

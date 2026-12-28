@@ -11,6 +11,11 @@ extends Boss
 ##   y cabezas de hidra por el suelo (FloorHead). Por cada cubo pequeño
 ##   destruido salen más y más seguidos (_stage), para que no se haga más
 ##   fácil cuantos menos queden.
+## - Rayo entre dos cubos pequeños: se quedan quietos y en amarillo, la línea
+##   entre ellos se pone roja LINK_WARN segundos y después la recorre un rayo
+##   que mata durante LINK_TIME. Golpear a uno de los dos lo corta. Si acaba
+##   entero y hay menos de MAX_SMALL, uno se divide y el jefe recupera las vidas
+##   del nuevo, MAX_SPLITS veces por combate como mucho.
 ## - Al morir el cubo, los trozos se quedan quietos y conservan sus golpes.
 
 const HITS := {3: 3, 2: 2, 1: 2}
@@ -29,6 +34,22 @@ const WAVE_RESTS: Array[Vector2] = [Vector2(2.0, 4.0), Vector2(1.5, 3.5), Vector
 const HEADS: Array[int] = [1, 1, 1, 2, 2, 3]
 const HEAD_RESTS: Array[Vector2] = [Vector2(4.0, 7.0), Vector2(4.0, 7.0), Vector2(4.0, 7.0), Vector2(3.0, 5.0),
 	Vector2(2.0, 4.0), Vector2(1.5, 3.0)]
+## Rayo entre dos cubos pequeños: aviso, duración, descanso, distancia entre
+## ellos, segundos que se esperan el uno al otro y cada cuánto suena.
+const LINK_WARN := 1.4
+const LINK_TIME := 1.8
+const LINK_TOTAL := LINK_WARN + LINK_TIME
+const LINK_EVERY := Vector2(4.0, 7.0)
+const LINK_RANGE := Vector2(3.0, 11.0)
+const LINK_PATIENCE := 1.5
+const LINK_RETRY := 0.12
+## Descanso si no han podido unirse.
+const LINK_REST := 0.8
+const LINK_HUM := 0.6
+const LINK_HIT := 0.6
+const LINK_DODGE := 0.8
+const MAX_SMALL := 4
+const MAX_SPLITS := 3
 const HEAD_RANGE := Vector2(3.0, 5.5)
 
 var pieces: Array[FirstCubePiece] = []
@@ -38,6 +59,19 @@ var arrives := false
 var heads: Array[FloorHead] = []
 
 var _wake_left := WAKE_TIME
+## Cubos que se unen (dos o ninguno), si ya lo están y lo que queda.
+var _pair: Array[FirstCubePiece] = []
+var _linked := false
+var _link_left := 0.0
+var _link_wait := LINK_EVERY.x
+var _link_cells: Array[Vector2i] = []
+var _call_left := 0.0
+var _try_left := 0.0
+var _hum_left := 0.0
+var _splits := 0
+var _bolt: ArcBolt
+var _link_mark: MeshInstance3D
+var _link_mark_mat: StandardMaterial3D
 var _last_at := Vector2.ZERO
 var _head_left := HEAD_RESTS[0].y
 
@@ -50,6 +84,17 @@ func _init() -> void:
 func setup(target_level: Level, start: Vector2i) -> void:
 	super(target_level, start)
 	_last_at = Vector2(start)
+	# Los rayos van en coordenadas del tablero.
+	_bolt = ArcBolt.new()
+	_bolt.position = -position
+	add_child(_bolt)
+	_link_mark_mat = OriginBoss.beam_material(Color(Biter.MARK_COLOR, 0.0))
+	_link_mark = MeshInstance3D.new()
+	_link_mark.material_override = _link_mark_mat
+	_link_mark.position = -position + Vector3.UP * Biter.MARK_HEIGHT
+	_link_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_link_mark.visible = false
+	add_child(_link_mark)
 	var piece := _add_piece(3, start - Vector2i.ONE)
 	if arrives:
 		piece.wait_above()
@@ -127,11 +172,14 @@ func reward_position() -> Vector2:
 
 func on_cube_died() -> void:
 	awake = false
+	_end_link()
+	_link_wait = LINK_REST
 	_wake_left = WAKE_TIME
 	waves.scare()
 
 
 func _on_defeated() -> void:
+	_end_link()
 	for head in heads:
 		level.remove_enemy(head)
 	heads.clear()
@@ -146,6 +194,7 @@ func _process(delta: float) -> void:
 	if level == null or level.are_enemies_frozen():
 		return
 	if awake:
+		_update_link(delta)
 		_head_left -= delta
 		if _head_left <= 0.0 and is_fighting() and heads.size() < _max_heads():
 			var rest := HEAD_RESTS[_stage()]
@@ -165,6 +214,8 @@ func _process(delta: float) -> void:
 ## Han golpeado un trozo clavado.
 func piece_hit(piece: FirstCubePiece) -> void:
 	_last_at = piece.center()
+	if _pair.has(piece):
+		_end_link()
 	level.boss_crashed.emit(piece.cell)
 	if piece.hits > 0:
 		Sfx.play("cube_hurt", 0.04, 1.0, 0.85 + 0.12 * (3 - piece.size))
@@ -181,6 +232,165 @@ func piece_hit(piece: FirstCubePiece) -> void:
 		for i in 2:
 			_throw_piece(1, piece.center())
 	_lose_life()
+
+
+# --- Rayo entre dos cubos ------------------------------------------------------
+
+func _update_link(delta: float) -> void:
+	if _linked:
+		_run_link(delta)
+		return
+	_link_wait -= delta
+	if _link_wait > 0.0 or not is_fighting():
+		return
+	if _pair.is_empty():
+		_call_pair()
+		return
+	_call_left -= delta
+	_try_left -= delta
+	if _try_left <= 0.0:
+		_try_left = LINK_RETRY
+		if _start_link():
+			return
+	if _call_left <= 0.0:
+		_end_link()
+		_link_wait = LINK_REST
+
+
+## Elige dos cubos pequeños que no estén atacando, los más lejanos al cubo: hay
+## que ir a por ellos. Esperan a estar los dos quietos.
+func _call_pair() -> void:
+	var free: Array[FirstCubePiece] = []
+	for piece in pieces:
+		if piece.size == 1 and (piece.state == FirstCubePiece.State.REST or piece.state == FirstCubePiece.State.STALK):
+			free.append(piece)
+	var best := -INF
+	for i in free.size():
+		for j in i:
+			var away := Vector2(free[i].goal()).distance_to(Vector2(free[j].goal()))
+			var near := minf(free[i].center().distance_to(cube_position()), free[j].center().distance_to(cube_position()))
+			if away >= LINK_RANGE.x and away <= LINK_RANGE.y and near > best:
+				best = near
+				_pair = [free[i], free[j]]
+	if _pair.is_empty():
+		_link_wait = 0.5
+		return
+	for piece in _pair:
+		piece.called = true
+	_call_left = LINK_PATIENCE
+	_try_left = 0.0
+
+
+func _start_link() -> bool:
+	for piece in _pair:
+		if piece.state != FirstCubePiece.State.REST:
+			return false
+	var cells := _cells_between(_pair[0].cell, _pair[1].cell)
+	for c in cells:
+		if not in_territory(c) or not level.is_terrain_walkable(c) or level.solid_enemy_at(c):
+			return false
+	# Basta con poder apartarse cuando empieza: después el rayo está a la vista y
+	# no se mueve.
+	if not _can_dodge_all(_link_strikes(cells, LINK_WARN, LINK_WARN + LINK_DODGE)):
+		return false
+	_link_cells = cells
+	_link_left = LINK_TOTAL
+	_hum_left = 0.0
+	_linked = true
+	for piece in _pair:
+		piece.link(LINK_TOTAL)
+	_link_mark.mesh = ArcBolt.tiles_mesh(cells, Vector2.ZERO)
+	_link_mark.visible = true
+	Sfx.play("arc_warn", 0.03, 0.0, 0.8)
+	return true
+
+
+func _run_link(delta: float) -> void:
+	_link_left -= delta
+	var a := _bolt_end(_pair[0])
+	var b := _bolt_end(_pair[1])
+	if _link_left > LINK_TIME:
+		# Los dos extremos se van acercando.
+		var k := 1.0 - (_link_left - LINK_TIME) / LINK_WARN
+		_link_mark_mat.albedo_color.a = lerpf(0.35, 0.8, k)
+		_bolt.show_lines([[a, a.lerp(b, 0.42 * k)], [b, b.lerp(a, 0.42 * k)]], 0.022)
+	else:
+		_bolt.show_lines([[a, b]], 0.07)
+		_hum_left -= delta
+		if _hum_left <= 0.0:
+			Sfx.play("arc", 0.06, 0.0 if _link_left > LINK_TIME - 0.1 else -5.0)
+			_hum_left = LINK_HUM
+	_bolt.animate(delta)
+	if _link_left > 0.0:
+		return
+	var parent: FirstCubePiece = _pair.pick_random()
+	_end_link()
+	if _splits < MAX_SPLITS and _left() < MAX_SMALL:
+		_split(parent)
+
+
+## El rayo ha acabado entero: de `parent` sale un cubo nuevo.
+func _split(parent: FirstCubePiece) -> void:
+	_splits += 1
+	Sfx.play("cube_split", 0.04, 1.0, 1.15)
+	_throw_piece(1, parent.center())
+	lives = mini(lives + HITS[1], LIVES)
+	level.boss_healed.emit(lives)
+
+
+## Deja de unir a los dos cubos, estén ya unidos o solo llamados.
+func _end_link() -> void:
+	for piece in _pair:
+		piece.unlink()
+	_pair.clear()
+	_linked = false
+	_link_wait = randf_range(LINK_EVERY.x, LINK_EVERY.y)
+	_bolt.stop()
+	_link_mark.visible = false
+
+
+func _bolt_end(piece: FirstCubePiece) -> Vector3:
+	return Vector3(piece.cell.x, 0.5, piece.cell.y) * Level.CELL_SIZE
+
+
+## Casillas que toca la línea entre `a` y `b`, sin contarlas a ellas.
+static func _cells_between(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for x in range(mini(a.x, b.x) - 1, maxi(a.x, b.x) + 2):
+		for y in range(mini(a.y, b.y) - 1, maxi(a.y, b.y) + 2):
+			var c := Vector2i(x, y)
+			if c != a and c != b and Geometry2D.get_closest_point_to_segment(Vector2(c), Vector2(a), Vector2(b)) \
+					.distance_to(Vector2(c)) < LINK_HIT:
+				cells.append(c)
+	return cells
+
+
+## El rayo dura: cuenta como varios golpes seguidos, de `from` a `to` segundos.
+static func _link_strikes(cells: Array[Vector2i], from: float, to: float) -> Array[Vector3]:
+	var strikes: Array[Vector3] = []
+	var time := maxf(from, 0.0)
+	while true:
+		for c in cells:
+			strikes.append(Vector3(c.x, c.y, time))
+		if time >= to:
+			return strikes
+		time = minf(time + 0.8, to)
+	return strikes
+
+
+func pending_strikes() -> Array[Vector3]:
+	if not _linked:
+		return []
+	return _link_strikes(_link_cells, _link_left - LINK_TIME, maxf(_link_left, 0.0))
+
+
+func touches_cube(cube_pos: Vector2) -> bool:
+	if not _linked or _link_left > LINK_TIME:
+		return false
+	for c in _link_cells:
+		if Vector2(c).distance_to(cube_pos) < LINK_HIT:
+			return true
+	return false
 
 
 func _add_piece(size: int, at: Vector2i) -> FirstCubePiece:

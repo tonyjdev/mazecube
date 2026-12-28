@@ -951,25 +951,7 @@ func _animate_flash(delta: float) -> void:
 ## Malla del rayo: cada tramo, dos tiras cruzadas (se ven desde cualquier lado),
 ## con los puntos movidos un poco cada vez.
 func _flash_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for path: Array in _flash_paths:
-		var points: PackedVector3Array = path[0]
-		var width: float = path[1]
-		var moved := PackedVector3Array()
-		for i in points.size():
-			var shake := Vector3.ZERO if i == points.size() - 1 and width > 0.05 \
-				else Vector3(randf_range(-0.08, 0.08), 0, randf_range(-0.08, 0.08))
-			moved.append(points[i] + shake)
-		for i in moved.size() - 1:
-			var a := moved[i]
-			var b := moved[i + 1]
-			var along := (b - a).normalized()
-			for side: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-				var w := along.cross(side).normalized() * width
-				for v: Vector3 in [a - w, a + w, b + w, a - w, b + w, b - w]:
-					st.add_vertex(v)
-	return st.commit()
+	return ArcBolt.bolt_mesh(_flash_paths, [Vector3.RIGHT, Vector3.BACK], 0.08)
 
 
 func _mark(root: Node3D, mesh: Mesh) -> MeshInstance3D:

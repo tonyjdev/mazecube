@@ -37,6 +37,11 @@ juego: debe ser **muy difícil**.
 
   Además, los últimos cubos son más rápidos (`rage`).
 
+- **Rayo entre dos cubos** (pedido por el usuario, 2026-12-28), en la última etapa, cada 4-7 s si encuentran sitio: los dos más
+  lejanos al jugador se quedan quietos y en amarillo, la línea entre ellos se pone roja 1,4 s y después la recorre un rayo que
+  mata durante 1,8 s. **Golpear a uno de los dos lo corta.** Si acaba entero, uno se divide: sale otro cubo pequeño con sus 2
+  golpes y la barra de vida sube. Nunca hay más de 4 pequeños (con 4, el rayo es solo un ataque) ni más de 3 divisiones por
+  combate. Con un solo cubo ya no hay rayo.
 - Al morir el cubo los trozos se quedan quietos, con las vidas que tuvieran.
 
 ## Huida (`OriginInterior`)
@@ -44,6 +49,11 @@ juego: debe ser **muy difícil**.
 Al vencerlo se apagan las luces, la estructura se derrumba y hay que volver por el puente. Si el derrumbe alcanza al
 jugador, **repite solo la huida**, no el combate.
 
+## Dudas resueltas
+
+- **¿Cómo se evita que se dividan?** Golpeando a uno de los dos mientras están unidos (elegido por el usuario, 2026-12-28).
+
 ## Comprobaciones
 
-`tools/boss_sim/run.sh first [REACT] [SECS] [SEED] [ERR]`: jugador automático que solo gira. `malos` debe ser 0 y `justos`, casi 0.
+`tools/boss_sim/run.sh first [REACT] [SECS] [SEED] [ERR]`: jugador automático que solo gira. `malos` y `max_vidas_mal` deben ser 0 y `justos`, casi 0.
+Con `SMALL=1` delante empieza con los cuatro pequeños y con `NOHIT=1` no corta los rayos.

@@ -28,6 +28,10 @@ Dormido → Sigue al cubo → Aviso → Rayo → Suelta enemigos → Sigue al cu
   y dice dónde están.
 - **Rayo:** la casilla donde estará el cubo si no gira se pone roja. Mata 0,45 s, solo en esa casilla. Nunca cae si no se puede
   esquivar con un giro (`Enemy._can_dodge`). Después queda un rayo fino, inofensivo, por el que bajan los enemigos.
+- **Descargas de las torres** (pedido por el usuario, 2026-12-28): con el cubo a menos de 7 casillas, cada torre en pie lanza
+  rayos quebrados desde su centro (`ArcBolt`, como los del Cóndor pero a ras de suelo), rectos y en diagonal, de 4 casillas como
+  mucho y sin atravesar muros. Uno va siempre hacia el lado del cubo. Las casillas se ponen rojas antes; matan 0,4 s. Solo si se
+  pueden esquivar con un giro. Golpear la torre corta la descarga; el escudo no la impide.
 - Los enemigos no hacen daño mientras bajan, y esperan si el cubo está cerca.
 - Es más lento que el cubo, pero acelera si lleva tiempo sin alcanzarlo.
 - Si tapa al cubo, se vuelve transparente.
@@ -40,6 +44,9 @@ Dormido → Sigue al cubo → Aviso → Rayo → Suelta enemigos → Sigue al cu
 | Enemigos por rayo, como mucho | 3 | 3 | 4 | 5 |
 | Enemigos a la vez, como mucho | 4 | 5 | 6 | 7 |
 | Tipos | centinela | + fragmento | + ariete | todos |
+| Descarga: aviso | 1,6 s | 1,5 s | 1,4 s | 1,3 s |
+| Descarga: rayos | 2 | 3 | 3 | 4 |
+| Descarga: descanso | 4-6 s | 3,5-5,5 s | 3-5 s | 2,5-4,5 s |
 
 ### Acople (`OriginSpire`)
 

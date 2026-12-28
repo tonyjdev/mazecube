@@ -10,6 +10,8 @@ extends Enemy
 ##   DASH_OVERSHOOT casillas (o choca antes) y se queda clavado.
 ## - Aviso (WARN): lo que va a aplastar se pone rojo. Los últimos segundos ya
 ##   está en movimiento. Nunca ataca si no se puede esquivar con un giro.
+## - Unido a otro por un rayo (LINK, ver FirstCubeBoss): quieto y en amarillo.
+##   Golpearlo corta el rayo.
 ## - Parado es un obstáculo. Clavado (STUCK), en amarillo, chocar de frente
 ##   con él por cualquier lado lo golpea.
 
@@ -48,7 +50,7 @@ const HOLE_SPACING := 2
 const CRACKS := 2
 const CRACK_TIME := 1.2
 
-enum State { REST, WARN, LAND, STUCK, HURT, DASH, STALK }
+enum State { REST, WARN, LAND, STUCK, HURT, DASH, STALK, LINK }
 enum Move { ROLL, LEAP, DASH, THROW, ARRIVE }
 
 static var _meshes := {}
@@ -57,6 +59,8 @@ var boss: FirstCubeBoss
 var size := 3
 var hits := 2
 var state := State.REST
+## El jefe lo ha llamado para unirlo a otro: espera quieto.
+var called := false
 
 var _state_left := 1.0
 var _warn_total := 1.0
@@ -121,15 +125,15 @@ func occupies(target: Vector2i) -> bool:
 
 
 func is_stunned() -> bool:
-	return state == State.STUCK
+	return state == State.STUCK or state == State.LINK
 
 
 func repels_dash() -> bool:
-	return state != State.STUCK
+	return not is_stunned()
 
 
 func take_hit() -> void:
-	if state != State.STUCK:
+	if not is_stunned():
 		return
 	hits -= 1
 	_enter(State.HURT, HURT_TIME)
@@ -137,6 +141,20 @@ func take_hit() -> void:
 	if hits > 0:
 		_spark()
 	boss.piece_hit(self)
+
+
+## Se une a otro durante `time` segundos.
+func link(time: float) -> void:
+	called = false
+	_enter(State.LINK, time)
+
+
+## Se acaba el rayo, si no lo ha cortado un golpe a este.
+func unlink() -> void:
+	called = false
+	if state == State.LINK:
+		_steps = 0
+		_enter(State.REST, 0.6)
 
 
 func on_cube_died() -> void:
@@ -274,7 +292,7 @@ func _advance(delta: float) -> void:
 	_dash_wait += delta
 	match state:
 		State.REST:
-			if _state_left <= 0.0 and boss.is_fighting():
+			if _state_left <= 0.0 and not called and boss.is_fighting():
 				_think()
 		State.WARN:
 			# Al despegar deja libre su sitio.
@@ -589,6 +607,11 @@ func _animate(delta: float) -> void:
 			var pull := sin(_time * 9.0) * 0.03
 			pose.origin.y -= size * 0.1
 			pose.basis = Basis.from_euler(Vector3(0.07 + pull, 0, 0.09 - pull))
+		State.LINK:
+			# Se hincha y tiembla: está a punto de dividirse.
+			var k := clampf(1.0 - _state_left / FirstCubeBoss.LINK_TOTAL, 0.0, 1.0)
+			pose.basis = Basis.from_scale(Vector3.ONE * (1.0 + 0.14 * k))
+			pose.origin += Vector3(sin(_time * 55.0) * 0.03 * k, half * 0.14 * k, cos(_time * 47.0) * 0.03 * k)
 		State.HURT:
 			var k := clampf(_state_left / HURT_TIME, 0.0, 1.0)
 			pose.origin += Vector3(sin(_time * 70.0), 0, cos(_time * 61.0)) * 0.08 * k
@@ -602,7 +625,7 @@ func _animate(delta: float) -> void:
 	match state:
 		State.WARN, State.LAND, State.DASH:
 			color = HydraHead.ATTACK_COLOR
-		State.STUCK:
+		State.STUCK, State.LINK:
 			color = HydraHead.STUCK_COLOR
 		State.HURT:
 			color = Color.WHITE if _state_left > HURT_TIME * 0.6 else OriginBoss.LIGHT_COLOR

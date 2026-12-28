@@ -6,14 +6,16 @@ extends Node
 ## (torres ya rotas) y SHOTS=1 (capturas en .godot/shots; necesita ventana).
 ## malos = rayos fuera de sitio o enemigos en un muro; justos = rayos que un
 ## fotograma después del aviso ya no se podían esquivar. malos debe ser 0.
-## victorias = [segundos, muertes, giros]. Con LEVEL=1 juega el nivel 200: al
+## descargas = las que lanzan las torres; las suyas también cuentan en malos y
+## justos. victorias = [segundos, muertes, giros]. Con LEVEL=1 juega el nivel 200: al
 ## entrar en El Origen sigue interior.gd con la misma partida.
 var react := float(OS.get_environment("REACT")); var err := float(OS.get_environment("ERR"))
 var hurt := int(OS.get_environment("DAMAGE")); var use_stomp := OS.get_environment("STOMP") != "0"
 var shots := OS.get_environment("SHOTS") != ""
 var g; var t := 0.0; var t0 := 0.0; var deaths := 0; var seen := {}; var known := {}; var last := -1
 var next_plan := 0.0; var decided := []; var skip := false; var pre := false
-var st := {"rayos": 0, "enemigos": {}, "max_a_la_vez": 0, "muertes": {}, "destruidos": 0, "pisotones": 0, "t_torre": [], "malos": 0, "justos": 0, "entradas": 0, "acoples": [], "victorias": []}
+var arcs := {}; var arc_hit := false
+var st := {"rayos": 0, "descargas": 0, "cortadas": 0, "enemigos": {}, "max_a_la_vez": 0, "muertes": {}, "destruidos": 0, "pisotones": 0, "t_torre": [], "malos": 0, "justos": 0, "entradas": 0, "acoples": [], "victorias": []}
 var last_tower := 0.0; var whole := OS.get_environment("LEVEL") != ""
 
 func _ready():
@@ -25,7 +27,7 @@ func _ready():
 	g.cube.strength_recharge_time = 2.0
 	g.cube.died.connect(func(_c):
 		deaths += 1
-		var b = g.level.boss; var why = "RAYO" if striking else "?"
+		var b = g.level.boss; var why = "RAYO" if striking else "DESCARGA" if arc_hit else "?"
 		if why == "?" and b:
 			var best = 2.0
 			for m in near_minions:
@@ -66,6 +68,18 @@ func _process(d):
 			while boss.damage() < hurt:
 				boss.towers[0].hits = 1; boss.towers[0]._shield_left = 0.0; boss.towers[0].take_hit()
 			pre = false
+		arc_hit = false
+		for w in boss.towers:
+			if w.touches_cube(boss.cube_position()): arc_hit = true
+			if w._arc != arcs.get(w, 0):
+				if w._arc == OriginTower.Arc.WARN:
+					st.descargas += 1; shot("DESCARGA_AVISO%d" % boss.damage(), 0.9)
+					if not w._can_dodge_all(w.pending_strikes()): st.justos += 1
+					for k in w._arc_cells:
+						if not boss.in_territory(k) or not g.level.is_terrain_walkable(k): st.malos += 1
+				elif w._arc == OriginTower.Arc.STRIKE: shot("DESCARGA%d" % boss.damage(), 0.12)
+				elif arcs.get(w, 0) == OriginTower.Arc.WARN: st.cortadas += 1
+				arcs[w] = w._arc
 		near_minions = []; striking = boss.state == OriginBoss.State.STRIKE and Vector2(boss._target).distance_to(boss.cube_position()) < 1.1
 		for m in boss.minions:
 			if not is_instance_valid(m) or m.level == null: continue
@@ -133,6 +147,8 @@ func plan(c):
 	if boss:
 		if boss.state == OriginBoss.State.STRIKE or boss.state == OriginBoss.State.WARN and boss._state_left < boss._warn_total - react:
 			strikes.append(boss.pending_strike())
+		for w in boss.towers:
+			if w._arc == OriginTower.Arc.STRIKE or w._arc == OriginTower.Arc.WARN and w._arc_left < w._arc_total - react: strikes.append_array(w.pending_strikes())
 		for m in boss.minions:
 			if is_instance_valid(m) and m.level and m.lethal:
 				var lane = m.heading if m is OriginRam and (m.state == OriginRam.State.CHARGE or m.state == OriginRam.State.WARN and m._state_left < 0.9 - react) else Vector2i.ZERO

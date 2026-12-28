@@ -20,7 +20,8 @@
 #   run.sh jailer [REACT] [SECS] [SEED] [ERR]   El Carcelero, solo girando (también con DAMAGE=4;
 #                                               NEAR=0.95: pasa pegado a él; BLIND=1: no esquiva la espada)
 #   run.sh origin [REACT] [SECS] [SEED] [ERR]   El Origen (también con DAMAGE=3; STOMP=0: solo gira)
-#   run.sh first [REACT] [SECS] [SEED] [ERR]    El Primer Cubo, solo girando
+#   run.sh first [REACT] [SECS] [SEED] [ERR]    El Primer Cubo, solo girando (SMALL=1: con los cuatro pequeños;
+#                                               NOHIT=1: no corta los rayos entre ellos)
 #   run.sh interior [REACT] [SECS] [SEED] [ERR] Interior de El Origen, solo girando (HURT=1: el jefe cae solo)
 # Con LEVEL=1 delante, fight, yeti, worm, hydra y origin juegan en su nivel (25, 150, 75, 175 y 200, entero): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
@@ -44,5 +45,5 @@ interior) vars=(--env=HURT="$HURT" --env=REACT="${2:-0.4}" --env=SECS="${3:-600}
 level) LEVEL="$2"; vars=(--env=ARENA=nivel --env=BLIND="$BLIND" --env=REACT="${3:-0.45}" --env=SECS="${4:-40}" --env=SEED="${5:-1}" --env=ERR=0 --env=DAMAGE=0); set -- biters ;;
 *) sed -n '2,25p' "$0"; exit 1 ;;
 esac
-timeout 600 flatpak run "${vars[@]}" --env=TR="$TR" --env=LEVEL="$LEVEL" org.godotengine.Godot --headless --fixed-fps 60 \
+timeout 600 env "${vars[@]#--env=}" TR="$TR" LEVEL="$LEVEL" godot --headless --fixed-fps 60 \
 	--path . "res://tools/boss_sim/$1.tscn" 2>&1 | grep -E 'RES|^ETAPA|^INT|^MALO|^TR|SCRIPT ERROR|Parse Error|   at: .*\.gd'

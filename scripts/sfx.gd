@@ -55,6 +55,7 @@ extends RefCounted
 ## voltea la bola, prepara el mazazo, la suelta, rompe el suelo, hunde 3×3, queda
 ## deslumbrado, recibe un golpe, va a apagar un hachero, cae derrotado,
 ## alza la espada y da el tajo),
+## arc_warn y arc (se carga una descarga y salta, ver ArcBolt),
 ## snow_throw y snow_land (bola de nieve lanzada y al caer), ice_slide e
 ## ice_break (bloque de hielo que se desliza o se rompe), page (pasar
 ## página en la enciclopedia) y click (botones de la interfaz).

@@ -338,6 +338,7 @@ func _ready() -> void:
 		camera.shake()
 		GameState.vibrate(GameState.VIBRATION_STOMP))
 	level.boss_hit.connect(_on_boss_hit)
+	level.boss_healed.connect(_on_boss_healed)
 	level.lights_changed.connect(_on_lights_changed)
 	level.boss_arrived.connect(_update_level_label)
 	cube.respawned.connect(func() -> void:
@@ -1332,6 +1333,10 @@ func _on_boss_hit(lives_left: int) -> void:
 	boss_bar.value = float(lives_left) / level.boss.max_lives()
 	if lives_left == 0:
 		_drop_boss_coins()
+
+
+func _on_boss_healed(lives_left: int) -> void:
+	boss_bar.value = float(lives_left) / level.boss.max_lives()
 
 
 ## Monedas del jefe: solo la primera vez que se le derrota. Se apunta como un

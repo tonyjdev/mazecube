@@ -335,6 +335,25 @@ def make_peaks():
     save_soft("rockfall_hit", mix(*thud), peak=0.7)
 
 
+def make_arcs():
+    """Descargas de las torres del Merodeador y entre los trozos del Cubo
+    Invasor. Graves. (python3 tools/make_sfx.py descargas)."""
+    rng.seed(1200)
+    # Se carga: zumbido grave que sube, con chasquidos cada vez más seguidos.
+    charge = [tone(82, 1.0, "square", attack=0.25, sweep_to=165, volume=0.4),
+              tone(164, 1.0, "rich", attack=0.3, sweep_to=330, vibrato=0.05, volume=0.5)]
+    for k in range(9):
+        charge.append(offset(noise(0.03, decay=0.007, lowpass=0.35, volume=0.5 + k * 0.05), 0.95 * (k / 9) ** 0.6))
+    save_soft("arc_warn", mix(*charge), peak=0.5)
+    # Salta: chasquido, golpe de corriente que cae y crepitar.
+    zap = [noise(0.12, decay=0.03, lowpass=0.5, volume=1.2),
+           tone(392, 0.4, "square", attack=0.002, decay=0.1, sweep_to=82, volume=0.5),
+           tone(110, 0.5, "rich", attack=0.002, decay=0.16, sweep_to=49, volume=0.9)]
+    for k in range(10):
+        zap.append(offset(noise(0.04, decay=0.009, lowpass=0.4, volume=rng.uniform(0.4, 0.9)), rng.uniform(0.03, 0.45)))
+    save_soft("arc", mix(*zap), peak=0.65)
+
+
 def make_finale():
     """Final del juego: la estructura de El Origen se rompe y explota. Graves.
     (python3 tools/make_sfx.py final)."""
@@ -859,6 +878,7 @@ def main():
     make_devourer()
     make_condor()
     make_peaks()
+    make_arcs()
     print("Sonidos generados en", OUT)
 
 
@@ -870,6 +890,8 @@ if __name__ == "__main__":
         make_condor()
     elif sys.argv[1:] == ["final"]:
         make_finale()
+    elif sys.argv[1:] == ["descargas"]:
+        make_arcs()
     elif sys.argv[1:] == ["cumbres"]:
         make_peaks()
     else:
