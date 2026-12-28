@@ -389,49 +389,67 @@ Dos acciones especiales que se piden **deslizando el dedo**, sin botones en pant
 ## 5. Presentación visual
 
 - **Efectos de sonido:** vuelco del cubo (golpe sordo, con el tono un poco al azar), rebote, giro descartado, llave cogida (campanitas), puerta abierta, golpe y derrumbe de muros destructibles, botón y barrotes, power up, media vuelta (soplido), explosión del cubo, caída al vacío (silbido), crujido de un puente colgante al gastarse y su derrumbe, meta (fanfarria), alarma cuando un perseguidor ve al cubo, cubito dorado (campanas y brillo), estrella conseguida y no conseguida en la pantalla final, y clic en los botones de la interfaz. Son sonidos sintetizados (no hay grabaciones externas) con `tools/make_sfx.py` y suenan por el canal «SFX».
-- **Música:** un tema para el menú, **dos o tres por zona** (cuatro en la I) y **uno propio para cada jefe**: 32 temas en total. Están compuestos y sintetizados por código (sin grabaciones ni muestras externas) con `tools/make_music.py` en `audio/music/*.ogg`, y suenan por el canal «Music», algo por debajo de los efectos. Cada tema de zona suena en un tramo de niveles que sigue los cambios de paisaje o de mecánicas (`Music.TRACKS`); los agudos se evitan en todos:
+- **Música:** un tema para el menú, **uno cada cinco niveles** (cinco por zona; el quinto nivel del último tramo de cada zona es el del jefe) y **uno propio para cada jefe**: 50 en total, todos de más de dos minutos. **Cada zona tiene su estilo**, con instrumentos, compases y acústica propios. Las partituras están escritas en `tools/make_music.py`, que genera `audio/music/*.ogg`: los instrumentos acústicos son grabados (banco FluidR3 GM, licencia MIT, citado en los créditos y en `audio/music/LICENSE-FluidR3.txt`) y los electrónicos, sintetizados. Suenan por el canal «Music», algo por debajo de los efectos. Se evitan los agudos en todos. En las zonas I a III no hay notas más seguidas que los pasos del cubo (0,4 s): una música más rápida que lo que se ve no encaja. Los temas de la I, donde se aprende a jugar, son además muy tranquilos. El tema del menú (`menu`) es tranquilo: marimba, campanitas, contrabajo y cuerdas.
 
-  | Zona | Niveles | Tema | Carácter |
+  | Zona (estilo) | Niveles | Tema | Carácter |
   |---|---|---|---|
-  | Menú | | `menu` (88 ppm) | tranquilo: marimba, pads y campanas |
-  | I. El mundo de los cubos | 1-13 | `zone1a` (116) | alegre y saltarín |
-  | | 14-24 | `zone1b` (108) | más aventurero, con marimba y maracas |
-  | | 25 (jefe caído) y 32-34 | `zone1d` (100) | aéreo |
-  | II. El bosque salvaje | 26-31 | `zone1c` (124) | luminoso y con empuje |
-  | | 35-42 | `zone2a` (120) | praderas: flauta, timbales y maracas |
-  | | 43-51 | `zone2c` (104) | valle y bosque |
-  | III. Las montañas olvidadas | 52-60 | `zone2b` (112) | aire frío: campanas, flauta y timbales |
-  | | 61-68 | `zone3a` (92) | misterioso: campanas con eco |
-  | | 69-71 | `zone3b` (96) | desierto, aire exótico |
-  | | 72-75 | `zone3c` (84) | cuevas de cristal |
-  | IV. La oscuridad de las catacumbas | 76-90 | `dungeon1` (76) | piedra húmeda y eco |
-  | | 91-100 | `dungeon2` (70) | lo más hondo: marcha y voz grave |
-  | V. Las cumbres del cielo | 101-112 | `peaks1` (98) | aire libre en lo alto |
-  | | 113-125 | `peaks2` (108) | la tormenta se acerca |
-  | VI. El reino del hielo | 126-137 | `ice1` (90) | quieto y brillante: caja de música, viento flojo y flauta |
-  | | 138-150 | `ice2` (118) | la ventisca: cuerdas que empujan, ráfagas y trompa |
-  | VII. Los territorios corrompidos | 151-158 | `zone4a` (104) | tenso: sierras desafinadas |
-  | | 159-166 | `zone4b` (112) | volcán: más pesado |
-  | | 167-175 | `zone4c` (92) | la plaga y el abismo |
-  | VIII. El núcleo enemigo | 176-179 | `zone5a` (132) | la fortaleza: bombo a negras y semicorcheas |
-  | | 180-183 | `zone5c` (128) | la fundición: mecánico |
-  | | 184-200 | `zone5b` (140) | el final |
+  | I. El mundo de los cubos (chiptune tranquilo) | 1-5 | `zone1a` | consola de 8 bits, lenta y sin batería |
+  |  | 6-10 | `zone1b` | nana pentatónica |
+  |  | 11-15 | `zone1c` | vals lento de cajita de música (3/4) |
+  |  | 16-20 | `zone1d` | barcarola en 6/8 |
+  |  | 21-24 | `zone1e` | aventura con calma, en menor |
+  | II. El bosque salvaje (folk) | 26-30 | `zone2a` | paseo: ukelele, ocarina, acordeón, palmas |
+  |  | 31-35 | `zone2b` | al borde del abismo: guitarra de acero y violín |
+  |  | 36-40 | `zone2c` | 6/8: guitarra, flauta dulce, violín, dulcémele |
+  |  | 41-45 | `zone2d` | danza antigua: flauta dulce, bordón, arpa, clavecín |
+  |  | 46-49 | `zone2e` | balada en 3/4: arpa, oboe, violonchelo, armónica |
+  | III. Las montañas olvidadas (músicas del mundo) | 51-55 | `zone3a` | huayno andino: zampoña, charango, bombo |
+  |  | 56-60 | `zone3b` | estepa: violonchelo ronco, bordón, voz grave, tambor |
+  |  | 61-65 | `zone3c` | Japón, 5/4: koto, shakuhachi, shamisén |
+  |  | 66-70 | `zone3d` | caravana en 7/8: laúd, chirimía, sitar |
+  |  | 71-74 | `zone3e` | gamelán: vibráfono, marimba y copas de cristal |
+  | IV. La oscuridad de las catacumbas (suspense) | 76-80 | `zone4a` | sin batería: coro, contrabajos, campana, gotas |
+  |  | 81-85 | `zone4b` | clavecín lejano, violas, portazos |
+  |  | 86-90 | `zone4c` | órgano sobre un bajo que da vueltas, viola, pasos |
+  |  | 91-95 | `zone4d` | a hurtadillas en 7/4: marimba grave, clarinete, huesos |
+  |  | 96-99 | `zone4e` | latido, cuerdas en trémolo, piano grave |
+  | V. Las cumbres del cielo (orquesta) | 101-105 | `zone5a` | trompas, arpa y cuerdas, 3/4 amplio |
+  |  | 106-110 | `zone5b` | aguas termales: maderas y arpa |
+  |  | 111-115 | `zone5c` | scherzo en 6/8: pizzicato y maderas |
+  |  | 116-120 | `zone5d` | himno que crece desde un violonchelo solo |
+  |  | 121-124 | `zone5e` | la tormenta: trémolos, timbales, metales |
+  | VI. El reino del hielo (piano y celesta) | 126-130 | `zone6a` | nocturno de piano, violonchelo |
+  |  | 131-135 | `zone6b` | vals de patinadores: piano, pizzicato, cristal |
+  |  | 136-140 | `zone6c` | celesta y caja de música, cuerdas quietas |
+  |  | 141-145 | `zone6d` | grutas: violonchelo solo y ecos de piano |
+  |  | 146-149 | `zone6e` | la ventisca: piano sin descanso en 7/8, viento |
+  | VII. Los territorios corrompidos (industrial) | 151-155 | `zone7a` | bajo distorsionado, chapas, vapor, piano roto |
+  |  | 156-160 | `zone7b` | niebla: clarinete en una cinta mala, notas que se pudren |
+  |  | 161-165 | `zone7c` | metal lento en 6/8: guitarras, taiko, yunque, coro |
+  |  | 166-170 | `zone7d` | el pantano: ritmo cojo, bajo que burbujea, fagot |
+  |  | 171-174 | `zone7e` | vals enfermo en una cinta estropeada |
+  | VIII. El núcleo enemigo (electrónica) | 176-180 | `zone8a` | synthwave |
+  |  | 181-185 | `zone8b` | techno con bajo ácido |
+  |  | 186-190 | `zone8c` | electro hipnótico del reactor, coro de máquina |
+  |  | 191-195 | `zone8d` | marcial a tresillos: metales y trompas |
+  |  | 196-200 | `zone8e` | drum and bass |
 
-  - **Jefes** (`Music.BOSS_TRACKS`): su tema suena desde que se entra en su nivel hasta que cae; después vuelve el del tramo. El del Cubo Invasor empieza cuando aparece: en el camino hasta su sala y en la huida suena `zone5b`.
+  - **Jefes** (`Music.BOSS_TRACKS`): usan el estilo de su zona con algo exclusivo. Su tema suena desde que se entra en su nivel hasta que cae; después vuelve el del tramo. El del Cubo Invasor empieza cuando aparece: en el camino hasta su sala y en la huida suena `zone8e`.
 
     | Jefe | Tema | Carácter |
     |---|---|---|
-    | Embestida | `boss_charger` (126) | corrida de toros: trompetas, palmas y castañuelas |
-    | Devorador | `boss_devourer` (106) | glotón y pesado: caña grave, marimba y toms de selva |
-    | Gusano de arena | `boss_worm` (116) | acecha: cuerdas que reptan por semitonos y tambores de mano |
-    | Carcelero | `boss_jailer` (74) | suspense: marcha fúnebre, coro grave, campana y cadenas |
-    | Cóndor | `boss_condor` (128) | combate aéreo: trompas heroicas, viento y timbales al galope |
-    | Yeti | `boss_yeti` (96) | aplastante: bombo, trompas graves y campanitas de hielo |
-    | Hidra | `boss_hydra` (130) | tres voces que se contestan, una por cabeza |
-    | Merodeador | `boss_origin` (136) | amenazante: coro, metales y pulso eléctrico |
-    | Cubo Invasor | `boss_first_cube` (150) | el más rápido: el motivo del primer nivel, en menor |
-  - Cada tema dura unos dos minutos y suena **en bucle sin cortes**. La intro suena solo al empezar y el bucle vuelve al final de ella (`audio/music/loops.json`).
+    | Embestida | `boss_charger` | pasodoble: consola antigua con trompetas, guitarra y castañuelas |
+    | Devorador | `boss_devourer` | polca torpe: fagot, tuba, dulcémele y tambores |
+    | Gusano de arena | `boss_worm` | danza en 9/8: cuerdas que reptan, chirimía, sitar |
+    | Carcelero | `boss_jailer` | marcha al patíbulo: órgano, coro, caja, campana y cadenas |
+    | Cóndor | `boss_condor` | orquesta al galope en 12/8, fanfarria de trompetas |
+    | Yeti | `boss_yeti` | 5/4 aplastante: piano aporreado, tuba, coro |
+    | Hidra | `boss_hydra` | canon industrial en 7/8, una voz por cabeza |
+    | Merodeador | `boss_origin` | electrónica a medio tiempo: bajo que ruge, coro, golpes de orquesta |
+    | Cubo Invasor | `boss_first_cube` | la melodía del nivel 1, en menor, primero en chiptune y luego con todo |
+  - Cada tema suena **en bucle sin cortes**. La intro suena solo al empezar y el bucle vuelve al final de ella (`audio/music/loops.json`).
   - **Cambios de tema:** con un fundido cruzado de 1,5 s. Al pasar a otro nivel del mismo tramo, el tema sigue sin cortarse; también durante la pantalla de carga, y el nuevo tema empieza mientras se prepara el nivel.
+  - **Mapa de niveles:** al llegar desde un nivel (completado o abandonado) sigue sonando su tema hasta entrar en otro con música distinta; si se vuelve a la portada, entra el del menú.
   - **Amortiguado:** en la **pausa** y al **completar el nivel**, la música baja de volumen y pierde los agudos (filtro paso bajo); al continuar, reiniciar o repetir vuelve a la normalidad.
 
 - **Icono de la aplicación:** el **cubo del juego** en isométrico (caras blancas con una franja gris en cada borde y un sombreado suave por cara), sobre el fondo marrón del menú con trozos de muro de laberinto. En Android se usa también como icono adaptativo (primer plano, fondo y versión monocromática). Se genera con `tools/make_icon.py`.

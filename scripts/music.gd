@@ -5,10 +5,11 @@ extends RefCounted
 ## desde el tema anterior. Si ya suena ese tema, sigue sin cortarse (p. ej. al
 ## pasar a otro nivel del mismo tramo).
 ##
-## Temas (los compone tools/make_music.py, de unos 2 minutos cada uno): menu
-## y, para los niveles, dos o tres por zona (cuatro en la I), cada uno en un
-## tramo de niveles (TRACKS). Cada jefe tiene el suyo (BOSS_TRACKS), que suena
-## hasta que cae; después vuelve el del tramo.
+## Temas (los compone tools/make_music.py, todos de más de 2 minutos): menu y
+## uno cada cinco niveles, cinco por zona y con el estilo de esta (ver
+## track_for_level). Cada jefe tiene el suyo (BOSS_TRACKS), que suena hasta que
+## cae; después vuelve el del tramo. En el mapa de niveles sigue el del nivel del
+## que se viene (ver Menu).
 ## Cada uno tiene una intro que suena solo al empezar: el bucle vuelve al
 ## punto que indica audio/music/loops.json.
 ##
@@ -26,28 +27,9 @@ const BUS := &"Music"
 const VOLUME_DB := -8.0
 const SILENT_DB := -60.0
 const FADE_TIME := 1.5
-## Tema de cada tramo de niveles: [primer nivel (índice), tema]. Los tramos
-## siguen las zonas del mapa (ui/level_select/map.json) y, dentro de cada
-## una, los cambios de paisaje o de mecánicas:
-## I: 1-13 aprendizaje, 14-24 enemigos y mapas grandes, 25 el jefe; II: 26-31
-## grandes travesías, 32-34 vacío y puentes colgantes, 35-42 islas flotantes,
-## 43-50 el valle y el bosque; III: 51-60 montaña, 61-68 portales, pinchos,
-## láseres y bombas, 69-71 desierto, 72-75 cuevas de cristal; IV (mazmorras):
-## 76-90 primeras salas, 91-100 lo más hondo y El Carcelero; V: 101-112 los
-## riscos, 113-125 la tormenta que se acerca y El Cóndor; VI (hielo):
-## 126-137 nieve, lagos y glaciares, 138-150 la fortaleza y la ventisca; VII: 151-158 tierra corrompida,
-## 159-166 volcán y obsidiana, 167-175 la plaga y el abismo; VIII: 176-179 la
-## fortaleza, 180-183 la fundición y el arsenal, 184-200 el final. Los nombres de
-## los temas son los de las cinco zonas de antes.
-const TRACKS := [
-	[0, "zone1a"], [13, "zone1b"], [24, "zone1d"],
-	[25, "zone1c"], [31, "zone1d"], [34, "zone2a"], [42, "zone2c"],
-	[51, "zone2b"], [60, "zone3a"], [68, "zone3b"], [71, "zone3c"],
-	[75, "dungeon1"], [90, "dungeon2"], [100, "peaks1"], [112, "peaks2"],
-	[125, "ice1"], [137, "ice2"],
-	[150, "zone4a"], [158, "zone4b"], [166, "zone4c"],
-	[175, "zone5a"], [179, "zone5c"], [183, "zone5b"],
-]
+## Niveles de cada zona del mapa y niveles que comparten tema.
+const ZONE_LEVELS := 25
+const TRACK_LEVELS := 5
 ## Tema de cada jefe, según el "type" de su campo "boss" (ver Levels).
 const BOSS_TRACKS := {
 	"charger": "boss_charger", "devourer": "boss_devourer", "worm": "boss_worm", "jailer": "boss_jailer",
@@ -73,13 +55,15 @@ static var _muffle_tween: Tween
 static var _muffled := false
 
 
-## Tema del tramo al que pertenece el nivel `index`.
+## Tema del nivel `index`: «zone», el número de su zona y una letra por cada
+## cinco niveles (1-5, zone1a; 6-10, zone1b; ...; 196-200, zone8e).
 static func track_for_level(index: int) -> String:
-	var track: String = TRACKS[0][1]
-	for entry: Array in TRACKS:
-		if index >= entry[0]:
-			track = entry[1]
-	return track
+	@warning_ignore("integer_division")
+	return "zone%d%s" % [index / ZONE_LEVELS + 1, "abcde"[index % ZONE_LEVELS / TRACK_LEVELS]]
+
+
+static func is_playing() -> bool:
+	return _current != ""
 
 
 ## Tema del jefe con esos ajustes (campo "boss"), o "" si no tiene.

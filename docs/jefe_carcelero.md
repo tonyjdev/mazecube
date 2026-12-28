@@ -1,7 +1,7 @@
 # El Carcelero — jefe de las mazmorras (zona IV)
 
 > **Estado** (2026-12-20): combate hecho en su arena de pruebas (**F1**, o `carcelero` en `user://boss_arena.txt`; también se
-> llega al completar `mazmorra5`). Aprobado por el usuario. Hechos su nivel (el 100), sus sonidos, la música (`dungeon2`) y
+> llega al completar `mazmorra5`). Aprobado por el usuario. Hechos su nivel (el 100), sus sonidos, la música (`boss_jailer`) y
 > su página de la enciclopedia, con las de la antorcha y el hachero.
 
 ## Idea

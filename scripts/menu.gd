@@ -102,7 +102,6 @@ func _ready() -> void:
 	if GameState.finished_level >= 0:
 		GameState.finished_level = -1
 		GameState.fade_from_black()
-	Music.play("menu")
 	Music.set_muffled(false)
 
 
@@ -167,6 +166,10 @@ func _show(screen: String) -> void:
 	# El mapa de niveles tapa toda la pantalla: el fondo animado no se ve y
 	# solo gastaría tiempo de dibujo.
 	$Background.visible = screen != "levels"
+	# Al llegar al mapa desde un nivel, sigue su música hasta entrar en otro o
+	# volver a la portada.
+	if screen != "levels" or not Music.is_playing():
+		Music.play("menu")
 	match screen:
 		"levels":
 			_build_level_grid()
