@@ -133,7 +133,7 @@ const MESSAGES := {
 		"ENC_VOID_DESC": "No hay nada que te salve. Si caes, mueres.",
 
 		"ENC_BRIDGE_NAME": "Puente colgante",
-		"ENC_BRIDGE_DESC": "Se gasta cada vez que pasas. Cuando una tabla cede, se cae el puente entero.",
+		"ENC_BRIDGE_DESC": "Se deteriora cada vez que pasas. Cuando una tabla cede, se cae el puente entero.",
 		"ENC_BRIDGE_FACTS": "Cada tabla aguanta cuatro pasadas.\nNo hagas un pisotón encima: se cae al momento, contigo.\nLos enemigos no los cruzan.",
 
 		"ENC_TELEPORT_NAME": "Teletransporte",

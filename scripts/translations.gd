@@ -128,7 +128,7 @@ const MESSAGES := {
 		"TIP_PATROL": "Los octaedros morados siempre siguen la misma ruta: observa su ritmo y pasa cuando no estén.",
 		"TIP_BLOCKER": "El dodecaedro intenta cortarte el paso. Si tiembla estando quieto, apártate: va a sacar pinchos.",
 		"TIP_VOID": "Donde no hay paredes ni suelo está el vacío: si no giras a tiempo, el cubo se cae.",
-		"TIP_BRIDGE": "Los puentes colgantes se gastan cada vez que pasas: cuanto más polvo sueltan, menos aguantan. Si una tabla cede, el puente entero se cae.",
+		"TIP_BRIDGE": "Los puentes colgantes se deterioran cada vez que pasas: cuanto más polvo sueltan, menos aguantan. Si una tabla cede, el puente entero se cae.",
 		"TIP_TELEPORT": "Los portales del mismo color están conectados: el cubo sale por el otro con el mismo rumbo. Los enemigos no pueden seguirte.",
 		"TIP_TURRET": "Si una torreta te ve en su fila o columna, parpadea y pita antes de disparar: sal de su línea de tiro.",
 		"TIP_PLANTER": "Las baldosas agrietadas por los pisoteadores se hunden a los pocos segundos. Rodéalas: el pozo se cierra solo.",
