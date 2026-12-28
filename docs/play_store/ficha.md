@@ -4,7 +4,7 @@ Imágenes: `icono_512.png`, `cabecera_1024x500.png` y siete capturas por idioma 
 Se rehacen con `tools/make_store_art.py` y `tools/store_shots.gd`.
 
 - **Tipo:** juego, gratuito · **Categoría:** Puzles · **Web:** https://tonyj.dev
-- **Correo de contacto (público):** [CORREO]
+- **Correo de contacto (público):** info@tonyj.dev
 
 ## Español
 

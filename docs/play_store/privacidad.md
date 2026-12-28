@@ -1,11 +1,11 @@
 # Política de privacidad
 
-Para publicar en `tonyj.dev`. Hay que rellenar [CORREO] y la fecha. Repasarla al abrir la venta.
+Para publicar en `tonyj.dev`. Repasarla al abrir la venta.
 
 ## Español
 
 **Política de privacidad de Roll to the End of the World**
-Última actualización: [FECHA]
+Última actualización: 28 de diciembre de 2026
 
 Este juego, desarrollado por tonyjdev, **no recopila, envía ni comparte datos personales**.
 
@@ -16,12 +16,12 @@ Este juego, desarrollado por tonyjdev, **no recopila, envía ni comparte datos p
 - **Google Play.** Google puede tratar datos al descargar o actualizar el juego, según su propia política de privacidad.
 - **Menores.** El juego no recopila datos de nadie, tampoco de menores.
 
-Si esta política cambia, se publicará aquí con su nueva fecha. Contacto: [CORREO]
+Si esta política cambia, se publicará aquí con su nueva fecha. Contacto: info@tonyj.dev
 
 ## English
 
 **Privacy Policy for Roll to the End of the World**
-Last updated: [FECHA]
+Last updated: December 28, 2026
 
 This game, developed by tonyjdev, **does not collect, send or share any personal data**.
 
@@ -32,4 +32,4 @@ This game, developed by tonyjdev, **does not collect, send or share any personal
 - **Google Play.** Google may process data when you download or update the game, under its own privacy policy.
 - **Children.** The game does not collect data from anyone, including children.
 
-If this policy changes, it will be published here with a new date. Contact: [CORREO]
+If this policy changes, it will be published here with a new date. Contact: info@tonyj.dev
