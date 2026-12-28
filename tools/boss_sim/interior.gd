@@ -1,12 +1,13 @@
 extends "res://tools/boss_sim/first.gd"
 ## Pruebas del interior de El Origen (ver docs/jefe_origen.md): el jugador
 ## automático de first.gd cruza las zonas, pelea con El Primer Cubo y huye. Con
-## HURT=1 el jefe cae solo al llegar, para probar la huida. INT: muertes por
-## sitio, oleadas, huidas [segundos, muertes] y malos (enemigos fuera de su
+## WAY=1 solo hace el camino hasta la sala, una y otra vez (llegadas = [segundos,
+## muertes, enemigos]). STOMP=1: usa el pisotón en el camino. Con HURT=1 el jefe cae solo al llegar, para probar la huida. INT: muertes por
+## sitio, enemigos (y cuántos caen más adelante que el cubo), huidas [segundos, muertes] y malos (enemigos fuera de su
 ## zona, puerta o derrumbe que no están como deben), que debe ser 0.
 var easy := OS.get_environment("HURT") == "1"
-var run := {"muertes": {}, "enemigos": 0, "max_enemigos": 0, "puerta": 0, "huidas": [], "llegadas": [], "malos": {}}
-var known := {}; var place := ""; var esc0 := 0.0; var esc_deaths := 0; var was_escaping := false; var born := 0.0; var margin := INF; var margins := []
+var run := {"muertes": {}, "enemigos": 0, "por_zona": {}, "delante": 0, "max_enemigos": 0, "puerta": 0, "huidas": [], "llegadas": [], "malos": {}}
+var known := {}; var place := ""; var esc0 := 0.0; var esc_deaths := 0; var was_escaping := false; var born := 0.0; var margin := INF; var margins := []; var way_deaths := 0; var way_from := 0
 
 func _ready():
 	arena = "origen_dentro"
@@ -17,6 +18,7 @@ func _ready():
 
 func _dead(_c, how):
 	var k = "%s_%s" % [where(), how]
+	way_deaths += 1
 	run.muertes[k] = run.muertes.get(k, 0) + 1
 	if g.level.interior.escaping and how == "golpe": esc_deaths += 1
 
@@ -35,7 +37,7 @@ func _process(d):
 		run.max_enemigos = maxi(run.max_enemigos, it.minions.size())
 		for m in it.minions:
 			if not is_instance_valid(m) or m.level == null: continue
-			if not known.has(m.get_instance_id()): known[m.get_instance_id()] = true; run.enemigos += 1
+			if not known.has(m.get_instance_id()): known[m.get_instance_id()] = true; run.enemigos += 1; run.delante += int(m.cell.x > c.cell.x); run.por_zona[where()] = run.por_zona.get(where(), 0) + 1
 			if not it.allows(m.cell): bad("enemigo")
 		var w = where()
 		if w != place:
@@ -54,6 +56,11 @@ func _process(d):
 		was_escaping = it.escaping
 		if lv.boss and lv.boss.pieces.size() > 0 and lv.boss.pieces[0]._move == FirstCubePiece.Move.ARRIVE and lv.boss.pieces[0].state == FirstCubePiece.State.WARN: shot("LLEGA1", 1.0); shot("LLEGA2", 2.3)
 	if t + d >= float(OS.get_environment("SECS")): print("INT %s margenes=%s" % [run, margins])
+	if OS.get_environment("STOMP") == "1" and it and not it.escaping and c.is_alive() and not c.is_appearing() and c._strength >= 1.0:
+		for m in it.minions:
+			if is_instance_valid(m) and m.level and m.can_hurt() and m.board_position().distance_to(m.cube_position()) < 2.3: c.request_stomp(); break
+	if OS.get_environment("WAY") != "" and lv.boss and where() == "jefe":
+		run.llegadas.append([snappedf(t - born, 0.1), way_deaths, run.enemigos - way_from]); way_from = run.enemigos; born = t; way_deaths = 0; place = ""; g._restart()
 	super(d)
 
 func plan(c):

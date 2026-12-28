@@ -22,7 +22,8 @@
 #   run.sh origin [REACT] [SECS] [SEED] [ERR]   El Origen (también con DAMAGE=3; STOMP=0: solo gira)
 #   run.sh first [REACT] [SECS] [SEED] [ERR]    El Primer Cubo, solo girando (SMALL=1: con los cuatro pequeños;
 #                                               NOHIT=1: no corta los rayos entre ellos)
-#   run.sh interior [REACT] [SECS] [SEED] [ERR] Interior de El Origen, solo girando (HURT=1: el jefe cae solo)
+#   run.sh interior [REACT] [SECS] [SEED] [ERR] Interior de El Origen, solo girando (HURT=1: el jefe cae solo;
+#                                               WAY=1: solo el camino; STOMP=1: con pisotón en él)
 # Con LEVEL=1 delante, fight, yeti, worm, hydra y origin juegan en su nivel (25, 150, 75, 175 y 200, entero): guarda progreso.
 cd "$(dirname "$0")/../.." || exit 1
 case "$1" in

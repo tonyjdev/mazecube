@@ -90,8 +90,10 @@ Huida: sala → puerta → puente → plataforma → barrotes que abre su derrot
 
 - **Oscuridad:** la luz va en el color de los vértices del terreno (`Level._shade_at`): no hay luces reales y no cuesta nada al
   pintar. Los focos marcan entradas, salidas y obstáculos. Los enemigos brillan.
-- **Oleadas:** 2, 3 y 3, que caen del techo a 4 casillas o más según se avanza, o cada 9 s si uno se entretiene. 6 enemigos a la
-  vez como mucho. No salen de su zona ni pisan junto a sus entradas: los pasillos son un respiro.
+- **Oleadas:** 2, 3 y 3 (9, 13 y 18 enemigos), que caen del techo según se avanza, o cada 9 s si uno se entretiene. Siempre por
+  delante del cubo, en el camino que le queda hasta la sala, a 5 casillas o más. 9 enemigos a la vez como mucho: si hacen falta
+  más, desaparecen los que se han quedado atrás. El doble que al principio y por delante, pedido por el usuario (2026-12-28):
+  caían alrededor del cubo y casi todos quedaban atrás. No salen de su zona ni pisan junto a sus entradas: los pasillos son un respiro.
 - **Muerte:** la zona empieza de nuevo. Las superadas (con la casilla de inicio siguiente activada) quedan vacías.
 - **Llegada:** la puerta se cierra detrás y el cubo cae del techo, con su sitio marcado 2,6 s. Hasta entonces el marcador no dice
   quién es.

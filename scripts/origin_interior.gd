@@ -9,7 +9,7 @@ extends Node3D
 ##   del terreno (ver shade), así que no cuesta nada al pintar.
 ## - "zones": [{"area": Rect2i, "waves": [[tipo, ...], ...]}]. Las oleadas caen
 ##   del techo según avanza el cubo, o cada WAVE_PATIENCE segundos si se
-##   entretiene. Los enemigos no salen de su zona ni pisan junto a sus
+##   entretiene, siempre por delante de él: entre el cubo y la sala del jefe. Los enemigos no salen de su zona ni pisan junto a sus
 ##   entradas: los pasillos son seguros. Al morir el cubo desaparecen y la zona
 ##   empieza de nuevo, salvo que ya se haya llegado a la siguiente casilla de
 ##   inicio.
@@ -22,9 +22,13 @@ extends Node3D
 ##   cubo cae, se repite solo la huida.
 
 const WAVE_PATIENCE := 9.0
-const MAX_MINIONS := 6
-const SPAWN_GAP := 0.5
-const SPAWN_RANGE := Vector2(4.0, 9.0)
+const MAX_MINIONS := 9
+const SPAWN_GAP := 0.45
+const SPAWN_RANGE := Vector2(5.0, 11.0)
+## Casillas de camino que le sacan al cubo, como mínimo, al caer.
+const SPAWN_AHEAD := 4
+## Los que se quedan así de atrás desaparecen si hacen falta otros delante.
+const LEFT_BEHIND := 7
 const DROP_HEIGHT := 7.0
 const EXIT_STEPS := 2
 ## Huida: segundos por casilla a los que avanza el derrumbe (el cubo tarda
@@ -53,6 +57,8 @@ var front := INF
 
 ## casilla -> zona (solo las que pueden pisar los enemigos).
 var _allowed := {}
+## casilla -> pasos que faltan hasta la puerta de la sala del jefe.
+var _way := {}
 ## Por zona: oleadas soltadas, tiempo desde la última y si ya está superada.
 var _zones: Array[Dictionary] = []
 var _queue: Array = []
@@ -74,6 +80,7 @@ func setup(target: Level) -> void:
 	for zone: Dictionary in settings["zones"]:
 		_zones.append({"fired": 0, "waited": 0.0, "done": false})
 		_find_allowed(zone["area"], _zones.size() - 1)
+	_measure_way()
 	_build_lamps()
 	level.checkpoint_activated.connect(_on_checkpoint)
 
@@ -135,6 +142,19 @@ func _find_allowed(area: Rect2i, index: int) -> void:
 				border.append(c + dir)
 
 
+func _measure_way() -> void:
+	var open: Array[Vector2i] = [settings["door"][1]]
+	_way = {open[0]: 0}
+	var i := 0
+	while i < open.size():
+		var c := open[i]
+		i += 1
+		for dir in Enemy.DIRS:
+			if not _way.has(c + dir) and level.is_terrain_walkable(c + dir):
+				_way[c + dir] = _way[c] + 1
+				open.append(c + dir)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if level.cube == null or level.are_enemies_frozen():
@@ -168,25 +188,42 @@ func _update_waves(delta: float) -> void:
 		if fired == 0:
 			# Los de la zona anterior se quedan atrás.
 			_clear_minions()
-		if fired == 0 or progress >= float(fired) / waves.size() or zone["waited"] >= WAVE_PATIENCE:
+		# La última sale con sitio de sobra por delante.
+		if fired == 0 or progress >= float(fired) / (waves.size() + 1) or zone["waited"] >= WAVE_PATIENCE:
 			zone["fired"] += 1
 			zone["waited"] = 0.0
 			for kind: String in waves[fired]:
 				_queue.append([kind, i])
 	_spawn_left -= delta
-	if not _queue.is_empty() and _spawn_left <= 0.0 and minions.size() < MAX_MINIONS:
+	if not _queue.is_empty() and _spawn_left <= 0.0 and (minions.size() < MAX_MINIONS or _drop_left_behind()):
 		if _spawn(_queue[0][0], _queue[0][1]):
 			_queue.pop_front()
 			_spawn_left = SPAWN_GAP
 
 
+## Quita al que más atrás se ha quedado. Devuelve si había alguno.
+func _drop_left_behind() -> bool:
+	var last: Enemy = null
+	var worst: int = _way.get(level.cube.cell, 0) + LEFT_BEHIND
+	for minion in minions:
+		if _way.get(minion.cell, 0) >= worst:
+			worst = _way[minion.cell]
+			last = minion
+	if last == null:
+		return false
+	minions.erase(last)
+	level.remove_enemy(last)
+	return true
+
+
 func _spawn(kind: String, zone: int) -> bool:
 	var at := Vector2(level.cube.roll_target())
 	var ahead := at + Vector2(level.cube.heading) * 2.0
+	var most: int = _way.get(level.cube.roll_target(), 0) - SPAWN_AHEAD
 	var options: Array[Vector2i] = []
 	for c: Vector2i in _allowed:
 		var away := Vector2(c).distance_to(at)
-		if _allowed[c] == zone and away >= SPAWN_RANGE.x and away <= SPAWN_RANGE.y \
+		if _allowed[c] == zone and _way.get(c, INF) <= most and away >= SPAWN_RANGE.x and away <= SPAWN_RANGE.y \
 				and Vector2(c).distance_to(ahead) >= SPAWN_RANGE.x - 1.0 \
 				and level.enemy_can_pass(c) and not level.enemy_at(c):
 			options.append(c)
