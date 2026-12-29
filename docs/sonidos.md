@@ -48,3 +48,4 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `creak.wav` | Crujido del puente | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `wood_squeak_01`, más lento, sin agudos |
 | `collapse.wav` | Se hunde el puente o el suelo | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | `crack10`, 0,1-0,75 s |
 |  |  | [Falling Rock](https://opengameart.org/content/falling-rock) | spookymodem | **CC BY 3.0** | 1,5-2,4 s |
+| `mortar.wav` | Disparo del mortero | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | CC0 | `cannon_04`, 0-0,75 s, más lento, solo graves |
