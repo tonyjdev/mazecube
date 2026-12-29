@@ -1,8 +1,8 @@
 # Estadísticas del juego
 
 **Estado:** diseño aprobado (29 de diciembre de 2026). Hecho el servicio con su panel ([`stats/`](../stats/README.md)), desplegado en `stats.tonyj.dev`, y
-la parte del juego (`scripts/stats.gd`). Hay borrador de la política, los formularios y la ficha; falta
-publicarlos.
+la parte del juego (`scripts/stats.gd`). La política nueva está publicada; falta
+poner los formularios y la ficha en Play Console.
 
 ## Para qué
 

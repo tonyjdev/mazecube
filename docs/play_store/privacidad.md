@@ -1,21 +1,14 @@
 # Política de privacidad
 
-> **BORRADOR para la versión con estadísticas. No está publicado.** En
-> <https://tonyj.dev/legal/roll-to-the-end-of-the-world.html> (repositorio `tonyjdev-web`, carpeta `legal/`) sigue la
-> anterior, del 28 de diciembre de 2026, que es la correcta para la versión 149.
->
-> Hay que publicarlo **antes** de subir a Google Play una versión con estadísticas. Antes falta:
->
-> - `[FECHA]`: la del día en que se publique.
-> - Poner el público objetivo en 16 años o más en Play Console.
-> - Comprobar en Dokploy que *Requests* está desactivado: guarda las visitas con su IP, y la política dice que no se guardan.
->
-> Repasarla también al abrir la venta.
+Publicada en <https://tonyj.dev/legal/roll-to-the-end-of-the-world.html>
+(repositorio `tonyjdev-web`, carpeta `legal/`). Si se cambia aquí, hay que cambiarla también allí. Repasarla al abrir la
+venta y si cambia lo que se envía (ver [`estadisticas.md`](../estadisticas.md)). *Requests* de Dokploy tiene que seguir
+desactivado: guarda las visitas con su IP.
 
 ## Español
 
 **Política de privacidad de Roll to the End of the World**
-Última actualización: [FECHA]
+Última actualización: 29 de diciembre de 2026
 
 Este juego, desarrollado por tonyjdev, **solo envía estadísticas de juego si tú lo aceptas**. No pide tu nombre, tu correo ni ninguna cuenta, y no tiene anuncios.
 
@@ -43,7 +36,7 @@ Si esta política cambia, se publicará aquí con su nueva fecha. Contacto: info
 ## English
 
 **Privacy Policy for Roll to the End of the World**
-Last updated: [FECHA]
+Last updated: December 29, 2026
 
 This game, developed by tonyjdev, **only sends gameplay statistics if you agree to it**. It doesn't ask for your name, email or any account, and it has no ads.
 

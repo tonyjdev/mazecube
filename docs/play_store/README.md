@@ -55,8 +55,8 @@ desarrollo no se puede instalar el de Play sin desinstalar antes el otro, y con 
   - [x] Borrador de la política, respuestas del formulario y ficha
   - [x] Responsable de los datos y edad mínima: 16 años
   - [ ] Poner 16 años o más en «Público objetivo» de Play Console
-  - [ ] *Requests* desactivado en Dokploy
-  - [ ] Publicar la política nueva en `tonyj.dev`
+  - [x] *Requests* desactivado en Dokploy
+  - [x] Publicar la política nueva en `tonyj.dev`
   - [ ] Cambiar «Seguridad de los datos» y la descripción de la ficha en Play Console
 - [ ] Prueba cerrada: al menos 12 probadores apuntados durante 14 días seguidos (cuenta personal nueva)
 - [ ] Pedir el acceso a producción
