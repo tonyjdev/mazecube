@@ -20,7 +20,8 @@ OUT = Path(__file__).resolve().parent.parent / "audio" / "sfx"
 rng = random.Random(1107)
 # Hechos con grabaciones: no se sobrescriben (ver docs/sonidos.md).
 RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "geyser_launch", "rock_crumble",
-            "rockfall_hit", "ice_break", "snow_land", "thunder", "thunder_far", "tree_shake", "fruit_drop", "birds"}
+            "rockfall_hit", "ice_break", "snow_land", "thunder", "thunder_far", "tree_shake", "fruit_drop", "birds",
+            "stomp", "reject", "reverse", "explode"}
 
 
 def silence(seconds):

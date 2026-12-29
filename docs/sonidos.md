@@ -32,3 +32,10 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `tree_shake.wav` | Árbol sacudido | [20 rustles (dry leaves)](https://opengameart.org/content/20-rustles-dry-leaves) | qubodup | CC0 | `rustle13`, 0,1-1,15 s |
 | `fruit_drop.wav` | Fruta que cae | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 | `misc_08` |
 | `birds.wav` | Pajaritos del aturdido | [Bird chirping sounds](https://opengameart.org/content/bird-chirping-sounds) | syncopika | CC0 | 0,65-2,95 s, sin graves |
+| `stomp.wav` | Pisotón | [Various sound effects](https://opengameart.org/content/various-sound-effects-0) | Spring Spring | CC0 | `crush`, 0-0,6 s |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_02`, más bajo |
+| `reject.wav` | Giro descartado | [Thwack sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | CC0 | `thwack-02`, dos veces, la segunda más grave |
+| `explode.wav` | Muerte del cubo | [Various sound effects](https://opengameart.org/content/various-sound-effects-0) | Spring Spring | CC0 | `break_stone`, 0-1,3 s |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_09` y `08`, más bajos |
+| `reverse.wav` | Media vuelta (frenazo) | [Stone door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | `stone_door`, 0,45-1 s, cada vez más lento y cortado a los 0,24 s, sin agudos |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02`, muy bajo, al final |
