@@ -54,3 +54,7 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `torch_light.wav` | Antorcha: enciende un hachero | [Catching fire](https://opengameart.org/content/catching-fire) | themightyglider | CC0 | más lenta |
 |  |  | [Fire crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | CC0 | 0,5-1,4 s, desde los 0,2 s |
 | `torch_out.wav` | Antorcha: se apaga | [Torch Fire Spell](https://opengameart.org/content/torch-fire-spell) | spookymodem | **CC BY 3.0** | 2-2,85 s, solo graves |
+| `splat.wav` | Enemigo orgánico que revienta | [8 wet squish/slurp impacts](https://opengameart.org/content/8-wet-squish-slurp-impacts) | Independent.nu | CC0 | `impactsplat03`, 0,08-0,7 s |
+| `plant_warn.wav` | Planta carnívora: aviso | [20 rustles (dry leaves)](https://opengameart.org/content/20-rustles-dry-leaves) | qubodup | CC0 | `rustle05` y `rustle10`, sin agudos |
+| `plant_bite.wav` | Planta carnívora: mordisco | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `attack_01`, sin agudos |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02`, 0-0,2 s |

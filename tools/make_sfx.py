@@ -22,7 +22,7 @@ rng = random.Random(1107)
 RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "geyser_launch", "rock_crumble",
             "rockfall_hit", "ice_break", "snow_land", "thunder", "thunder_far", "tree_shake", "fruit_drop", "birds",
             "stomp", "reject", "reverse", "explode", "bars", "crack", "break", "creak", "collapse",
-            "mortar", "key", "torch_pick", "torch_light", "torch_out"}
+            "mortar", "key", "torch_pick", "torch_light", "torch_out", "splat", "plant_warn", "plant_bite"}
 
 
 def silence(seconds):
