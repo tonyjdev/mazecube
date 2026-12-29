@@ -1,0 +1,91 @@
+{% macro bar(part, whole, label) -%}
+<svg viewBox="0 0 120 10" role="img" aria-label="{{ label }}"><title>{{ label }}</title>
+<rect class="track" width="120" height="10" rx="4"/>{% if whole and part %}<rect class="bar" width="{{ [120 * part / whole, 120] | min | round(1) }}" height="10" rx="4"/>{% endif %}</svg>
+{%- endmacro %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estadísticas · Roll to the End of the World</title>
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<h1>Roll to the End of the World</h1>
+<p>Solo cuenta a quien ha aceptado enviar estadísticas. {% if s.last_day %}Últimos datos: {{ s.last_day }}.{% endif %}</p>
+
+<form>
+  <label>Canal
+    <select name="canal">
+      {% for value, name in [("play", "Google Play"), ("prueba", "Pruebas propias"), ("", "Todos")] %}
+      <option value="{{ value }}"{% if value == channel %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Versión
+    <select name="version">
+      <option value="">Todas</option>
+      {% for v in versions %}<option{% if v == version %} selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </label>
+  <button>Ver</button>
+</form>
+
+<dl>
+  <div><dt>Han empezado a jugar</dt><dd>{{ s.players }}</dd></div>
+  <div><dt>Sesiones</dt><dd>{{ s.sessions }}</dd></div>
+  <div><dt>Niveles superados</dt><dd>{{ s.completed }}</dd></div>
+  <div><dt>Muertes</dt><dd>{{ s.deaths }}</dd></div>
+  <div><dt>Errores</dt><dd>{{ s.errors_total }}</dd></div>
+</dl>
+
+<h2>Niveles</h2>
+<p>«Sin superar» incluye a quien todavía lo está intentando. Las medianas son de quienes lo superan por primera vez.</p>
+<div class="table"><table>
+<thead><tr><th class="n">Nivel</th><th class="n">Llegan</th><th>Lo superan</th><th class="n">Sin superar</th><th></th>
+<th class="n">Salidas sin superarlo</th><th class="n">Muertes (mediana)</th><th class="n">Tiempo (mediana)</th><th>Lo que más mata</th></tr></thead>
+<tbody>
+{% for l in s.levels %}
+<tr>
+  <th class="n" scope="row">{{ l.level }}</th>
+  <td class="n">{{ l.reached }}</td>
+  <td>{{ l.passed }}{{ bar(l.passed, l.reached, "%d de %d lo superan" % (l.passed, l.reached)) }}</td>
+  <td class="n">{{ l.staying }} <small>({{ l.share | share }})</small></td>
+  <td>{% if l.stuck %}<span class="stuck">⚠ Atasco</span>{% endif %}</td>
+  <td class="n">{{ l.quits }}</td>
+  <td class="n">{{ l.deaths | decimal }}</td>
+  <td class="n">{{ l.seconds | clock }}</td>
+  <td>{% if l.cause %}{{ l.cause | cause }} <small>({{ l.cause_share | share }} de {{ l.deaths_total }})<br>
+    Casilla {{ l.cell[1] }},{{ l.cell[2] }}{% if l.cell[0] == "inside" %} de la segunda parte{% endif %}: {{ l.cell_deaths }}</small>{% else %}–{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="9">Todavía no hay datos.</td></tr>
+{% endfor %}
+</tbody></table></div>
+
+<h2>Errores</h2>
+<div class="table"><table>
+<thead><tr><th>Mensaje</th><th class="n">Veces</th><th>Versión</th><th>Móviles</th></tr></thead>
+<tbody>{% for e in s.errors %}
+<tr><td class="wrap">{{ e.message }}<br><small>{{ e.file }}:{{ e.line }}</small></td><td class="n">{{ e.count }}</td>
+<td>{{ e.versions | join(", ") }}</td><td class="wrap">{{ e.models[:5] | join(", ") }}{% if e.models | length > 5 %} y {{ e.models | length - 5 }} más{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">Ninguno.</td></tr>
+{% endfor %}</tbody></table></div>
+
+<h2>Rendimiento</h2>
+<p>De peor a mejor.</p>
+<div class="table"><table>
+<thead><tr><th>Móvil</th><th>Android</th><th>Calidad</th><th class="n">Sesiones</th><th class="n">FPS (mediana)</th></tr></thead>
+<tbody>{% for d in s.devices %}
+<tr><td class="wrap">{{ d.model }}</td><td>{{ d.android }}</td><td>{{ d.quality }}</td><td class="n">{{ d.sessions }}</td><td class="n">{{ d.fps | decimal }}</td></tr>
+{% else %}<tr><td colspan="5">Todavía no hay datos.</td></tr>
+{% endfor %}</tbody></table></div>
+
+<h2>Últimos 14 días</h2>
+<div class="table"><table>
+{% set top = s.days | map(attribute="sessions") | max %}
+<thead><tr><th>Día</th><th>Sesiones</th><th class="n">Niveles superados</th></tr></thead>
+<tbody>{% for d in s.days %}
+<tr><td class="nowrap">{{ d.day }}</td><td>{{ d.sessions }}{{ bar(d.sessions, top, "%d sesiones" % d.sessions) }}</td><td class="n">{{ d.completed }}</td></tr>
+{% endfor %}</tbody></table></div>
+</body>
+</html>

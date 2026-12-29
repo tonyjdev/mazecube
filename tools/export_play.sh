@@ -42,7 +42,7 @@ fi
 mkdir -p "$SRC" "$OUT/config/godot"
 # El editor no tiene que mirar dentro de build/.
 touch build/.gdignore
-git -c core.quotepath=off ls-files -co --exclude-standard | grep -vE '^(addons/godot_ai|docs|tools)/' \
+git -c core.quotepath=off ls-files -co --exclude-standard | grep -vE '^(addons/godot_ai|docs|stats|tools)/' \
 	| while IFS= read -r f; do [[ -f "$f" ]] && printf '%s\n' "$f"; done > "$OUT/files.txt"
 rsync -a --delete --exclude=/android --exclude=/.godot --files-from="$OUT/files.txt" ./ "$SRC/"
 (cd "$SRC" && find . -path ./android -prune -o -path ./.godot -prune -o -type f -printf '%P\n') \
