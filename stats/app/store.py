@@ -164,7 +164,7 @@ class Store:
             group = groups[(d["message"], d["file"], d["line"])]
             group["count"] += 1
             group["versions"].add(version)
-            group["models"].add(f"{d['model']} (Android {d['android']})")
+            group["models"].add(f"{d['model']} (API {d['android']})")
         found = [{"message": m, "file": f, "line": n, "count": g["count"], "versions": sorted(g["versions"]),
                   "models": sorted(g["models"])} for (m, f, n), g in groups.items()]
         return sorted(found, key=lambda e: -e["count"])[:limit]

@@ -50,7 +50,7 @@ def test_accepts_every_event(client):
 @pytest.mark.parametrize("bad", [
     ev("level_start", level=0), ev("level_start", level=201), ev("level_start", level=True), ev("level_start", first=1),
     ev("level_start", player="abc"), {"type": "level_start", "level": 1}, {"type": "other"}, {"type": ["death"]}, 7,
-    ev("death", cause="<script>"), ev("death", part="x"), ev("session", fps=float("inf")), ev("session", model="a\nb"),
+    ev("death", cause="<script>"), ev("death", part="x"), ev("session", fps=float("inf")), ev("session", model="a\nb"), ev("session", android="33.V816.0.11"),
     ev("error", message="x" * 301),
 ])
 def test_rejects_only_the_bad_event(client, bad):

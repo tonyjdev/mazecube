@@ -1,7 +1,7 @@
 # Estadísticas del juego
 
-**Estado:** diseño aprobado (29 de diciembre de 2026). Hecho el servicio con su panel ([`stats/`](../stats/README.md)), sin desplegar. Falta la
-parte del juego.
+**Estado:** diseño aprobado (29 de diciembre de 2026). Hecho el servicio con su panel ([`stats/`](../stats/README.md)), desplegado en `stats.tonyj.dev`, y
+la parte del juego (`scripts/stats.gd`). Falta cambiar la política, los formularios y la ficha.
 
 ## Para qué
 
@@ -44,23 +44,24 @@ Todo lleva la versión del juego, si es demo o completo y el canal (`play` o `pr
 | Evento | Cuándo | Datos |
 |---|---|---|
 | `level_start` | Se entra en un nivel | nivel, si es la primera vez |
-| `level_complete` | Se supera | nivel, si es la primera vez, segundos, giros, muertes, reinicios, estrellas |
+| `level_complete` | Se supera | nivel, si es la primera vez, segundos, giros, muertes, reinicios, estrellas. Segundos, muertes y reinicios suman todas las visitas hasta superarlo |
 | `level_quit` | Se sale sin terminar | nivel, si ya estaba superado, segundos, muertes, reinicios, si salió al menú o cerró la app |
 | `death` | Muere o cae | nivel, parte (fuera o dentro), causa, casilla |
-| `session` | Al terminar la sesión | modelo de móvil, versión de Android, idioma, calidad gráfica, FPS medios |
-| `error` | Error de script | mensaje, archivo y línea, modelo y versión de Android; máximo 10 por sesión |
+| `session` | Al dejar el primer nivel cada vez que se abre el juego | modelo de móvil, versión de Android (nivel de API), idioma, calidad gráfica, FPS medios |
+| `error` | Error del motor o aviso del juego (`push_error`) | mensaje, archivo y línea, modelo y versión de Android; máximo 10 por sesión |
 
 El servidor no guarda la dirección IP ni relaciona entre sí los eventos de un mismo envío. Cada envío lleva un número
 aleatorio de un solo uso, para no contarlo dos veces si se repite; se borra a los 7 días.
 
-Los cierres del motor (código nativo) no pasan por aquí: los muestra Play Console.
+Los fallos de script (usar un objeto nulo, salirse de una lista) **no se registran**: en la versión de publicación, Godot
+los pasa por alto y sigue. Los cierres del motor (código nativo) tampoco pasan por aquí: los muestra Play Console.
 
 ## En el juego
 
 - **`scripts/stats.gd`** (`class_name Stats`), hijo de `GameState` como `FullGame`. El resto del juego solo llama a
   `GameState.stats.record(evento, datos)`, que no hace nada si no hay permiso.
-- **Cola** en `user://stats_queue.json`, de 500 eventos como mucho (se descartan los más antiguos). Se envía en segundo
-  plano al volver al menú y al superar un nivel. Si no hay conexión, se reintenta otro día sin avisar al jugador.
+- **Cola** en `user://stats.cfg`, de 500 eventos como mucho (se descartan los más antiguos). Se envía en segundo
+  plano al empezar y al superar un nivel, al volver al menú y al salir de la app. Si no hay conexión, se reintenta otro día sin avisar al jugador.
 - **App cerrada a mitad de nivel:** al perder el foco se apunta la partida en curso. Si no se reanuda, en el siguiente
   arranque se registra como `level_quit`.
 - **Permiso:** ventana en el primer arranque, con «Sí» y «No» igual de visibles y enlace a la política. En Opciones >
@@ -75,8 +76,8 @@ Puntos donde se registra:
 | Empezar | `Game._load_level` |
 | Reinicio | `Game._restart_with_fade` |
 | Superar | `Game._on_reached_goal`, después de pasar a la segunda parte si la hay y antes de `record_result` (que marca el nivel como superado); incluye el nivel 200 |
-| Salir | Al volver al menú desde la pausa |
-| Morir | `cube.died` y `cube.fell`. `RollingCube.die()` recibe la causa: las llamadas de `level.gd`, `jailer_boss.gd` y `charger_boss.gd` indican enemigo (su clase), pinchos, rocas, láser, bomba, golpe o rayo de jefe. `fell` y la explosión en el vacío (`_explode(false)`) son «caída» |
+| Salir | `Game._exit_tree` |
+| Morir | `cube.died` y `cube.fell`. `RollingCube.die()` recibe la causa: las llamadas de `level.gd`, `jailer_boss.gd` y `charger_boss.gd` indican enemigo o jefe (su clase, `Enemy.kind()`), pinchos, rocas, láser, bomba, bola de nieve o rayo. `fell` y la explosión en el vacío (`_explode(false)`) son «caída» |
 | Errores | Un `Logger` añadido con `OS.add_logger`. Puede llamar desde otros hilos: lleva `Mutex` |
 
 Permiso `INTERNET` solo en el perfil «Play demo».
@@ -129,8 +130,8 @@ Hay que cambiarlo **antes** de publicar la primera versión con estadísticas, y
 - **Servicio:** pruebas automáticas de validación, repetidos, límites, limpieza y cuentas del panel.
 - **Juego:** con un servidor local, cada evento de la tabla; sin permiso no sale nada; sin conexión se guarda y se envía
   después; el nivel con segunda parte cuenta una sola vez; al cerrar a mitad se registra la salida.
-- **En el móvil:** la demo `--movil` contra el servidor real, y ver si los errores de script traen archivo y línea en una
-  compilación de publicación (puede requerir un ajuste del proyecto).
+- **En el móvil:** la demo `--movil` contra el servidor real: pregunta, nivel, salida y sesión. Hecho el 29 de diciembre de
+  2026 (Android 13).
 - **AAB:** los únicos permisos son `VIBRATE` e `INTERNET`.
 
 ## Orden

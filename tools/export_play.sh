@@ -51,6 +51,8 @@ rsync -a .godot "$SRC/"
 sed -i -e '/^_mcp_game_helper=/d' -e 's#^enabled=PackedStringArray(.*#enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")#' "$SRC/project.godot"
 sed -i "s/^version\/code=.*/version\/code=$CODE/" "$SRC/export_presets.cfg"
 sed -i "s/^config\/version=.*/&\nconfig\/build=$CODE/" "$SRC/project.godot"
+# Lo que no va a Play cuenta aparte en las estadísticas (ver Stats).
+[[ -z "$MODE" ]] || sed -i 's/^custom_features="demo"/custom_features="demo,prueba"/' "$SRC/export_presets.cfg"
 TARGET="$OUT/mazecube-demo-$CODE.aab"
 if [[ "$MODE" == --prueba ]]; then
 	TARGET="$OUT/mazecube-demo-prueba.aab"

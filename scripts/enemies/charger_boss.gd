@@ -667,7 +667,7 @@ func _advance_charge(delta: float) -> void:
 			level.break_column(ahead, _charge_dir)
 			# Si el cubo ya estaba volcando hacia esta casilla, lo arrolla.
 			if cube and cube.occupies(cell):
-				cube.die()
+				cube.die(kind())
 			_enter(State.STUN)
 			return
 		# Frena sin chocar si tiene delante una salida de su zona o un agujero.

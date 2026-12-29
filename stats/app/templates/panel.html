@@ -74,7 +74,7 @@
 <h2>Rendimiento</h2>
 <p>De peor a mejor.</p>
 <div class="table"><table>
-<thead><tr><th>Móvil</th><th>Android</th><th>Calidad</th><th class="n">Sesiones</th><th class="n">FPS (mediana)</th></tr></thead>
+<thead><tr><th>Móvil</th><th>API de Android</th><th>Calidad</th><th class="n">Sesiones</th><th class="n">FPS (mediana)</th></tr></thead>
 <tbody>{% for d in s.devices %}
 <tr><td class="wrap">{{ d.model }}</td><td>{{ d.android }}</td><td>{{ d.quality }}</td><td class="n">{{ d.sessions }}</td><td class="n">{{ d.fps | decimal }}</td></tr>
 {% else %}<tr><td colspan="5">Todavía no hay datos.</td></tr>

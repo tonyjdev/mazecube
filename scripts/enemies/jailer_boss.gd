@@ -485,7 +485,7 @@ func _finish_throws(can_stun: bool) -> void:
 	if can_stun and in_light(cell):
 		# Si el cubo ya estaba volcando hacia esta casilla, lo arrolla.
 		if cube and cube.is_alive() and cube.occupies(cell):
-			cube.die()
+			cube.die(kind())
 			return
 		Sfx.play("jailer_dazed", 0.05)
 		_enter(State.STUN, phase()["stun"])

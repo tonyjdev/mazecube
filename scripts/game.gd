@@ -347,14 +347,18 @@ func _ready() -> void:
 		if level.interior and level.interior.escaping:
 			level.interior.restart_escape()
 		_appear_after_camera())
-	cube.died.connect(func(_cell: Vector2i) -> void:
+	cube.died.connect(func(cell: Vector2i) -> void:
 		_add_death()
+		# Tras una caída también explota: esa ya la ha contado `fell`.
+		if cube.death_cause != "fall":
+			GameState.stats.add_death(cube.death_cause, cell, _inside)
 		Sfx.play("explode")
 		level.notify_cube_died()
 		camera.shake()
 		GameState.vibrate(GameState.VIBRATION_DEATH))
-	cube.fell.connect(func(_cell: Vector2i) -> void:
+	cube.fell.connect(func(cell: Vector2i) -> void:
 		_add_death()
+		GameState.stats.add_death("fall", cell, _inside)
 		Sfx.play("fall")
 		level.notify_cube_died()
 		GameState.vibrate(GameState.VIBRATION_TURN_REJECTED))
@@ -1134,6 +1138,7 @@ func _stop_speed_ramp() -> void:
 
 
 func _exit_tree() -> void:
+	GameState.stats.leave_level()
 	# time_scale es global: no debe quedarse a medias al salir de la partida.
 	_stop_speed_ramp()
 	# Igual que el 3D del viewport principal (apagado en la pausa).
@@ -1184,6 +1189,8 @@ func _restart_with_fade() -> void:
 	await GameState.fade_to_black()
 	get_tree().paused = false
 	_restarting = false
+	if not _in_boss_arena:
+		GameState.stats.restart_level(current_level)
 	_restart()
 
 
@@ -1361,6 +1368,7 @@ func _load_level(index: int) -> void:
 	current_level = Levels.nearest_index(index)
 	GameState.current_level = current_level
 	EncyclopediaData.discover_level(current_level)
+	GameState.stats.start_level(current_level)
 	var data := Levels.get_level(current_level)
 	level.configure(data)
 	if not data.has("boss"):
@@ -1459,6 +1467,7 @@ func _on_reached_goal() -> void:
 	var reward := Abilities.reward_for_run(_run_turns, _star_turns)
 	var gained := 0
 	if not _in_boss_arena:
+		GameState.stats.complete_level(_run_turns, stars.count(true))
 		record = GameState.record_result(current_level, stars)
 		gained = GameState.record_reward(current_level, reward["total"])
 	_update_coins(gained > 0)

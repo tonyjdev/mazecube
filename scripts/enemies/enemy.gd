@@ -178,6 +178,12 @@ func can_hurt() -> bool:
 	return lethal and not is_appearing() and not is_dropping()
 
 
+## Nombre de su clase, para las estadísticas (ver Stats): "chaser", "yeti_boss"...
+func kind() -> String:
+	var type: String = get_script().get_global_name()
+	return "enemy" if type.is_empty() else type.to_snake_case()
+
+
 ## Si ahora mismo mata al cubo, que está en `cube_pos` (en casillas, con
 ## decimales). Por defecto, si es letal y están más cerca que
 ## Level.ENEMY_HIT_DISTANCE; el obstáculo lo cambia por sus pinchos.

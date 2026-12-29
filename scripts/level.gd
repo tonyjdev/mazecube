@@ -1493,7 +1493,7 @@ func _check_enemy_hits() -> void:
 	var cube_pos := Vector2(anchor.x, anchor.z) / CELL_SIZE
 	for enemy in _enemies:
 		if enemy.touches_cube(cube_pos):
-			cube.die()
+			cube.die(enemy.kind())
 			return
 
 
@@ -1623,7 +1623,7 @@ func _check_rockfall_hits() -> void:
 			continue
 		var d := (cube_pos - Vector2(c)).abs()
 		if maxf(d.x, d.y) < SPIKE_HIT_DISTANCE:
-			cube.die()
+			cube.die("rocks")
 			return
 
 
@@ -1644,7 +1644,7 @@ func _check_spike_hits() -> void:
 			continue
 		var d := (cube_pos - Vector2(c)).abs()
 		if maxf(d.x, d.y) < SPIKE_HIT_DISTANCE:
-			cube.die()
+			cube.die("spikes")
 			return
 
 
@@ -1813,7 +1813,7 @@ func _laser_impact(bolt: LaserBolt) -> Vector2:
 			best = bolt.board_pos + dir * along
 			hit_cube = false
 	if hit_cube:
-		cube.die()
+		cube.die("laser")
 	return best
 
 
@@ -2124,7 +2124,7 @@ func _explode_bomb(bomb: Bomb) -> void:
 		var offset := Vector2i(roundi(anchor.x / CELL_SIZE), roundi(anchor.z / CELL_SIZE)) - bomb.board_cell()
 		if maxi(absi(offset.x), absi(offset.y)) <= BOMB_BLAST_CELLS and at.y < WALL_HEIGHT + 0.8 \
 				and not cube.is_above(0.6):
-			cube.die()
+			cube.die("bomb")
 	for other in _bombs:
 		var offset := other.position - at
 		var d := offset.length()
@@ -3741,7 +3741,7 @@ func land_snowball(cell: Vector2i, leaves_block: bool, reach := 0) -> void:
 		var anchor := to_local(cube.get_trail_anchor())
 		var d := (Vector2(anchor.x, anchor.z) / CELL_SIZE - Vector2(cell)).abs()
 		if maxf(d.x, d.y) < reach + 0.5:
-			cube.die()
+			cube.die("snowball")
 			return
 	if leaves_block and is_walkable(cell) and not has_hole(cell) and not (cube and cube.occupies(cell)):
 		_add_ice_block(cell)
@@ -3842,7 +3842,7 @@ func burn(points: Array[Vector2]) -> void:
 	if cube and cube.is_vulnerable():
 		var anchor := to_local(cube.get_trail_anchor())
 		if _near_line(points, Vector2(anchor.x, anchor.z) / CELL_SIZE, LASER_CUBE_RADIUS):
-			cube.die()
+			cube.die("beam")
 
 
 static func _near_line(points: Array[Vector2], at: Vector2, distance: float) -> bool:

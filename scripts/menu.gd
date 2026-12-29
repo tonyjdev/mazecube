@@ -48,6 +48,7 @@ var _demo_shown := Levels.demo
 var _last_unlock_tap := 0.0
 var _encyclopedia: Encyclopedia
 var _full_game: FullGamePanel
+var _stats: StatsPanel
 ## La introducción mientras se ve, y si está en marcha (fundidos incluidos).
 var _intro: Intro
 var _intro_running := false
@@ -82,6 +83,11 @@ func _ready() -> void:
 	%EncyclopediaButton.pressed.connect(_encyclopedia.open)
 	_full_game = FullGamePanel.new(GameState.full_game)
 	add_child(_full_game)
+	_stats = StatsPanel.new()
+	add_child(_stats)
+	_stats.closed.connect(func() -> void:
+		%StatsToggle.set_pressed_no_signal(GameState.stats.is_active())
+		_focus_first(_screens[_current]))
 	_build_version_label()
 	_full_game.closed.connect(func() -> void:
 		if _current == "levels":
@@ -103,6 +109,9 @@ func _ready() -> void:
 		GameState.finished_level = -1
 		GameState.fade_from_black()
 	Music.set_muffled(false)
+	if GameState.stats.should_ask() and _current == "main":
+		_stats.open()
+	GameState.stats.send()
 
 
 ## Versión, abajo a la derecha en todas las pantallas del menú (y sobre la
@@ -147,6 +156,8 @@ func _go_back() -> void:
 			_intro.skip()
 	elif _full_game.visible:
 		_full_game.close()
+	elif _stats.visible:
+		_stats.close()
 	elif %ResetConfirm.visible:
 		_close_reset_confirm()
 	elif _encyclopedia.is_open():
@@ -316,6 +327,10 @@ func _setup_options() -> void:
 	%FullGameLabel.visible = OS.has_feature("demo") and FullGame.selling
 	%FullGameButton.visible = %FullGameLabel.visible
 	%FullGameButton.pressed.connect(func() -> void: _full_game.open())
+	%StatsLabel.visible = GameState.stats.is_available()
+	%StatsToggle.visible = %StatsLabel.visible
+	%StatsToggle.button_pressed = GameState.stats.is_active()
+	%StatsToggle.toggled.connect(GameState.stats.set_consent)
 	%IntroButton.pressed.connect(_play_intro.bind("options"))
 	%ResetButton.pressed.connect(_open_reset_confirm)
 	%ResetCancel.pressed.connect(_close_reset_confirm)

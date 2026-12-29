@@ -51,6 +51,7 @@ desarrollo no se puede instalar el de Play sin desinstalar antes el otro, y con 
 - [ ] Rellenar los formularios: [`formularios.md`](formularios.md)
 - [ ] Subir el AAB a prueba interna
 - [ ] Invitar a los probadores
+- [ ] Antes de publicar la versión con estadísticas: política, formularios y ficha (ver [`estadisticas.md`](../estadisticas.md))
 - [ ] Prueba cerrada: al menos 12 probadores apuntados durante 14 días seguidos (cuenta personal nueva)
 - [ ] Pedir el acceso a producción
 - [ ] Declaración de comerciante (antes del 1 de febrero de 2027)

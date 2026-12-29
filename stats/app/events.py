@@ -33,6 +33,8 @@ def matching(pattern):
 SECONDS = integer(0, 86_400)
 COUNT = integer(0, 100_000)
 LEVEL = integer(1, LEVELS)
+# Solo el nivel de API, sin la compilación exacta del sistema.
+ANDROID = matching(r"\d{1,3}")
 
 EVENTS = {
     "level_start": {"level": LEVEL, "first": boolean},
@@ -42,10 +44,10 @@ EVENTS = {
                    "restarts": COUNT, "how": one_of("menu", "closed")},
     "death": {"level": LEVEL, "part": one_of("outside", "inside"),
               "cause": matching(r"[a-z][a-z0-9_]{0,31}"), "x": integer(-200, 200), "y": integer(-200, 200)},
-    "session": {"model": text(80), "android": text(20), "locale": matching(r"[a-z]{2}"),
+    "session": {"model": text(80), "android": ANDROID, "locale": matching(r"[a-z]{2}"),
                 "quality": integer(0, 5), "fps": number(0, 300)},
     "error": {"message": text(300), "file": text(120), "line": integer(0, 100_000),
-              "model": text(80), "android": text(20)},
+              "model": text(80), "android": ANDROID},
 }
 
 HEADER = {

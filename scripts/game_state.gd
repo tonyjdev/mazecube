@@ -128,6 +128,8 @@ var _abilities := {}
 var _maps: Array[int] = []
 ## Compra del juego completo en Google Play.
 var full_game: FullGame
+## Estadísticas de juego, si el jugador acepta.
+var stats: Stats
 ## Capa negra de los fundidos y su animación en curso.
 var _fade_rect: ColorRect
 var _fade_tween: Tween
@@ -142,6 +144,8 @@ func _ready() -> void:
 	Music.attach(self)
 	full_game = FullGame.new()
 	add_child(full_game)
+	stats = Stats.new()
+	add_child(stats)
 
 
 # --- Fundidos a negro -------------------------------------------------------

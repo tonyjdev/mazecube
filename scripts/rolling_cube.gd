@@ -299,6 +299,8 @@ var _rolling := false
 var _flying := false
 ## Casilla hacia la que está volcando (solo vale mientras _rolling).
 var _roll_target := Vector2i.ZERO
+## Qué lo ha matado la última vez (ver die).
+var death_cause := ""
 var _dead := false
 ## Esperando oculto en la salida a que se llame a appear().
 var _waiting := false
@@ -862,6 +864,7 @@ func _process_fall(delta: float) -> void:
 	_body.basis = Basis(_fall_axis, FALL_SPIN * delta) * _body.basis
 	if _fall_time >= FALL_TIME:
 		_falling = false
+		death_cause = "fall"
 		_explode(false)
 
 
@@ -1122,10 +1125,11 @@ func time_to_next_step() -> float:
 
 
 ## Lo ha tocado un enemigo: explota y, cuando termina la explosión, vuelve a
-## la salida.
-func die() -> void:
+## la salida. `cause` es para las estadísticas (ver Stats).
+func die(cause := "other") -> void:
 	if not is_vulnerable() or invincible:
 		return
+	death_cause = cause
 	_explode(true)
 
 
