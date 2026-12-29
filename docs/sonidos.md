@@ -39,3 +39,12 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_09` y `08`, más bajos |
 | `reverse.wav` | Media vuelta (frenazo) | [Stone door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | `stone_door`, 0,45-1 s, cada vez más lento y cortado a los 0,24 s, sin agudos |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02`, muy bajo, al final |
+| `bars.wav` | Barrotes | [Iron door](https://opengameart.org/content/iron-door) | themightyglider | CC0 | entera, sin agudos |
+| `crack.wav` | Golpe a un muro | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone`, 0-0,25 s |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `stones_04`, más bajo |
+| `break.wav` | Muro que se rompe | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone`, más lento |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_breaking_01`, 0-0,9 s |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `stones_03`, 0-0,8 s |
+| `creak.wav` | Crujido del puente | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `wood_squeak_01`, más lento, sin agudos |
+| `collapse.wav` | Se hunde el puente o el suelo | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | `crack10`, 0,1-0,75 s |
+|  |  | [Falling Rock](https://opengameart.org/content/falling-rock) | spookymodem | **CC BY 3.0** | 1,5-2,4 s |
