@@ -49,3 +49,8 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `collapse.wav` | Se hunde el puente o el suelo | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | `crack10`, 0,1-0,75 s |
 |  |  | [Falling Rock](https://opengameart.org/content/falling-rock) | spookymodem | **CC BY 3.0** | 1,5-2,4 s |
 | `mortar.wav` | Disparo del mortero | [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx) | rubberduck | CC0 | `cannon_04`, 0-0,75 s, más lento, solo graves |
+| `key.wav` | Llave recogida | [Key pickup 2](https://opengameart.org/content/key-pickup-2) | Vinrax | **CC BY 3.0** | 0,05-0,65 s, más lento, sin agudos |
+| `torch_pick.wav` | Antorcha: se coge | [Catching fire](https://opengameart.org/content/catching-fire) | themightyglider | CC0 | entera |
+| `torch_light.wav` | Antorcha: enciende un hachero | [Catching fire](https://opengameart.org/content/catching-fire) | themightyglider | CC0 | más lenta |
+|  |  | [Fire crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | CC0 | 0,5-1,4 s, desde los 0,2 s |
+| `torch_out.wav` | Antorcha: se apaga | [Torch Fire Spell](https://opengameart.org/content/torch-fire-spell) | spookymodem | **CC BY 3.0** | 2-2,85 s, solo graves |
