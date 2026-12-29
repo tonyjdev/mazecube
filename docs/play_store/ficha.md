@@ -36,7 +36,7 @@ Se rehacen con `tools/make_store_art.py` y `tools/store_shots.gd`.
 >
 > • Se juega con un dedo o dos, en horizontal
 > • Sin anuncios
-> • Sin conexión a Internet
+> • Se puede jugar sin conexión a Internet
 > • En español e inglés
 >
 > El juego está en desarrollo y habrá más zonas. ¡Cuéntanos qué te parece!
@@ -71,7 +71,7 @@ Se rehacen con `tools/make_store_art.py` y `tools/store_shots.gd`.
 >
 > • Play with one or two fingers, in landscape
 > • No ads
-> • No Internet connection needed
+> • Can be played offline
 > • In English and Spanish
 >
 > The game is still in development and more zones are on the way. Tell us what you think!
@@ -80,3 +80,8 @@ Se rehacen con `tools/make_store_art.py` y `tools/store_shots.gd`.
 
 - **es:** Primera versión de prueba: 50 niveles, dos zonas y dos jefes.
 - **en:** First test version: 50 levels, two zones and two bosses.
+
+## Notas de la versión con estadísticas
+
+- **es:** Estadísticas de juego opcionales para ayudarnos a mejorar los niveles, música nueva y las páginas de la enciclopedia ahora se pasan como las de un libro.
+- **en:** Optional gameplay statistics to help us improve the levels, new music, and encyclopedia pages that turn like a real book.

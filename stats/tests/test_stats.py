@@ -1,10 +1,11 @@
 import sqlite3
+import time
 from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import limits, store as store_module
+from app import limits, main, store as store_module
 from app.events import EVENTS
 from app.limits import Limiter
 from app.main import MAX_BODY, create_app
@@ -183,3 +184,14 @@ def test_panel_escapes_and_shows(client):
     assert "default-src 'none'" in r.headers["content-security-policy"] and r.headers["cache-control"] == "no-store"
     assert "Todavía no hay datos" in client.get("/?canal=prueba", auth=AUTH).text
     assert client.get("/?version=' OR 1=1&canal=%22%3E", auth=AUTH).status_code == 200
+
+
+def test_forgets_ips_without_more_visits(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "PRUNE_EVERY", 0.02)
+    with TestClient(create_app(tmp_path, *AUTH)) as c:
+        per_ip = c.app.state.per_ip
+        c.post("/v1/events", content=b"", headers={"cf-connecting-ip": "1.1.1.1"})
+        assert "1.1.1.1" in per_ip.hits
+        per_ip.window = 0
+        time.sleep(0.3)
+        assert not per_ip.hits

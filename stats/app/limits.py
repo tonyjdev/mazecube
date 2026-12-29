@@ -18,6 +18,11 @@ class Limiter:
             self.hits.popitem(last=False)
         return self.hits.get(key, (now, 0))
 
+    def prune(self):
+        """Olvida las IP cuya ventana ha terminado."""
+        with self.lock:
+            self._current(None)
+
     def blocked(self, key):
         with self.lock:
             return self._current(key)[1] >= self.limit

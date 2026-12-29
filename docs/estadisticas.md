@@ -1,7 +1,8 @@
 # Estadísticas del juego
 
 **Estado:** diseño aprobado (29 de diciembre de 2026). Hecho el servicio con su panel ([`stats/`](../stats/README.md)), desplegado en `stats.tonyj.dev`, y
-la parte del juego (`scripts/stats.gd`). Falta cambiar la política, los formularios y la ficha.
+la parte del juego (`scripts/stats.gd`). Hay borrador de la política, los formularios y la ficha; falta
+publicarlos.
 
 ## Para qué
 
@@ -119,11 +120,9 @@ Hay que cambiarlo **antes** de publicar la primera versión con estadísticas, y
   diagnóstico. Opcional, cifrado en tránsito, no compartido, con fines de análisis.
 - **`ficha.md`:** «Sin conexión a Internet» pasa a «Se puede jugar sin conexión».
 
-**Por consultar** (no lo resuelve este diseño):
-
-- El público es de 13 años o más, y en España el consentimiento propio para datos personales empieza a los 14 (en otros
-  países, hasta los 16). Sin identificador el riesgo es menor, pero conviene confirmarlo.
-- Las normas europeas piden identificar al responsable de los datos. La política solo dice «tonyjdev» y un correo.
+**Resuelto** (29 de diciembre de 2026): el público pasa a ser de 16 años o más, la edad más alta que pide la Unión Europea
+para el consentimiento propio; el responsable de los datos es Antonio José Balmón; el servidor está en París. *Requests*
+de Dokploy tiene que estar desactivado, porque guarda las visitas con su IP.
 
 ## Comprobaciones
 

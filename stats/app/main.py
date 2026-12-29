@@ -20,6 +20,7 @@ from .store import Full, Store
 MAX_BODY = 64 * 1024
 MIN_PASSWORD = 12
 DAY = 24 * 60 * 60
+PRUNE_EVERY = 60
 PANEL_HEADERS = {
     "Cache-Control": "no-store",
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -63,16 +64,25 @@ def create_app(data_dir=None, user=None, password=None):
                 log.exception("Ha fallado la limpieza diaria")
             await asyncio.sleep(DAY)
 
+    async def forget_ips():
+        # Aunque no llegue nadie más: la política dice que las IP solo se usan unos minutos.
+        while True:
+            await asyncio.sleep(PRUNE_EVERY)
+            per_ip.prune()
+            failures.prune()
+
     @asynccontextmanager
     async def lifespan(_app):
-        task = asyncio.create_task(maintain())
+        tasks = [asyncio.create_task(maintain()), asyncio.create_task(forget_ips())]
         yield
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         store.close()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
+    app.state.per_ip = per_ip
 
     def signed_in(request: Request, given: HTTPBasicCredentials | None = Depends(basic)):
         if not user or len(password) < MIN_PASSWORD:
