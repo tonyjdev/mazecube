@@ -13,7 +13,7 @@ extends Control
 ##
 ## - Las páginas también se pasan deslizando el dedo a izquierda o derecha
 ##   sobre el libro, o con las flechas del teclado. Al pasar la página, la
-##   hoja se desliza hacia un lado y entra la nueva por el otro.
+##   hoja gira sobre el lomo, como en un libro (ver page_turn.gdshader).
 ## - Cada pestaña recuerda su página, y al volver a abrir la enciclopedia
 ##   sigue donde se dejó (mientras no se cierre el juego).
 ## - Lo que el jugador aún no conoce (ver EncyclopediaData.is_unlocked) sale
@@ -24,11 +24,12 @@ extends Control
 
 signal closed
 
-## Tiempos de la apertura y del paso de página, y cuánto se desliza la hoja.
+## Tiempos de la apertura y del paso de página, y cuánto se oscurece la
+## página que queda debajo de la hoja que gira.
 const OPEN_TIME := 0.18
-const FLIP_OUT_TIME := 0.1
-const FLIP_IN_TIME := 0.16
-const FLIP_SHIFT := 70.0
+const FLIP_TIME := 0.5
+const FLIP_SHADOW := 0.18
+const FLIP_SHADER := preload("res://shaders/page_turn.gdshader")
 ## Deslizamiento mínimo (px) para pasar de página, y cuánto más horizontal
 ## que vertical tiene que ser.
 const SWIPE_MIN := 90.0
@@ -50,26 +51,39 @@ const INK_COLOR := Color("#3b2a1b")
 const ACCENT_COLOR := Color("#94612c")
 const SOFT_INK := Color("#7d6448")
 
+
+## Hoja del libro (las dos páginas) con las partes que cambian. Hay dos, para
+## poder ver a la vez la que sale y la que entra.
+class Sheet extends HBoxContainer:
+	var left: Control
+	var right: Control
+	var image: TextureRect
+	var unknown: Label
+	var category: Label
+	var title: Label
+	var text: RichTextLabel
+	var scroll: ScrollContainer
+	var footer: Label
+	var counter: Label
+
+
 ## Pestaña abierta y página de cada pestaña (se conservan entre aperturas).
 static var _tab := 0
 static var _pages := {}
 
 var _tab_buttons: Array[Button] = []
 var _book: Control
-var _sheet: Control
+## Hoja a la vista y la de reserva (oculta salvo al pasar de página).
+var _sheet: Sheet
+var _back_sheet: Sheet
 var _clip: Control
-var _image: TextureRect
-var _unknown: Label
-var _category: Label
-var _name: Label
-var _text: RichTextLabel
-var _scroll: ScrollContainer
-var _footer: Label
-var _counter: Label
 var _prev: Button
 var _next: Button
 var _close: Button
 var _flip_tween: Tween
+var _leaf_material: ShaderMaterial
+var _leaf_image_material: ShaderMaterial
+var _leaf_text_material: ShaderMaterial
 var _open_tween: Tween
 var _swipe_start := Vector2.INF
 var _open := false
@@ -92,7 +106,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and _name != null:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _sheet != null:
 		_refresh_tabs()
 		_show_page()
 
@@ -199,9 +213,10 @@ func select_tab(index: int) -> void:
 	if index == _tab:
 		_refresh_tabs()
 		return
+	var direction := signi(index - _tab)
 	_tab = index
 	_refresh_tabs()
-	_flip(0)
+	_flip(direction)
 
 
 # --- Contenido ----------------------------------------------------------------
@@ -227,10 +242,10 @@ func _show_page() -> void:
 	var index := _page()
 	var page: Dictionary = EncyclopediaData.pages(_tab)[index]
 	var unlocked := EncyclopediaData.is_unlocked(page)
-	_image.texture = load(EncyclopediaData.image_path(page)) as Texture2D if unlocked else null
-	_unknown.visible = not unlocked
-	_category.text = tr(tab["title"]).to_upper()
-	_name.text = tr(EncyclopediaData.text_key(page, "NAME")) if unlocked else "???"
+	_sheet.image.texture = load(EncyclopediaData.image_path(page)) as Texture2D if unlocked else null
+	_sheet.unknown.visible = not unlocked
+	_sheet.category.text = tr(tab["title"]).to_upper()
+	_sheet.title.text = tr(EncyclopediaData.text_key(page, "NAME")) if unlocked else "???"
 	var text := tr(EncyclopediaData.text_key(page, "DESC"))
 	var facts_key := EncyclopediaData.text_key(page, "FACTS")
 	var facts := tr(facts_key).strip_edges()
@@ -243,40 +258,90 @@ func _show_page() -> void:
 	if not facts.is_empty():
 		text += "\n[font_size=26][color=#%s]%s[/color][/font_size]\n" % [ACCENT_COLOR.to_html(false), tr("ENC_FACTS")]
 		text += "[ul bullet=■]%s[/ul]" % facts
-	_text.text = text.strip_edges()
-	_scroll.scroll_vertical = 0
+	_sheet.text.text = text.strip_edges()
+	_sheet.scroll.scroll_vertical = 0
 	var first := EncyclopediaData.first_level(page)
 	if not unlocked or EncyclopediaData.is_ability(page):
-		_footer.text = ""
+		_sheet.footer.text = ""
 	elif first == 0:
-		_footer.text = tr("ENC_FROM_START")
+		_sheet.footer.text = tr("ENC_FROM_START")
 	elif first > 0:
-		_footer.text = tr("ENC_FIRST_LEVEL") % (first + 1)
+		_sheet.footer.text = tr("ENC_FIRST_LEVEL") % (first + 1)
 	else:
-		_footer.text = ""
-	_counter.text = tr("ENC_PAGE") % [index + 1, _page_count()]
+		_sheet.footer.text = ""
+	_sheet.counter.text = tr("ENC_PAGE") % [index + 1, _page_count()]
 	for arrow: Button in [_prev, _next]:
 		arrow.disabled = index == (0 if arrow == _prev else _page_count() - 1)
 		arrow.modulate.a = 0.3 if arrow.disabled else 1.0
 
 
-## Cambia la página con la hoja deslizándose: `direction` 1 (siguiente) la
-## saca por la izquierda, -1 por la derecha y 0 (cambio de pestaña) solo
-## funde.
+## Cambia la página girando la hoja sobre el lomo: `direction` 1 (siguiente)
+## la pasa de derecha a izquierda y -1 al revés. Hasta la mitad gira la página
+## que sale, encima de la hoja nueva; desde ahí, su reverso, que es la página
+## de la hoja nueva del otro lado, encima de la vieja.
 func _flip(direction: int) -> void:
 	_kill(_flip_tween)
+	_end_flip()
+	var old := _sheet
+	_sheet = _back_sheet
+	_back_sheet = old
+	_sheet.show()
+	_show_page()
+	_turn_leaf(0.0, direction)
 	_flip_tween = create_tween()
-	_flip_tween.set_parallel()
-	_flip_tween.tween_property(_sheet, "position:x", -direction * FLIP_SHIFT, FLIP_OUT_TIME) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_flip_tween.tween_property(_sheet, "modulate:a", 0.0, FLIP_OUT_TIME)
-	_flip_tween.chain().tween_callback(func() -> void:
-		_show_page()
-		_sheet.position.x = direction * FLIP_SHIFT)
-	_flip_tween.chain().set_parallel()
-	_flip_tween.tween_property(_sheet, "position:x", 0.0, FLIP_IN_TIME) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_flip_tween.tween_property(_sheet, "modulate:a", 1.0, FLIP_IN_TIME)
+	_flip_tween.tween_method(_turn_leaf.bind(direction), 0.0, 1.0, FLIP_TIME) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_flip_tween.tween_callback(_end_flip)
+
+
+## Coloca la hoja que gira: `progress` de 0 (sin pasar) a 1 (pasada).
+func _turn_leaf(progress: float, direction: int) -> void:
+	var first_half := progress < 0.5
+	var top := _back_sheet if first_half else _sheet
+	var under := _sheet if first_half else _back_sheet
+	_clip.move_child(top, -1)
+	_reset_leaves()
+	var on_right := (direction > 0) == first_half
+	var leaf := top.right if on_right else top.left
+	var covered := under.right if on_right else under.left
+	var angle := PI * (progress if first_half else 1.0 - progress)
+	covered.modulate = Color.WHITE.darkened(FLIP_SHADOW * cos(angle))
+	leaf.material = _leaf_material
+	if on_right:
+		# La zona de desplazamiento recorta sin girar: lo hace el material.
+		var area := top.scroll.get_global_rect()
+		_leaf_text_material.set_shader_parameter("visible_y", Vector2(area.position.y, area.end.y))
+		top.text.use_parent_material = false
+		top.text.material = _leaf_text_material
+		top.text.clip_contents = false
+		top.scroll.clip_contents = false
+	else:
+		top.image.use_parent_material = false
+		top.image.material = _leaf_image_material
+	# El lomo va entre las dos páginas, que no son igual de anchas.
+	var to_canvas := top.get_global_transform()
+	var spine_x := (top.left.position.x + top.left.size.x + top.right.position.x) * 0.5
+	for leaf_material: ShaderMaterial in [_leaf_material, _leaf_image_material, _leaf_text_material]:
+		leaf_material.set_shader_parameter("spine", to_canvas * Vector2(spine_x, top.size.y * 0.5))
+		leaf_material.set_shader_parameter("width", leaf.size.x * to_canvas.get_scale().x)
+		leaf_material.set_shader_parameter("angle", angle)
+
+
+func _reset_leaves() -> void:
+	for sheet: Sheet in [_sheet, _back_sheet]:
+		for page: Control in [sheet.left, sheet.right]:
+			page.material = null
+			page.modulate = Color.WHITE
+		for part: Control in [sheet.image, sheet.text]:
+			part.material = null
+			part.use_parent_material = true
+		sheet.text.clip_contents = true
+		sheet.scroll.clip_contents = true
+
+
+func _end_flip() -> void:
+	_reset_leaves()
+	_back_sheet.hide()
 
 
 func _kill(tween: Tween) -> void:
@@ -350,12 +415,30 @@ func _build() -> void:
 	body.add_child(book)
 	_book = book
 	_clip = Control.new()
-	_clip.clip_contents = true
 	book.add_child(_clip)
-	_sheet = HBoxContainer.new()
-	_sheet.add_theme_constant_override("separation", 0)
+	_leaf_material = ShaderMaterial.new()
+	_leaf_material.shader = FLIP_SHADER
+	_leaf_image_material = _leaf_material.duplicate()
+	_leaf_image_material.set_shader_parameter("is_image", true)
+	_leaf_text_material = _leaf_material.duplicate()
+	_back_sheet = _build_sheet()
+	_back_sheet.hide()
+	_clip.add_child(_back_sheet)
+	_sheet = _build_sheet()
 	_clip.add_child(_sheet)
-	_clip.resized.connect(func() -> void: _sheet.size = _clip.size)
+	_clip.resized.connect(func() -> void:
+		_sheet.size = _clip.size
+		_back_sheet.size = _clip.size)
+
+	_next = _icon_button("res://ui/enc_next.svg", 72)
+	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_next.pressed.connect(turn_page.bind(1))
+	body.add_child(_next)
+
+
+func _build_sheet() -> Sheet:
+	var sheet := Sheet.new()
+	sheet.add_theme_constant_override("separation", 0)
 
 	# Página izquierda: la pizarra con su marco, pegada en el papel.
 	var left := PanelContainer.new()
@@ -363,7 +446,8 @@ func _build() -> void:
 	left.size_flags_stretch_ratio = 0.9
 	var left_box := _box(LEFT_PAPER_COLOR, 8, 16)
 	left.add_theme_stylebox_override("panel", left_box)
-	_sheet.add_child(left)
+	sheet.add_child(left)
+	sheet.left = left
 	var aspect := AspectRatioContainer.new()
 	aspect.ratio = float(IMAGE_SIZE.x) / IMAGE_SIZE.y
 	left.add_child(aspect)
@@ -373,25 +457,25 @@ func _build() -> void:
 	frame_box.border_color = WOOD_COLOR
 	frame.add_theme_stylebox_override("panel", frame_box)
 	aspect.add_child(frame)
-	_image = TextureRect.new()
-	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_image.custom_minimum_size = Vector2(200, 160)
-	frame.add_child(_image)
-	_unknown = Label.new()
-	_unknown.text = "?"
-	_unknown.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_unknown.add_theme_font_size_override("font_size", 220)
-	_unknown.add_theme_color_override("font_color", CHALK_COLOR)
-	_unknown.add_theme_constant_override("outline_size", 0)
-	frame.add_child(_unknown)
+	sheet.image = TextureRect.new()
+	sheet.image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sheet.image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	sheet.image.custom_minimum_size = Vector2(200, 160)
+	frame.add_child(sheet.image)
+	sheet.unknown = Label.new()
+	sheet.unknown.text = "?"
+	sheet.unknown.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	sheet.unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sheet.unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sheet.unknown.add_theme_font_size_override("font_size", 220)
+	sheet.unknown.add_theme_color_override("font_color", CHALK_COLOR)
+	sheet.unknown.add_theme_constant_override("outline_size", 0)
+	frame.add_child(sheet.unknown)
 
 	var spine := ColorRect.new()
 	spine.color = Color("#2a1c13")
 	spine.custom_minimum_size = Vector2(8, 0)
-	_sheet.add_child(spine)
+	sheet.add_child(spine)
 
 	# Página derecha: papel con el texto.
 	var paper := PanelContainer.new()
@@ -402,14 +486,15 @@ func _build() -> void:
 	paper_box.content_margin_top = 18
 	paper_box.content_margin_bottom = 14
 	paper.add_theme_stylebox_override("panel", paper_box)
-	_sheet.add_child(paper)
+	sheet.add_child(paper)
+	sheet.right = paper
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 4)
 	paper.add_child(page)
-	_category = _ink_label(20, ACCENT_COLOR)
-	page.add_child(_category)
-	_name = _ink_label(42, INK_COLOR)
-	page.add_child(_name)
+	sheet.category = _ink_label(20, ACCENT_COLOR)
+	page.add_child(sheet.category)
+	sheet.title = _ink_label(42, INK_COLOR)
+	page.add_child(sheet.title)
 	var rule := ColorRect.new()
 	rule.color = Color(ACCENT_COLOR, 0.55)
 	rule.custom_minimum_size = Vector2(0, 3)
@@ -417,12 +502,12 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 6)
 	page.add_child(gap)
-	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(_scroll)
+	sheet.scroll = ScrollContainer.new()
+	sheet.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sheet.scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(sheet.scroll)
 	# Barra de desplazamiento clara, a juego con el papel.
-	var bar := _scroll.get_v_scroll_bar()
+	var bar := sheet.scroll.get_v_scroll_bar()
 	var track := _box(Color(ACCENT_COLOR, 0.14), 4, 0)
 	track.content_margin_left = 4
 	track.content_margin_right = 4
@@ -430,30 +515,36 @@ func _build() -> void:
 	var grab := _box(Color(ACCENT_COLOR, 0.55), 4, 0)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		bar.add_theme_stylebox_override(state, grab)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
-	_text.fit_content = true
-	_text.scroll_active = false
-	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_text.mouse_filter = Control.MOUSE_FILTER_PASS
-	_text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_text.add_theme_color_override("default_color", INK_COLOR)
-	_text.add_theme_font_size_override("normal_font_size", 23)
-	_text.add_theme_constant_override("line_separation", 4)
-	_text.add_theme_constant_override("paragraph_separation", 8)
-	_scroll.add_child(_text)
+	sheet.text = RichTextLabel.new()
+	sheet.text.bbcode_enabled = true
+	sheet.text.fit_content = true
+	sheet.text.scroll_active = false
+	sheet.text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.text.mouse_filter = Control.MOUSE_FILTER_PASS
+	sheet.text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	sheet.text.add_theme_color_override("default_color", INK_COLOR)
+	sheet.text.add_theme_font_size_override("normal_font_size", 23)
+	sheet.text.add_theme_constant_override("line_separation", 4)
+	sheet.text.add_theme_constant_override("paragraph_separation", 8)
+	sheet.scroll.add_child(sheet.text)
 	var footer := HBoxContainer.new()
 	page.add_child(footer)
-	_footer = _ink_label(19, SOFT_INK)
-	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(_footer)
-	_counter = _ink_label(19, SOFT_INK)
-	footer.add_child(_counter)
+	sheet.footer = _ink_label(19, SOFT_INK)
+	sheet.footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(sheet.footer)
+	sheet.counter = _ink_label(19, SOFT_INK)
+	footer.add_child(sheet.counter)
+	_share_material(left)
+	_share_material(paper)
+	return sheet
 
-	_next = _icon_button("res://ui/enc_next.svg", 72)
-	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_next.pressed.connect(turn_page.bind(1))
-	body.add_child(_next)
+
+## Todo lo que hay en la página usa el material de esta, para girar con ella.
+func _share_material(parent: Node) -> void:
+	for child in parent.get_children(true):
+		if child is CanvasItem:
+			(child as CanvasItem).use_parent_material = true
+		_share_material(child)
 
 
 func _spacer() -> Control:
