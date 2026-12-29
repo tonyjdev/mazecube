@@ -533,6 +533,8 @@ func _build_sheet() -> Sheet:
 	sheet.footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(sheet.footer)
 	sheet.counter = _ink_label(19, SOFT_INK)
+	# Con recorte, su ancho mínimo sería cero y no se vería.
+	sheet.counter.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	footer.add_child(sheet.counter)
 	_share_material(left)
 	_share_material(paper)

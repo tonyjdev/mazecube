@@ -1528,7 +1528,10 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 	# Continuar ya lleva al mapa: los dos botones a la vez sobran.
 	%LevelsButton.visible = not next_button.visible or next_button.disabled
 	%NoStarsLabel.visible = stars.count(true) == 0 and not _can_continue() and not _in_boss_arena
-	%RecordLabel.visible = false
+	# Ocupa su sitio desde el principio: al aparecer no cambia el tamaño del cuadro.
+	var new_record := record and stars.count(true) > 0
+	%RecordLabel.visible = new_record
+	%RecordLabel.modulate.a = 0.0
 	var texts := [tr("STAR_NO_DEATH"), tr("STAR_TURNS") % [_run_turns, _star_turns], tr("STAR_GOLD")]
 	for i in 3:
 		star_icons[i].reset()
@@ -1566,9 +1569,9 @@ func _show_complete_menu(stars: Array, record: bool, reward: Dictionary, gained:
 		_stars_tween.tween_callback(func() -> void:
 			Sfx.play("coin")
 			_pop_stat(_reward_gained_label))
-	if record and stars.count(true) > 0:
+	if new_record:
 		_stars_tween.tween_callback(func() -> void:
-			%RecordLabel.visible = true
+			%RecordLabel.modulate.a = 1.0
 			_pop_stat(%RecordLabel))
 
 

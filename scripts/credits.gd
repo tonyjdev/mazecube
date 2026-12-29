@@ -3,16 +3,17 @@ extends RefCounted
 ## Contenido de los créditos, para la pantalla del menú (Menu) y para los del
 ## final del juego (EndCredits).
 
+const AUTHOR := "Antonio José Balmón\n@tonyjdev"
 ## (clave del encabezado, texto o clave). Los textos que no son claves (nombres
 ## propios) se muestran tal cual.
 const ENTRIES := [
-	["CREDITS_GAME", "tonyjdev"],
-	["CREDITS_DEV", "tonyjdev"],
+	["CREDITS_GAME", AUTHOR],
+	["CREDITS_DEV", AUTHOR],
 	["CREDITS_AI", "Claude Code (Anthropic)"],
 	["CREDITS_ASSETS", "CREDITS_ASSETS_TEXT"],
 	["CREDITS_AUDIO", "CREDITS_AUDIO_TEXT"],
 	["CREDITS_FONT", "CREDITS_FONT_TEXT"],
-	["CREDITS_TOOLS", "Godot Engine 4.8 · Godot AI (MCP)\nPython · Git · Android SDK · Ubuntu"],
+	["CREDITS_TOOLS", "Godot Engine 4.8 · Godot AI (MCP)\nPython · Android SDK"],
 	["CREDITS_ENGINE", "CREDITS_ENGINE_LICENSE"],
 ]
 

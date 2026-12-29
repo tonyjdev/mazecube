@@ -24,7 +24,7 @@ const MESSAGES := {
 		"ENC_FROM_START": "Desde el primer nivel",
 		"ENC_LOCKED": "Aún no lo has encontrado. Sigue avanzando por los niveles para descubrirlo.",
 		"ENC_LOCKED_ABILITY": "Aún no tienes esta habilidad. Cómprala en una tienda para saber cómo se usa.",
-		"ENC_PAGE": "%d / %d",
+		"ENC_PAGE": "%d/%d",
 
 		"ENC_CHASER_NAME": "Perseguidor",
 		"ENC_CHASER_DESC": "Deambula por los pasillos en busca de cubos a los que cazar. No dejes que te alcance.",
@@ -173,7 +173,7 @@ const MESSAGES := {
 		"ENC_FROM_START": "From the first level",
 		"ENC_LOCKED": "You haven't found this yet. Keep playing through the levels to discover it.",
 		"ENC_LOCKED_ABILITY": "You don't have this ability yet. Buy it in a shop to learn how it works.",
-		"ENC_PAGE": "%d / %d",
+		"ENC_PAGE": "%d/%d",
 
 		"ENC_CHASER_NAME": "Chaser",
 		"ENC_CHASER_DESC": "It wanders the corridors looking for cubes to hunt. Don't let it catch you.",
