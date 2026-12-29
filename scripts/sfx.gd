@@ -6,7 +6,7 @@ extends RefCounted
 ## Usa un pequeño banco de reproductores (POOL_SIZE) colgados de la raíz del
 ## árbol, así que los sonidos se solapan, no se cortan al cambiar de escena y
 ## suenan también con el juego en pausa. Los sonidos se generan con
-## tools/make_sfx.py.
+## tools/make_sfx.py, salvo door (grabaciones CC0, ver ese archivo).
 ##
 ## Sonidos: roll (vuelco), bounce (rebote), reject (giro descartado), key,
 ## door, torch_pick, torch_light y torch_out (antorcha cogida, encendida en un
