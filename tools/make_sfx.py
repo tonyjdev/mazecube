@@ -4,10 +4,8 @@
 Los sonidos se generan aquí a partir de ondas simples, ruido y envolventes.
 WAV mono de 16 bits a 22 050 Hz.
 
-La excepción es door.wav (puerta abierta), que no se genera aquí: son dos
-grabaciones CC0 de OpenGameArt montadas al ritmo de Level.open_door(). La llave
-es «lock_open_01», de rubberduck (opengameart.org/content/100-cc0-metal-and-wood-sfx),
-y desde los 0,42 s suena la piedra, de bonebrah (opengameart.org/content/stone-door).
+Los de RECORDED no: son grabaciones de otros autores (docs/sonidos.md) y save()
+los deja como están.
 
 Uso (desde la raíz del repositorio): python3 tools/make_sfx.py [devorador|condor|cumbres]
 """
@@ -20,6 +18,9 @@ from pathlib import Path
 RATE = 22050
 OUT = Path(__file__).resolve().parent.parent / "audio" / "sfx"
 rng = random.Random(1107)
+# Hechos con grabaciones: no se sobrescriben (ver docs/sonidos.md).
+RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "geyser_launch", "rock_crumble",
+            "rockfall_hit", "ice_break", "snow_land", "thunder", "thunder_far", "tree_shake", "fruit_drop", "birds"}
 
 
 def silence(seconds):
@@ -88,6 +89,8 @@ def normalize(track, peak=0.85):
 
 
 def save(name, track, peak=0.85):
+    if name in RECORDED:
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     data = normalize(track, peak)
     with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
@@ -394,6 +397,11 @@ def main():
     # Llave cogida: campanitas en arpegio.
     save("key", mix(*[offset(tone(f, 0.5, "bell", decay=0.18), i * 0.07)
                       for i, f in enumerate((1046.5, 1318.5, 1568.0, 2093.0))]), peak=0.6)
+    # Puerta: suena la grabación (RECORDED), pero se queda para no alterar el
+    # azar de los sonidos siguientes.
+    save("door", mix(tone(900, 0.05, "square", decay=0.012, volume=0.5),
+                     offset(noise(0.6, decay=0.35, lowpass=0.08), 0.04),
+                     offset(tone(120, 0.6, decay=0.3, sweep_to=55), 0.04)), peak=0.7)
     # Golpe a un muro destructible: crujido de piedra.
     save("crack", mix(noise(0.18, decay=0.05, lowpass=0.6), tone(140, 0.15, decay=0.04, sweep_to=90)), peak=0.75)
     # Muro roto: derrumbe (varios golpes de piedra que se apagan).
