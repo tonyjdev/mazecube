@@ -29,7 +29,12 @@ RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "gey
             "jailer_wake", "jailer_whirl", "jailer_hit", "jailer_slam", "jailer_dazed", "jailer_hurt", "jailer_draw",
             "jailer_sword", "jailer_snuff", "jailer_break",
             "condor_wake", "condor_warn", "condor_swoop", "condor_dive", "condor_peck", "condor_flap", "condor_land",
-            "condor_caw", "condor_hurt", "yeti_roar", "yeti_hurt"}
+            "condor_caw", "condor_hurt", "yeti_roar", "yeti_hurt",
+            "hydra_wake", "hydra_warn", "hydra_bite", "hydra_open", "hydra_hurt", "origin_wake", "origin_warn",
+            "origin_beam", "origin_spawn", "origin_alert", "arc_warn", "arc", "tower_hit", "tower_break",
+            "origin_fall", "origin_crash", "origin_rumble", "origin_lock", "origin_door",
+            "cube_wake", "cube_warn", "cube_land", "cube_aim", "cube_dash", "cube_hurt", "cube_split",
+            "escape_alarm", "finale_blast", "finale_crack", "finale_boom"}
 
 
 def silence(seconds):

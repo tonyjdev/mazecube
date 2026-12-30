@@ -1,6 +1,6 @@
 # Sonidos hechos con grabaciones
 
-Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son grabaciones de
+Los efectos de esta tabla son grabaciones (el resto los genera `tools/make_sfx.py`) de
 [OpenGameArt](https://opengameart.org) recortadas, mezcladas y con el volumen igualado al del sonido que sustituyeron.
 `make_sfx.py` no los sobrescribe (`RECORDED`).
 
@@ -130,3 +130,55 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 |  |  | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `roar_04` |
 | `yeti_hurt.wav` | Yeti: derribado | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_02` |
 |  |  | [Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | AntumDeluge | CC0 | `gorilla_roar`, más lento y cayendo de tono |
+| `hydra_wake.wav` | Hidra: arranca | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `gear09` y `motorseamless01`, que acelera en dos tirones |
+| `hydra_warn.wav` | Hidra: avisa del mordisco | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `motorseamless01`, cada vez más rápido |
+| `hydra_bite.wav` | Hidra: muerde | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `slam_04`, sin agudos |
+| `hydra_open.wav` | Hidra: se abre el núcleo | [Stone Door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | 0,1-0,8 s |
+|  |  | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `motorseamless01` |
+| `hydra_hurt.wav` | Hidra: revienta una cabeza | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01` |
+|  |  | [Machine shutting down](https://opengameart.org/content/machine-shutting-down) | Cough-E | CC0 | 0,3-0,95 s, sin agudos |
+| `origin_wake.wav` | Merodeador: despierta | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `oddelectricityseamless`, acelerando, y `gear01`, tres veces |
+| `origin_warn.wav` | Merodeador: carga el rayo | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `chargestart`, 0,1-1,4 s, creciendo, sin agudos |
+| `origin_beam.wav` | Merodeador: dispara el rayo | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `hit` y `crackleelectricityloop` |
+|  |  | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `oddelectricityseamless`, frenando |
+| `origin_spawn.wav` | Merodeador: baja un enemigo | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `shieldhit`, 0,05-0,55 s |
+| `origin_alert.wav` | Un centinela ve al cubo | [Alien sounds](https://opengameart.org/content/alien-sounds) | Sound Effect | CC0 | `alien_device_0`, dos trozos, más graves |
+| `arc_warn.wav` | Torre: se carga | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `chargestart`, 0,5-1,5 s, creciendo, sin agudos |
+| `arc.wav` | Torre: descarga | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `death_1`, 0-0,5 s, sin agudos |
+|  |  | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `oddelectricityseamless`, frenando |
+| `tower_hit.wav` | Torre: recibe un golpe | [Metal clang sounds](https://opengameart.org/content/metal-clang-sounds) | bart | CC0 | `Marker 1` |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_07` |
+| `tower_break.wav` | Torre: rota | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 | `hit` |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `metal_falling_02`, sin agudos |
+|  |  | [Machine shutting down](https://opengameart.org/content/machine-shutting-down) | Cough-E | CC0 | 0,5-1,4 s, sin agudos |
+| `origin_fall.wav` | Merodeador: se queda sin energía y cae | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,2-2,6 s, solo graves |
+|  |  | [Machine shutting down](https://opengameart.org/content/machine-shutting-down) | Cough-E | CC0 | 0,1-2,2 s, sin agudos |
+| `origin_crash.wav` | Merodeador: se estrella | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_02`, más lento |
+|  |  | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 3,8-4,9 s, solo graves |
+| `origin_rumble.wav` | Todo tiembla | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,1-1,9 s, solo graves |
+| `origin_lock.wav` | La estructura encaja | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [Metal clang sounds](https://opengameart.org/content/metal-clang-sounds) | bart | CC0 | `Marker 9` |
+| `origin_door.wav` | Se abre la entrada | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `motorseamless01` y `gear01`, más lentos |
+| `cube_wake.wav` | Cubo Invasor: despierta | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `oddelectricityseamless`, acelerando |
+|  |  | [Stone Door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | 0,1-1,1 s, más lento |
+|  |  | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone`, más lento |
+| `cube_warn.wav` | Cubo Invasor: se tensa para saltar | [Stone Door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | 0,15-0,75 s, acelerando |
+| `cube_land.wav` | Cubo Invasor: cae o pisa | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone`, más lento |
+|  |  | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01` |
+| `cube_aim.wav` | Cubo Invasor: apunta | [Some sounds](https://opengameart.org/content/some-sounds-0) | Ziph | CC0 | `gear10`, dos veces |
+| `cube_dash.wav` | Cubo Invasor: se lanza | [Stone Door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | 0,15-0,95 s, acelerando |
+| `cube_hurt.wav` | Cubo Invasor: recibe un golpe | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `stones_03`, sin agudos |
+| `cube_split.wav` | Cubo Invasor: se parte | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `stones_03`, sin agudos |
+|  |  | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone`, dos veces |
+| `escape_alarm.wav` | Huida: alarma | [Short alarm](https://opengameart.org/content/short-alarm) | yd | CC0 | tres veces, más grave |
+| `finale_blast.wav` | Final: explosión pequeña | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `explosion`, más lenta |
+|  |  | [Metal Clang Explosions Zing](https://opengameart.org/content/metal-clang-explosions-zing) | qubodup | CC0 | `explosion1` |
+| `finale_crack.wav` | Final: se suelta un trozo | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `metal_slam_01`, más lento |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `metal_falling_01`, sin agudos |
+| `finale_boom.wav` | Final: gran explosión | [2 High Quality Explosions](https://opengameart.org/content/2-high-quality-explosions) | Michel Baradari | **CC BY 3.0** | `explode`, más lenta |
+|  |  | [Metal Clang Explosions Zing](https://opengameart.org/content/metal-clang-explosions-zing) | qubodup | CC0 | `explosion-fuzzy1`, floja |
+|  |  | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,5-4,6 s, solo graves |
