@@ -58,3 +58,54 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `plant_warn.wav` | Planta carnívora: aviso | [20 rustles (dry leaves)](https://opengameart.org/content/20-rustles-dry-leaves) | qubodup | CC0 | `rustle05` y `rustle10`, sin agudos |
 | `plant_bite.wav` | Planta carnívora: mordisco | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `attack_01`, sin agudos |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02`, 0-0,2 s |
+| `charger_roar.wav` | Embestidor: despierta | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `roar_06`, más lento |
+| `charger_snort.wav` | Embestidor: avisa de la embestida (y el Guardián) | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 | `nose`, dos veces |
+|  |  | [25 CC0 mud SFX](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | `mud_12`, sin agudos |
+| `charger_rush.wav` | Embestidor: embiste | [Horse gallop on different surfaces](https://opengameart.org/content/horse-gallop-on-different-surfaces) | congusbongus, a partir de [Single Horse Galopp](https://freesound.org/people/D4XX/sounds/564628/) de D4XX | CC0 | `ground` (CC0 según su `credits.txt`; otras tomas del paquete son CC BY), tres veces |
+| `charger_growl.wav` | Embestidor: avisa de la cornada (y el Guardián) | [Monster Sound Effects 2](https://opengameart.org/content/monster-sound-effects-2) | Ogrebane | CC0 | `monster-11` |
+| `charger_hurt.wav` | Embestidor: recibe un golpe | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02` |
+|  |  | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 | `roar_03`, más lento |
+| `devourer_wake.wav` | Devorador: despierta | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `roar_05`, más lento |
+|  |  | [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 | `eat_02`, tres veces |
+| `devourer_warn.wav` | Devorador: avisa del mordisco | [Bear Growls](https://opengameart.org/content/bear-growls) | AntumDeluge | CC0 | `bear_01`, 0,05-0,85 s |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_03`, cinco veces |
+| `devourer_bite.wav` | Devorador: muerde el suelo | [7 Eating Crunches](https://opengameart.org/content/7-eating-crunches) | StarNinjas | CC0 | `crunch.4`, sin agudos |
+|  |  | [25 CC0 mud SFX](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | `mud_03`, sin agudos |
+| `devourer_crouch.wav` | Devorador: se agacha para el pisotón | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,3-1,1 s, creciendo, solo graves |
+| `devourer_jump.wav` | Devorador: salta | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_07` |
+|  |  | [25 CC0 mud SFX](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | `mud_12`, sin agudos |
+| `devourer_slam.wav` | Devorador: cae | [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | hc | CC0 | entera |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_02`, más lento, sin agudos |
+| `devourer_eat.wav` | Devorador: come la fruta | [7 Eating Crunches](https://opengameart.org/content/7-eating-crunches) | StarNinjas | CC0 | `crunch.3` y `crunch.6`, sin agudos |
+| `devourer_hurt.wav` | Devorador: le arrancan una placa | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `misc_03`, sin agudos |
+|  |  | [Bear Growls](https://opengameart.org/content/bear-growls) | AntumDeluge | CC0 | `bear_02`, 0,05-0,7 s |
+| `worm_roar.wav` | Gusano: despierta | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `creature_roar_02`, más lento |
+| `worm_rumble.wav` | Gusano: avisa del salto | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,3-1,15 s, creciendo, solo graves |
+| `worm_leap.wav` | Gusano: salta | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0-0,5 s, sin agudos |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `misc_02`, sin agudos |
+| `worm_land.wav` | Gusano: cae de cabeza | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_02`, más lento |
+|  |  | [25 CC0 mud SFX](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | CC0 | `mud_19`, sin agudos |
+| `worm_hurt.wav` | Gusano: golpe en la cola | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactMeat02` |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `creature_hurt_01` |
+| `jailer_wake.wav` | Carcelero: despierta | [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds) | bart | CC0 | `Marker 9`, 0,3-1,5 s |
+|  |  | [Ghost Monster Voice Moaning & Growling](https://opengameart.org/content/ghost-monster-voice-moaning-growling) | qubodup | CC0 | `GhostMoan02`, 1,2-2,6 s |
+| `jailer_whirl.wav` | Carcelero: voltea la bola | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | CC0 | `swish-9`, cuatro veces, más lento |
+|  |  | [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds) | bart | CC0 | `Marker 9`, 2,4-3,4 s |
+| `jailer_hit.wav` | Carcelero: la bola cae | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone` |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_02`, sin agudos |
+|  |  | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `metal_01` |
+| `jailer_slam.wav` | Carcelero: mazazo | [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | hc | CC0 | entera, más lento |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `stones_03`, sin agudos |
+|  |  | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `metal_05` |
+| `jailer_dazed.wav` | Carcelero: deslumbrado | [Zombie / Skeleton / Monster Voice Effects](https://opengameart.org/content/zombie-skeleton-monster-voice-effects) | ArcadeParty | CC0 | `zombieDeath3` |
+|  |  | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `metal_04` |
+| `jailer_hurt.wav` | Carcelero: recibe un golpe | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `metal_10` |
+|  |  | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `creature_hurt_01`, más lento |
+| `jailer_draw.wav` | Carcelero: alza la espada | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 | `sword-unsheathe`, más lento |
+| `jailer_sword.wav` | Carcelero: tajo | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 | `swing` |
+|  |  | [Fantasy Sound Effects (Tinysized SFX)](https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx) | Vehicle | CC0 | `sword-clash-01`, más lento |
+|  |  | [Impact](https://opengameart.org/content/impact) | qubodup | CC0 | `ImpactStone` |
+| `jailer_snuff.wav` | Carcelero: va a apagar un hachero | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 | `chainmail2` |
+|  |  | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | HaelDB | CC0 (o OGA-BY 3.0, a elegir) | `step_metal` y `step_metal (3)` |
+| `jailer_break.wav` | Carcelero: derrotado | [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | hc | CC0 | 0-0,55 s |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `metal_falling_02`, dos veces: la segunda a los 0,5 s, más floja |

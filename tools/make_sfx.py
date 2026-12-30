@@ -22,7 +22,12 @@ rng = random.Random(1107)
 RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "geyser_launch", "rock_crumble",
             "rockfall_hit", "ice_break", "snow_land", "thunder", "thunder_far", "tree_shake", "fruit_drop", "birds",
             "stomp", "reject", "reverse", "explode", "bars", "crack", "break", "creak", "collapse",
-            "mortar", "key", "torch_pick", "torch_light", "torch_out", "splat", "plant_warn", "plant_bite"}
+            "mortar", "key", "torch_pick", "torch_light", "torch_out", "splat", "plant_warn", "plant_bite",
+            "charger_roar", "charger_snort", "charger_rush", "charger_growl", "charger_hurt",
+            "devourer_wake", "devourer_warn", "devourer_bite", "devourer_crouch", "devourer_jump", "devourer_slam",
+            "devourer_eat", "devourer_hurt", "worm_roar", "worm_rumble", "worm_leap", "worm_land", "worm_hurt",
+            "jailer_wake", "jailer_whirl", "jailer_hit", "jailer_slam", "jailer_dazed", "jailer_hurt", "jailer_draw",
+            "jailer_sword", "jailer_snuff", "jailer_break"}
 
 
 def silence(seconds):
