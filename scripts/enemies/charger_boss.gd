@@ -94,6 +94,9 @@ const PHASES: Array[Dictionary] = [
 const WAVE_SIZES: Array[int] = [0, 1, 2, 3, 2]
 const DAZE_TIME := 0.6
 const STUN_END_TIME := 0.8
+## Cada cuánto se repiten los pajaritos mientras está aturdido (lo que dura el
+## sonido). No empiezan si no les da tiempo a acabar.
+const BIRDS_TIME := 2.0
 const RETREAT_TIME := 1.2
 const RETREAT_STEP_TIME := 0.15
 const REGROW_TIME := 4.0
@@ -143,6 +146,7 @@ enum State { SLEEP, STALK, WARN, CHARGE, DAZE, RETURN, STUN, RETREAT, LUNGE_WARN
 var state := State.SLEEP
 
 var _state_left := WAKE_TIME
+var _birds_left := 0.0
 var _cooldown_left := 0.0
 var _charge_dir := Vector2i.ZERO
 ## Última casilla de la embestida.
@@ -221,9 +225,9 @@ func take_hit() -> void:
 	if state != State.STUN:
 		return
 	_squash_left = SQUASH_TIME
+	Sfx.stop("birds")
 	if _lose_life():
 		Sfx.play("charger_hurt", 0.05)
-		Sfx.play("birds", 0.0, -6.0)
 		_enter(State.RETREAT)
 
 
@@ -289,6 +293,8 @@ func _process(delta: float) -> void:
 			_state_left -= delta
 			_advance_lunge()
 		State.DAZE, State.STUN:
+			if state == State.STUN:
+				_sing(delta)
 			_state_left -= delta
 			if _state_left <= 0.0:
 				if state == State.STUN:
@@ -312,6 +318,14 @@ func _update_columns(delta: float) -> void:
 		_regrow_left = REGROW_TIME
 
 
+## Los pajaritos suenan mientras está aturdido.
+func _sing(delta: float) -> void:
+	_birds_left -= delta
+	if _birds_left <= 0.0 and _state_left >= BIRDS_TIME:
+		_birds_left = BIRDS_TIME
+		Sfx.play("birds", 0.0, -6.0)
+
+
 ## Avisando o atacando.
 func _attacking() -> bool:
 	return state == State.WARN or state == State.CHARGE or state == State.LUNGE_WARN or state == State.LUNGE
@@ -330,6 +344,8 @@ func _enter(next: State) -> void:
 		solid = next == State.STUN
 		level.solid_cells_changed()
 	_stars.visible = next == State.STUN
+	if next != State.STUN:
+		Sfx.stop("birds")
 	match next:
 		State.SLEEP:
 			_state_left = WAKE_TIME
@@ -349,6 +365,7 @@ func _enter(next: State) -> void:
 			_state_left = DAZE_TIME
 		State.STUN:
 			_state_left = phase()["stun"]
+			_birds_left = 0.0
 		State.RETREAT:
 			_go_home = false
 			_state_left = RETREAT_TIME

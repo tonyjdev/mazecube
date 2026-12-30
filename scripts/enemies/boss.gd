@@ -219,6 +219,8 @@ func _build_birds(root: Node3D) -> void:
 
 ## Los enseña o los esconde y los hace volar alrededor de `center`.
 func _update_birds(delta: float, shown: bool, center: Vector3) -> void:
+	if _birds.visible and not shown:
+		Sfx.stop("birds")
 	_birds.visible = shown
 	if not shown:
 		return

@@ -41,7 +41,7 @@ extends RefCounted
 ## geyser_warn, geyser_burst y geyser_launch (un géiser borbotea, sopla o
 ## lanza al cubo), rock_crumble (se desmorona una roca de la zona V),
 ## rockfall_warn y rockfall_hit (aviso y golpe de un desprendimiento),
-## birds (pajaritos sobre un jefe golpeado),
+## birds (pajaritos de un jefe aturdido),
 ## origin_wake, origin_warn, origin_beam, origin_spawn, origin_fall,
 ## origin_crash, origin_rumble, origin_lock y origin_door (El Origen despierta,
 ## carga el rayo, lo lanza, suelta un enemigo, cae, se estrella, tiembla al
@@ -96,6 +96,16 @@ static func play(sound: String, pitch_jitter := 0.0, volume_db := 0.0, pitch := 
 	else:
 		# El banco se acaba de crear y se añade al árbol en diferido.
 		player.play.call_deferred()
+
+
+## Corta un sonido que esté sonando.
+static func stop(sound: String) -> void:
+	var stream: AudioStream = _streams.get(sound)
+	if stream == null:
+		return
+	for player in _players:
+		if is_instance_valid(player) and player.stream == stream:
+			player.stop()
 
 
 static func _stream(sound: String) -> AudioStream:
