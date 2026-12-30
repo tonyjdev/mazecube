@@ -109,3 +109,24 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 |  |  | [Footsteps Leather, Cloth, Armor](https://opengameart.org/content/footsteps-leather-cloth-armor) | HaelDB | CC0 (o OGA-BY 3.0, a elegir) | `step_metal` y `step_metal (3)` |
 | `jailer_break.wav` | Carcelero: derrotado | [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | hc | CC0 | 0-0,55 s |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `metal_falling_02`, dos veces: la segunda a los 0,5 s, más floja |
+| `condor_wake.wav` | Cóndor: despierta | [Crow caw](https://opengameart.org/content/crow-caw) | zeroisnotnull | CC0 | dos veces, a la mitad de velocidad, sin agudos |
+|  |  | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | tres aletazos |
+| `condor_warn.wav` | Cóndor: toma impulso | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | cuatro aletazos, cada vez más seguidos |
+| `condor_swoop.wav` | Cóndor: pasada rasante | [Dragon Flap](https://opengameart.org/content/dragon-flap-0) | VishwaJai | CC0 | 0,1-1,1 s |
+|  |  | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | un aletazo, más lento |
+| `condor_dive.wav` | Cóndor: se lanza a picar | [Vulture Imitation](https://opengameart.org/content/vulture-imitation) | AntumDeluge | CC0 | 0,04-0,42 s, más lento, sin agudos |
+|  |  | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | un aletazo |
+| `condor_peck.wav` | Cóndor: picotazo en la piedra | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 | `wood_03` |
+|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_08`, sin agudos |
+| `condor_flap.wav` | Cóndor: vuela al risco | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | dos aletazos, más lentos |
+| `condor_land.wav` | Cóndor: se posa | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | dos aletazos |
+|  |  | [Crow caw](https://opengameart.org/content/crow-caw) | zeroisnotnull | CC0 | más lento, sin agudos |
+| `condor_caw.wav` | Cóndor: ve llegar al cubo y huye | [Crow caw](https://opengameart.org/content/crow-caw) | zeroisnotnull | CC0 | dos veces, más lento, sin agudos |
+|  |  | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | dos aletazos |
+| `condor_hurt.wav` | Cóndor: pierde una pluma | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_07` |
+|  |  | [Crow](https://opengameart.org/content/crow) | fvcalderan | CC0 | 0-0,28 s, más lento y cayendo de tono |
+|  |  | [Large Wings Flap](https://opengameart.org/content/large-wings-flap) | AntumDeluge | CC0 | dos aletazos flojos |
+| `yeti_roar.wav` | Yeti: ruge y lanza | [Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | AntumDeluge | CC0 | `gorilla_snarl_03`, más lento |
+|  |  | [80 CC0 creature SFX #2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | CC0 | `roar_04` |
+| `yeti_hurt.wav` | Yeti: derribado | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `hit_02` |
+|  |  | [Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | AntumDeluge | CC0 | `gorilla_roar`, más lento y cayendo de tono |

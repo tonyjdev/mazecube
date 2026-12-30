@@ -27,7 +27,9 @@ RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "gey
             "devourer_wake", "devourer_warn", "devourer_bite", "devourer_crouch", "devourer_jump", "devourer_slam",
             "devourer_eat", "devourer_hurt", "worm_roar", "worm_rumble", "worm_leap", "worm_land", "worm_hurt",
             "jailer_wake", "jailer_whirl", "jailer_hit", "jailer_slam", "jailer_dazed", "jailer_hurt", "jailer_draw",
-            "jailer_sword", "jailer_snuff", "jailer_break"}
+            "jailer_sword", "jailer_snuff", "jailer_break",
+            "condor_wake", "condor_warn", "condor_swoop", "condor_dive", "condor_peck", "condor_flap", "condor_land",
+            "condor_caw", "condor_hurt", "yeti_roar", "yeti_hurt"}
 
 
 def silence(seconds):
