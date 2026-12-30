@@ -680,8 +680,8 @@ func _apply_graphics() -> void:
 ## 2. La escena del juego se carga en otro hilo, así que la pantalla de carga
 ##    sigue animándose.
 ## 3. Se cambia a la escena del juego, que se construye en pausa detrás de la
-##    pantalla de carga, y se dejan pasar unos fotogramas para que se preparen
-##    sus materiales.
+##    pantalla de carga, y se pintan unos fotogramas para que se preparen sus
+##    materiales (ver Game.warm_up).
 ## 4. Aparece el botón Continuar; al pulsarlo, la pantalla funde a negro, se
 ##    quita la pantalla de carga y el juego se reanuda (la partida aparece
 ##    después desde negro, ver Game).
@@ -713,6 +713,8 @@ func play_level(index: int) -> void:
 	tree.change_scene_to_packed(packed)
 	for i in LOADING_SETTLE_FRAMES:
 		await tree.process_frame
+	if tree.current_scene and tree.current_scene.has_method("warm_up"):
+		await tree.current_scene.warm_up()
 	screen.mark_loaded()
 	await screen.continued
 	await fade_to_black()

@@ -186,7 +186,7 @@ func collect() -> void:
 
 
 ## Lluvia de chispas doradas que saltan y caen.
-func _spawn_sparks() -> void:
+func _spawn_sparks() -> CPUParticles3D:
 	var sparks := CPUParticles3D.new()
 	sparks.one_shot = true
 	sparks.emitting = false
@@ -214,3 +214,4 @@ func _spawn_sparks() -> void:
 	sparks.position = _bob.position
 	add_child(sparks)
 	sparks.emitting = true
+	return sparks

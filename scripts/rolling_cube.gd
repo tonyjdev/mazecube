@@ -1161,6 +1161,16 @@ func _explode(on_floor: bool) -> void:
 	died.emit(cell)
 
 
+## Efectos del cubo, para pintarlos al cargar (ver Game.warm_up): la explosión, ya
+## en pedazos, y el polvo. Quien lo llama los borra.
+func warm_up_effects() -> Array[Node]:
+	var explosion := CubeExplosion.create(_body.mesh, _piece_mesh, Basis.IDENTITY, SIZE)
+	add_child(explosion)
+	explosion.global_position = global_position + Vector3.UP * HALF
+	explosion._spawn_pieces()
+	return [explosion, _spawn_dust(global_position + Vector3.UP * 0.1)]
+
+
 ## Dibuja un momento un cubo diminuto con el material de disolverse para que
 ## el shader se compile al cargar y no la primera vez que se usa (en el móvil
 ## se notaba una pausa de alrededor de un segundo).
@@ -1380,7 +1390,7 @@ func _spawn_reverse_smoke() -> void:
 
 
 ## Nube de polvo de la explosión.
-func _spawn_dust(at: Vector3) -> void:
+func _spawn_dust(at: Vector3) -> CPUParticles3D:
 	var dust := CPUParticles3D.new()
 	dust.top_level = true
 	dust.local_coords = false
@@ -1413,6 +1423,7 @@ func _spawn_dust(at: Vector3) -> void:
 	dust.global_position = at
 	dust.emitting = true
 	dust.finished.connect(dust.queue_free)
+	return dust
 
 
 static func _get_smoke_material() -> StandardMaterial3D:

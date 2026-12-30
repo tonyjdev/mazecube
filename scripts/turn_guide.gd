@@ -121,6 +121,24 @@ func start_level(data: Dictionary) -> void:
 	_apply_alpha()
 
 
+## Pinta la guía en `at` para que sus materiales queden listos (ver Game.warm_up).
+func warm_up(at: Vector3) -> void:
+	global_position = at
+	var points := _arrow_points(0.5, 1)
+	var vertices := PackedVector2Array()
+	for index in Geometry2D.triangulate_polygon(points):
+		vertices.append(points[index])
+	_set_shape(_fill, vertices)
+	_set_shape(_border, _outline_of(points))
+	visible = true
+	_control_arrow.point_at(_spots[RollingCube.TURN_RIGHT], Vector2.RIGHT)
+
+
+func end_warm_up() -> void:
+	visible = false
+	_control_arrow.hide_arrow()
+
+
 func _has_faded() -> bool:
 	return _fade_turns > 0 and _done_turns >= _fade_turns
 

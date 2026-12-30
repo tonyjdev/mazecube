@@ -188,6 +188,10 @@ const LOCKED_TOAST_FADE := 0.4
 ## Zumbido de la inmunidad: volumen (dB) y lo que tarda en apagarse al acabar.
 const IMMUNITY_HUM_DB := -9.0
 const IMMUNITY_HUM_FADE := 0.25
+## Preparación de los materiales (ver warm_up): fotogramas que se pintan y altura de
+## la cámara que ve el nivel entero.
+const WARM_UP_FRAMES := 4
+const WARM_UP_HEIGHT := 40.0
 
 var current_level := 0
 
@@ -1264,6 +1268,44 @@ func _play_intro() -> void:
 	if id != _intro_id:
 		return
 	level.set_enemies_frozen(false)
+
+
+## Pinta unos fotogramas, tapado por la pantalla de carga (ver
+## GameState.play_level), el nivel entero ya acabado y los efectos que salen en
+## cualquier partida. La primera vez que se dibuja cada material hay que
+## compilarlo, y en el móvil eso paraba el juego al aparecer el cubo, al salir
+## las flechas o al entrar algo nuevo en pantalla.
+func warm_up() -> void:
+	var bounds := level.get_grid_size()
+	var center := level.global_position + Vector3(bounds.x - 1, 0.0, bounds.y - 1) * Level.CELL_SIZE * 0.5
+	var above := Camera3D.new()
+	above.projection = Camera3D.PROJECTION_ORTHOGONAL
+	above.keep_aspect = Camera3D.KEEP_WIDTH
+	above.size = maxf(bounds.x, bounds.y) * Level.CELL_SIZE + 4.0
+	above.near = 0.1
+	above.far = WARM_UP_HEIGHT * 2.0
+	add_child(above)
+	above.look_at_from_position(center + Vector3.UP * WARM_UP_HEIGHT, center, Vector3.FORWARD)
+	above.make_current()
+	level.preview_finished(true)
+	_guide.warm_up(cube.global_position + Vector3.UP * TurnGuide.HEIGHT)
+	var made := cube.warm_up_effects()
+	var gold := GoldenCube.new()
+	level.add_child(gold)
+	gold.global_position = cube.global_position
+	gold._spawn_sparks()
+	made.append(gold)
+	for node in made:
+		node.process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in WARM_UP_FRAMES:
+		await RenderingServer.frame_post_draw
+	for node in made:
+		if is_instance_valid(node):
+			node.queue_free()
+	_guide.end_warm_up()
+	level.preview_finished(false)
+	camera.make_current()
+	above.queue_free()
 
 
 ## Tras morir, el cubo espera oculto en la salida hasta que la cámara llega

@@ -3136,6 +3136,29 @@ func _finish_reveal() -> void:
 	_reveal_nodes.clear()
 
 
+## Durante la aparición, enseña (o deja de enseñar) el tablero ya acabado, con
+## sus materiales y luces definitivos (ver Game.warm_up).
+func preview_finished(shown: bool) -> void:
+	if not _revealing:
+		return
+	if _terrain:
+		_terrain.visible = shown
+	for entry in _reveal_nodes:
+		if is_instance_valid(entry["node"]) and entry["node"].has_method("set_reveal_alpha"):
+			entry["node"].set_reveal_alpha(1.0 if shown else 0.0)
+		for item: Dictionary in entry["materials"]:
+			var mesh_instance: MeshInstance3D = item["node"]
+			if not is_instance_valid(mesh_instance):
+				continue
+			var material: Material = item["original"] if shown else item["material"]
+			if item["surface"] < 0:
+				mesh_instance.material_override = material
+			else:
+				mesh_instance.set_surface_override_material(item["surface"], material)
+	if not shown:
+		_apply_reveal()
+
+
 ## Opacidad de cada casilla según su progreso: de transparente a opaca.
 func _apply_reveal() -> void:
 	for entry in _reveal_multimeshes:
