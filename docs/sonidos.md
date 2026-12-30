@@ -13,8 +13,9 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 |---|---|---|---|---|---|
 | `door.wav` | Puerta | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `lock_open_01` |
 |  |  | [Stone door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | `stone_door`, desde 0,42 s |
-| `chest.wav` | Cofre | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `wooded_box_open` |
-|  |  | [Creaky light wooden door](https://opengameart.org/content/creaky-light-wooden-door) | fractilegames | **CC BY 3.0** | 0,05-1,3 s |
+| `chest.wav` | Cofre | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 | `wooded_box_open`, 0-0,3 s |
+|  |  | [Creaky light wooden door](https://opengameart.org/content/creaky-light-wooden-door) | fractilegames | **CC BY 3.0** | 0,05-0,6 s, al doble de velocidad, sin agudos |
+|  |  | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | CC0 | `wood_close_02`, a los 0,28 s: el tope de la tapa |
 | `bomb_explode.wav` | Bomba | [2 High Quality Explosions](https://opengameart.org/content/2-high-quality-explosions) | Michel Baradari | **CC BY 3.0** | `explodemini` |
 |  |  | [Mechanical explosion](https://opengameart.org/content/mechanical-explosion) | Spring Spring | CC0 | entera, más baja |
 | `geyser_warn.wav` | Géiser: aviso | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | CC0 | `loop_bubbles_02`, 0-0,95 s, creciendo |
@@ -35,8 +36,7 @@ Casi todos los efectos los genera `tools/make_sfx.py`. Los de esta tabla no: son
 | `stomp.wav` | Pisotón | [Various sound effects](https://opengameart.org/content/various-sound-effects-0) | Spring Spring | CC0 | `crush`, 0-0,6 s |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_02`, más bajo |
 | `reject.wav` | Giro descartado | [Thwack sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | CC0 | `thwack-02`, dos veces, la segunda más grave |
-| `explode.wav` | Muerte del cubo | [Various sound effects](https://opengameart.org/content/various-sound-effects-0) | Spring Spring | CC0 | `break_stone`, 0-1,3 s |
-|  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_09` y `08`, más bajos |
+| `explode.wav` | Muerte del cubo | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | Independent.nu | CC0 | `impactwood13`, 0,08-1 s, sin agudos |
 | `reverse.wav` | Media vuelta (frenazo) | [Stone door](https://opengameart.org/content/stone-door) | bonebrah | CC0 | `stone_door`, 0,45-1 s, cada vez más lento y cortado a los 0,24 s, sin agudos |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `wood_hit_02`, muy bajo, al final |
 | `bars.wav` | Barrotes | [Iron door](https://opengameart.org/content/iron-door) | themightyglider | CC0 | entera, sin agudos |
