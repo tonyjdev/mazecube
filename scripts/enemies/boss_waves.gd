@@ -138,7 +138,7 @@ func _update_pending(delta: float) -> void:
 		level.add_enemy(minion, burrow)
 		minions.append(minion)
 		minion.emerge(burrow)
-		Sfx.play("alert", 0.1, -6.0, 1.3)
+		Sfx.play("burrow", 0.1, -6.0)
 
 
 func _near_cube(cell: Vector2i) -> bool:

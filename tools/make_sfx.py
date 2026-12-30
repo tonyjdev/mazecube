@@ -34,7 +34,8 @@ RECORDED = {"door", "chest", "bomb_explode", "geyser_warn", "geyser_burst", "gey
             "origin_beam", "origin_spawn", "origin_alert", "arc_warn", "arc", "tower_hit", "tower_break",
             "origin_fall", "origin_crash", "origin_rumble", "origin_lock", "origin_door",
             "cube_wake", "cube_warn", "cube_land", "cube_aim", "cube_dash", "cube_hurt", "cube_split",
-            "escape_alarm", "finale_blast", "finale_crack", "finale_boom"}
+            "escape_alarm", "finale_blast", "finale_crack", "finale_boom",
+            "alert", "burrow"}
 
 
 def silence(seconds):

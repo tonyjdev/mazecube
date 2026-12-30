@@ -32,7 +32,7 @@ Los efectos de esta tabla son grabaciones (el resto los genera `tools/make_sfx.p
 | `thunder_far.wav` | Trueno lejano | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 | `thunder_01`, 0,7-4,2 s, solo graves |
 | `tree_shake.wav` | Árbol sacudido | [20 rustles (dry leaves)](https://opengameart.org/content/20-rustles-dry-leaves) | qubodup | CC0 | `rustle13`, 0,1-1,15 s |
 | `fruit_drop.wav` | Fruta que cae | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 | `misc_08` |
-| `birds.wav` | Pajaritos del aturdido | [Bird chirping sounds](https://opengameart.org/content/bird-chirping-sounds) | syncopika | CC0 | 0,65-2,95 s, sin graves |
+| `birds.wav` | Pajaritos del aturdido | [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | isaiah658 | CC0 | 2,75-2,92 s, repetido, más grave y subiendo de tono |
 | `stomp.wav` | Pisotón | [Various sound effects](https://opengameart.org/content/various-sound-effects-0) | Spring Spring | CC0 | `crush`, 0-0,6 s |
 |  |  | [75 CC0 breaking / falling / hit SFX](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 | `rock_falling_02`, más bajo |
 | `reject.wav` | Giro descartado | [Thwack sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | CC0 | `thwack-02`, dos veces, la segunda más grave |
@@ -182,3 +182,5 @@ Los efectos de esta tabla son grabaciones (el resto los genera `tools/make_sfx.p
 | `finale_boom.wav` | Final: gran explosión | [2 High Quality Explosions](https://opengameart.org/content/2-high-quality-explosions) | Michel Baradari | **CC BY 3.0** | `explode`, más lenta |
 |  |  | [Metal Clang Explosions Zing](https://opengameart.org/content/metal-clang-explosions-zing) | qubodup | CC0 | `explosion-fuzzy1`, floja |
 |  |  | [Earthquake and Open sesame](https://opengameart.org/content/earthquake-and-open-sesame) | mieki256 | CC0 | 0,5-4,6 s, solo graves |
+| `alert.wav` | Un perseguidor ve al cubo | [Goblins Sound Pack](https://opengameart.org/content/goblins-sound-pack) | artisticdude | CC0 | `goblin-2` y `goblin-9`, más graves |
+| `burrow.wav` | Un enemigo sale de su guarida | [Dog Snarl Grunt Grumble](https://opengameart.org/content/dog-snarl-grunt-grumble) | qubodup | CC0 | `dog-snarl`, 0-0,7 s |

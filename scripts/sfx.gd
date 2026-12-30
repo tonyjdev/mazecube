@@ -13,7 +13,8 @@ extends RefCounted
 ## door, torch_pick, torch_light y torch_out (antorcha cogida, encendida en un
 ## muro y gastada), crack (golpe a un muro destructible), break (muro roto), button,
 ## bars, powerup, reverse (media vuelta), explode (muerte del cubo), goal,
-## alert (un perseguidor ha visto al cubo), fall (caída al vacío), dash,
+## alert (un perseguidor ha visto al cubo), burrow (un enemigo sale de su
+## guarida en un combate), fall (caída al vacío), dash,
 ## stomp (pisotón), splat (perseguidor reventado), shatter (enemigo
 ## sintético roto), teleport (el cubo entra en un portal), teleport_in (sale
 ## por el otro), spikes (salen los pinchos), laser_beep (aviso del cañón
