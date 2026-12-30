@@ -171,8 +171,8 @@ en todos (21 s como mucho en la fase 1 y 24 en la 2 y la 3).
 
 - Esfera de radio 0,48 (el perseguidor, 0,32), roja y con ceño. Ocupa una sola casilla.
 - Lleva una tirita en la cabeza por cada golpe. Arriba en la pantalla, su nombre y las vidas que quedan.
-- Golpeado, se retira con pajaritos dando vueltas sobre la cabeza.
-- Aturdido: las pupilas dan vueltas y lleva estrellas girando, y se oyen pajaritos. Es la señal de «ahora».
+- Golpeado, se retira.
+- Aturdido: las pupilas dan vueltas y lleva pajaritos piando alrededor de la cabeza. Es la señal de «ahora».
 - Sonido distinto para el aviso, el choque con muro y el choque con columna, para reconocerlos de oído.
 - El temblor de cámara y la vibración se guardan para columnas y golpes.
 

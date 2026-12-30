@@ -19,8 +19,8 @@ extends Enemy
 const MAX_LIVES := 5
 const EXIT_STEPS := 2
 
-## Pajaritos que dan vueltas sobre su cabeza cuando lo golpean (ver
-## _build_birds): se ve que no hace daño ni se le puede dar.
+## Pajaritos que dan vueltas sobre su cabeza mientras está aturdido (ver
+## _build_birds): se ve que no hace daño.
 const BIRDS := 4
 const BIRD_COLOR := Color(1.0, 0.82, 0.18)
 const BEAK_COLOR := Color(1.0, 0.45, 0.10)

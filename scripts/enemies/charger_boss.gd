@@ -126,11 +126,6 @@ const TURN_SPEED := 12.0
 const SQUASH := 0.35
 const SQUASH_TIME := 0.35
 
-## Estrellas que dan vueltas sobre él mientras está aturdido.
-const STARS := 4
-const STAR_COLOR := Color(1.0, 0.85, 0.2)
-const STAR_RADIUS := 0.4
-const STAR_SPEED := 5.0
 const DEBRIS_DROPS := 48
 ## Tiritas: una por golpe, en la mitad de arriba (giro alrededor de la
 ## vertical y distancia a la coronilla, en radianes).
@@ -166,7 +161,6 @@ var _face: Node3D
 var _eyes: Array[MeshInstance3D] = []
 var _pupils: Array[MeshInstance3D] = []
 var _plasters: Array[Node3D] = []
-var _stars: Node3D
 var _lane: MeshInstance3D
 var _lane_mat: StandardMaterial3D
 
@@ -343,7 +337,6 @@ func _enter(next: State) -> void:
 	if solid != (next == State.STUN):
 		solid = next == State.STUN
 		level.solid_cells_changed()
-	_stars.visible = next == State.STUN
 	if next != State.STUN:
 		Sfx.stop("birds")
 	match next:
@@ -740,17 +733,6 @@ func _build_visual() -> Node3D:
 		horn.position = Vector3(side * RADIUS * 0.72, RADIUS * 0.82, -RADIUS * 0.35)
 		horn.rotation = Vector3(-1.0, 0.0, -side * 0.35)
 		_face.add_child(horn)
-	_stars = Node3D.new()
-	_stars.position.y = RADIUS * 1.35
-	_stars.visible = false
-	root.add_child(_stars)
-	var star_mesh := Chaser._make_sphere(0.07, Vector2i(8, 4), _make_material(STAR_COLOR, 1.2))
-	for i in STARS:
-		var star := MeshInstance3D.new()
-		star.mesh = star_mesh
-		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		star.position = Vector3(STAR_RADIUS, 0, 0).rotated(Vector3.UP, TAU * i / STARS)
-		_stars.add_child(star)
 	for at in PLASTERS:
 		_plasters.append(_build_plaster(at))
 	_build_birds(root)
@@ -833,8 +815,7 @@ func _animate(delta: float) -> void:
 		squash = 0.04 + 0.04 * sin(_time * 2.0)
 	elif state == State.LUNGE_WARN:
 		squash = 0.25 * smoothstep(0.0, 1.0, 1.0 - _state_left / _warn_total)
-	_stars.rotation.y += STAR_SPEED * delta
-	_update_birds(delta, state == State.RETREAT, Vector3.UP * RADIUS * 1.7)
+	_update_birds(delta, stunned, Vector3.UP * RADIUS * 1.7)
 	_visual.scale = Vector3(1.0 + squash * 0.4, 1.0 - squash, 1.0 + squash * 0.4)
 	for eye in _eyes:
 		eye.scale.y = move_toward(eye.scale.y, 0.15 if asleep else (0.45 if stunned else 1.0), delta * 5.0)

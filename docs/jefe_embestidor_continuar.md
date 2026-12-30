@@ -26,7 +26,7 @@ tiene sombra) y al que se golpea por la espalda entrando por el portal emparejad
 Otras: **Tu Sombra**, un cubo que repite el recorrido con retraso y se atrapa con barrotes, y **El
 Núcleo** (zona V, 115), en tres fases: apagar escudos, empujarle bombas y huir.
 
-**No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe golpeado lleva pajaritos
+**No le gusta que los enemigos parpadeen** ni los sonidos agudos que chirrían. Un jefe aturdido lleva pajaritos
 dando vueltas (`Boss._build_birds`) y los perseguidores que huyen se ponen pálidos.
 
 ## 3. Orden de trabajo (el que funcionó)
