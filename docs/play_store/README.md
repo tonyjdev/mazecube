@@ -62,6 +62,20 @@ desarrollo no se puede instalar el de Play sin desinstalar antes el otro, y con 
 - [ ] Pedir el acceso a producción
 - [ ] Declaración de comerciante (antes del 1 de febrero de 2027)
 
+Reseñas y guardado en la nube (para probarlos hace falta la aplicación creada en Play Console, no publicada):
+
+- [ ] Animar a dejar una reseña, sin molestar:
+  - [ ] Botón fijo «Valorar el juego» en Opciones, que abre la ficha de Play
+  - [ ] Ventana nativa de Google tras un buen momento (p. ej., vencer a un jefe). Sin preguntar antes si gusta el juego ni
+    lanzarla desde un botón: [Google limita cuántas veces sale](https://developer.android.com/guide/playcore/in-app-review)
+  - [ ] Elegir el complemento y probarlo desde la prueba interna
+- [ ] Guardar la partida en la nube con Play Games Services:
+  - [ ] Configurarlo en Play Console y Google Cloud (credencial OAuth) y [activar «Partidas guardadas»](https://developer.android.com/games/pgs/console/enable-features)
+  - [ ] Probar [godot-play-game-services](https://github.com/godot-sdk-integrations/godot-play-game-services) con Godot 4.8
+  - [ ] Decidir qué pasa si el móvil y la nube no coinciden, y qué hace «Borrar progreso»
+  - [ ] Cambiar la política de privacidad (dice que no se pide ninguna cuenta) y «Seguridad de los datos»
+  - [ ] Publicar la configuración de Play Games Services, que va aparte de la app
+
 Para vender, más adelante:
 
 - [ ] Cuenta de organización o domicilio que se pueda enseñar, y perfil de pagos
